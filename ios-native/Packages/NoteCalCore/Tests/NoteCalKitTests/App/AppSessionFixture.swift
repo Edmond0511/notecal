@@ -79,6 +79,37 @@ final class FakeNetwork: NetworkMonitoring {
     let (isOnline, continuation) = AsyncStream<Bool>.makeStream()
 }
 
+/// Stops a test's sessions before its temporary stores are deleted. Otherwise a debounced push, up to two seconds later, reads a deleted store.
+struct StopsSessions: SuiteTrait, TestTrait, TestScoping {
+    @MainActor final class Sessions {
+        @TaskLocal static var current: Sessions?
+        var launched: [AppSession] = []
+
+        func stop() async throws {
+            for services in launched.compactMap(\.services) {
+                await services.stopHealthSync()
+                try await services.stop()
+            }
+            // The sessions' own tasks inherit `current`, so keeping them here would leak them and their stores.
+            launched = []
+        }
+    }
+
+    var isRecursive: Bool { true }
+
+    func provideScope(for test: Test, testCase: Test.Case?, performing function: @Sendable () async throws -> Void) async throws {
+        let sessions = await Sessions()
+        let result: Result<Void, any Error>
+        do { result = .success(try await Sessions.$current.withValue(sessions) { try await function() }) } catch { result = .failure(error) }
+        try await sessions.stop()
+        try result.get()
+    }
+}
+
+extension Trait where Self == StopsSessions {
+    static var stopsSessions: Self { Self() }
+}
+
 @MainActor final class AppSessionFixture {
     struct DeletionFailed: Error {}
     let temporary = TemporaryStores()
@@ -114,7 +145,7 @@ final class FakeNetwork: NetworkMonitoring {
     func makeSession() -> AppSession {
         let purchases = FakeSessionPurchases(log: log)
         purchases.proUserID = proUserID
-        return AppSession(dependencies: .init(
+        let session = AppSession(dependencies: .init(
             importRN: { [log, importRN] in
                 log.events.append("import")
                 try importRN($0, $1)
@@ -129,6 +160,9 @@ final class FakeNetwork: NetworkMonitoring {
             forgetGoogleAccount: { [log] in log.events.append("forget google") },
             network: network, sleep: { [clock] in await clock.sleep($0) }
         ))
+        // Crashes when the suite lacks `.stopsSessions`.
+        StopsSessions.Sessions.current!.launched.append(session)
+        return session
     }
 
     private func deleteAccount() throws {

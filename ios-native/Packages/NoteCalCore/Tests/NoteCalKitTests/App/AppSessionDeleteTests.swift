@@ -4,7 +4,7 @@ import SwiftData
 import Testing
 @testable import NoteCalKit
 
-@MainActor struct AppSessionDeleteTests {
+@MainActor @Suite(.stopsSessions) struct AppSessionDeleteTests {
     private let fixture: AppSessionFixture
 
     init() async { fixture = await AppSessionFixture() }

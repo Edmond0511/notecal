@@ -1,0 +1,82 @@
+import Foundation
+import NoteCalCore
+import SwiftData
+import Testing
+@testable import NoteCalKit
+
+@MainActor struct AppSessionTriggerTests {
+    private let fixture: AppSessionFixture
+
+    init() async { fixture = await AppSessionFixture() }
+
+    /// A session with one pending entry, one local photo and one new Health weight, all added after the launch.
+    private func launchThenAddWork() async throws -> AppSession {
+        let session = try await fixture.launch(as: userA)
+        let container = try #require(session.container)
+        try saveEntry("1", "egg", in: container)
+        try fixture.saveWeight("w", photos: [fixture.photoStore.save(jpeg: Data([1]))], in: container)
+        try await session.services?.photos.queueUploads(weightID: "w")
+        try fixture.enableHealth(for: userA)
+        await fixture.health.setSamples([HealthWeightSample(uuid: "H", externalUUID: nil, weightKg: 70, date: .now)])
+        await fixture.resolver.open()
+        return session
+    }
+
+    private func expectCaughtUp(_ session: AppSession) async throws {
+        let container = try #require(session.container)
+        try await eventually { try storedEntry("1", in: container).status == .ok }
+        try await eventually { try Set(fixture.state(userA).dirty.weight_entries) == ["w", "health-H"] }
+        #expect(await fixture.photos.uploads.count == 1)
+        // As in RN, only a sign-in or a launch runs a full sync.
+        #expect(await fixture.remote.fetches.count == 6)
+        #expect(await fixture.remote.upserts.isEmpty)
+    }
+
+    @Test func foregroundCatchesUpAndRefreshesTheSubscription() async throws {
+        let session = try await launchThenAddWork()
+        fixture.log.events = []
+        await session.foregrounded()
+        #expect(fixture.log.events.contains("customerInfo"))
+        try await expectCaughtUp(session)
+    }
+
+    @Test func foregroundWhileOfflineWaits() async throws {
+        let session = try await launchThenAddWork()
+        fixture.network.continuation.yield(false)
+        try await eventually { !session.isOnline }
+        await session.foregrounded()
+        #expect(await fixture.photos.uploads.isEmpty)
+        #expect(await fixture.resolver.texts.isEmpty)
+    }
+
+    @Test func reconnectCatchesUpAfterTheDelay() async throws {
+        let session = try await launchThenAddWork()
+        fixture.network.continuation.yield(false)
+        fixture.network.continuation.yield(true)
+        try await eventually { await !fixture.clock.requested.isEmpty }
+        #expect(await fixture.clock.requested == [.seconds(2)])
+        #expect(await fixture.photos.uploads.isEmpty)
+        await fixture.clock.release(after: 1)
+        try await expectCaughtUp(session)
+    }
+
+    @Test func droppingOfflineAgainCancelsTheReconnect() async throws {
+        let session = try await launchThenAddWork()
+        for isOnline in [false, true] { fixture.network.continuation.yield(isOnline) }
+        try await eventually { await !fixture.clock.requested.isEmpty }
+        fixture.network.continuation.yield(false)
+        try await eventually { !session.isOnline }
+        await fixture.clock.release(after: 1)
+        for _ in 0..<100 { await Task.yield() }
+        #expect(await fixture.photos.uploads.isEmpty)
+        #expect(await fixture.resolver.texts.isEmpty)
+    }
+
+    @Test func firstOnlineStateIsNotAReconnect() async throws {
+        let session = try await fixture.launch(as: userA)
+        fixture.network.continuation.yield(true)
+        for _ in 0..<100 { await Task.yield() }
+        #expect(await fixture.clock.requested.isEmpty)
+        #expect(session.isOnline)
+    }
+}

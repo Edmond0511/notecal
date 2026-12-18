@@ -7,6 +7,7 @@ import SwiftData
 
 /// Owns the current user's services and replaces them when the user changes.
 @MainActor @Observable public final class AppSession {
+    static let reconnectDelay = Duration.seconds(2)
     static let importedKey = "rn-import-finished"
     private static let freeCallsPrefix = "free-ai-calls:"
     private static let logger = Logger(subsystem: "NoteCal", category: "session")
@@ -21,6 +22,8 @@ import SwiftData
     /// The user's store could not be opened. Call `launch` to try again.
     public private(set) var openError: (any Error)?
 
+    public private(set) var isOnline = true
+
     public var container: ModelContainer? { services?.container }
     public var firstSyncDone: Bool { services?.sync.firstSyncDone ?? false }
     public var reminders: ReminderScheduler { dependencies.reminders }
@@ -30,6 +33,8 @@ import SwiftData
     @ObservationIgnored private let dependencies: Dependencies
     @ObservationIgnored private var authChanges: Task<Void, Never>?
     @ObservationIgnored private var lastSwitch: Task<Void, any Error>?
+    @ObservationIgnored private var networkChanges: Task<Void, Never>?
+    @ObservationIgnored private var reconnect: Task<Void, Never>?
 
     public convenience init(config: NoteCalConfig) { self.init(dependencies: .live(config)) }
 
@@ -52,6 +57,7 @@ import SwiftData
         guard let auth = backend?.auth else { return }
         try await switchUser(to: auth.currentUser)
         followAuthChanges(auth)
+        followNetworkChanges()
         await services?.finishInitialSync()
     }
 
@@ -67,6 +73,16 @@ import SwiftData
         try await switchUser(to: nil)
     }
 
+    /// Call when the scene becomes active.
+    public func foregrounded() async {
+        async let refresh: Void? = subscriptions?.refreshOnForeground()
+        if isOnline { await services?.catchUp() }
+        _ = await refresh
+    }
+
+    /// Runs by itself two seconds after the connection returns.
+    public func reconnected() async { await services?.catchUp() }
+
     private func endAuthSession() async {
         do { try await backend?.auth.signOut() } catch {
             Self.logger.warning("The server did not confirm the sign-out: \(error.localizedDescription)")
@@ -81,6 +97,31 @@ import SwiftData
                 // `switchUser` keeps the failure in `openError`.
                 try? await self?.switchUser(to: auth.currentUser)
             }
+        }
+    }
+
+    private func followNetworkChanges() {
+        guard networkChanges == nil else { return }
+        networkChanges = Task { [weak self, updates = dependencies.network.isOnline] in
+            var isFirst = true
+            for await isOnline in updates {
+                // The launch itself covers the first state.
+                self?.networkChanged(isOnline: isOnline, reconnects: !isFirst)
+                isFirst = false
+            }
+        }
+    }
+
+    private func networkChanged(isOnline: Bool, reconnects: Bool) {
+        self.isOnline = isOnline
+        reconnect?.cancel()
+        guard isOnline, reconnects else { return }
+        reconnect = Task { [weak self, sleep = dependencies.sleep] in
+            do {
+                try await sleep(Self.reconnectDelay)
+                try Task.checkCancellation()
+            } catch { return }
+            await self?.reconnected()
         }
     }
 

@@ -59,7 +59,13 @@ actor FakeSessionPhotos: PhotoStorage {
     private(set) var downloads: [String] = []
     private(set) var removed: [String] = []
 
-    func upload(_ jpeg: Data, to path: String) { uploads.append(path) }
+    private var failure: (any Error)?
+
+    func fail(with error: (any Error)?) { failure = error }
+    func upload(_ jpeg: Data, to path: String) throws {
+        uploads.append(path)
+        if let failure { throw failure }
+    }
     func download(_ path: String) -> Data {
         downloads.append(path)
         return Data()
@@ -143,9 +149,16 @@ extension Trait where Self == StopsSessions {
     }
 
     func makeSession() -> AppSession {
+        let session = AppSession(dependencies: makeDependencies())
+        // Crashes when the suite lacks `.stopsSessions`.
+        StopsSessions.Sessions.current!.launched.append(session)
+        return session
+    }
+
+    func makeDependencies() -> AppSession.Dependencies {
         let purchases = FakeSessionPurchases(log: log)
         purchases.proUserID = proUserID
-        let session = AppSession(dependencies: .init(
+        return .init(
             importRN: { [log, importRN] in
                 log.events.append("import")
                 try importRN($0, $1)
@@ -159,10 +172,7 @@ extension Trait where Self == StopsSessions {
             health: HealthClient(store: health), photoStore: photoStore, reminders: ReminderScheduler(center: reminders),
             forgetGoogleAccount: { [log] in log.events.append("forget google") },
             network: network, sleep: { [clock] in await clock.sleep($0) }
-        ))
-        // Crashes when the suite lacks `.stopsSessions`.
-        StopsSessions.Sessions.current!.launched.append(session)
-        return session
+        )
     }
 
     private func deleteAccount() throws {

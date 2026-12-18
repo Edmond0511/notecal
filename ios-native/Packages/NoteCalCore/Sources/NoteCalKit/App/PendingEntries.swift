@@ -13,6 +13,7 @@ import SwiftData
     private let userID: String?
     private let entryChanged: (_ id: String) async -> Void
     private var isStopped = false
+    private var reports: [UUID: Task<Void, Never>] = [:]
 
     init(container: ModelContainer, queue: NutritionQueue, defaults: UserDefaults, userID: String?,
          entryChanged: @escaping (_ id: String) async -> Void) {
@@ -21,6 +22,7 @@ import SwiftData
     }
 
     func enqueueAll() async throws {
+        guard !isStopped else { return }
         let mode = try AppSettings.load(from: defaults).entryMode
         for entry in try entries(in: ModelContext(container)).map(\.value) where entry.status == .pending {
             // Water resolves on the device.
@@ -35,6 +37,7 @@ import SwiftData
     /// For when the user becomes Pro.
     func retryBlocked() async throws {
         await queue.clearEntitlementBlock()
+        guard !isStopped else { return }
         let context = ModelContext(container)
         for record in try entries(in: context) where record.errorReason == .entitlement_required {
             (record.status, record.errorReason, record.updatedAt) = (.pending, nil, .now)
@@ -47,6 +50,8 @@ import SwiftData
     func stop() async {
         isStopped = true
         await queue.clearAll()
+        // These entries are already saved, so their marks must not be lost.
+        for report in reports.values { await report.value }
     }
 
     private func finish(_ entry: Entry, with result: Result<NutritionResolveResponse, NutritionAPIError>) async {
@@ -68,7 +73,11 @@ import SwiftData
         } catch {
             return Self.logger.error("Could not save a resolved entry: \(error.localizedDescription)")
         }
-        await entryChanged(entry.id)
+        let id = UUID()
+        let report = Task { await entryChanged(entry.id) }
+        reports[id] = report
+        await report.value
+        reports[id] = nil
     }
 
     private func entries(in context: ModelContext) throws -> [FoodEntryRecord] {

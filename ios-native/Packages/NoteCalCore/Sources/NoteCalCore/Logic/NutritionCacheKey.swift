@@ -1,0 +1,33 @@
+import Foundation
+
+public enum NutritionCacheKey {
+    public static let keyPrefix = "nutrition-cache:"
+    public static let ttl: TimeInterval = 7 * 24 * 60 * 60
+    public static let minConfidence = 0.6
+
+    public static func normalize(_ text: String) -> String {
+        text.lowercased()
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .replacing(try! Regex(#"^[-•*]\s*"#), with: "", maxReplacements: 1)
+            .replacing(try! Regex(#"\s+"#), with: " ")
+            .replacing(try! Regex(#"\s*,\s*"#), with: ", ")
+            .replacing(try! Regex(#"[.!?]+$"#), with: "")
+    }
+
+    public static func storageKey(userId: String?, foodText: String) -> String {
+        "\(keyPrefix)\(userId ?? "anon"):\(normalize(foodText))"
+    }
+
+    public static func confidenceScore(_ data: NutritionResolveResponse) -> Double {
+        let confidences = data.resolved.map(\.confidence)
+        guard !confidences.isEmpty else { return 0 }
+        let average = confidences.reduce(0, +) / Double(confidences.count)
+
+        var multiplier = 1.0
+        if data.totals.kcal > 2000 { multiplier *= 0.8 }
+        if data.totals.protein > 0 && data.totals.fat > 0 && data.totals.carbs > 0 { multiplier *= 1.1 }
+        if Set(confidences).count == 1 && average == 0.8 { multiplier *= 0.9 }
+
+        return min(1.0, (average * multiplier * 100).rounded() / 100)
+    }
+}

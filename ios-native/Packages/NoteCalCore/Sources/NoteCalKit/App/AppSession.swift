@@ -35,6 +35,8 @@ import SwiftData
     @ObservationIgnored private var lastSwitch: Task<Void, any Error>?
     @ObservationIgnored private var networkChanges: Task<Void, Never>?
     @ObservationIgnored private var reconnect: Task<Void, Never>?
+    /// Kept until the switch, because the server may end the session before `deleteAccount` does.
+    @ObservationIgnored private var deletedUserID: String?
 
     public convenience init(config: NoteCalConfig) { self.init(dependencies: .live(config)) }
 
@@ -69,6 +71,18 @@ import SwiftData
 
     /// Keeps the user's data on the device for their next sign-in.
     public func signOut() async throws {
+        await endAuthSession()
+        try await switchUser(to: nil)
+    }
+
+    /// If this throws, the account still exists and the user stays signed in, unless only the local cleanup failed.
+    public func deleteAccount() async throws {
+        guard let backend, let subscriptions, let services, let id = services.userID else { return }
+        try await backend.deleteAccount()
+        deletedUserID = id
+        // RevenueCat recreates the customer at the next launch unless it is logged out too.
+        await subscriptions.syncAuth(userID: nil)
+        await services.erasePhotos()
         await endAuthSession()
         try await switchUser(to: nil)
     }
@@ -156,7 +170,13 @@ import SwiftData
         Task { await subscriptions.syncAuth(userID: id) }
         if let old {
             try await old.stop()
-            if let oldID = old.userID { try dependencies.stores.carryPreferences(from: oldID) }
+            if let oldID = old.userID {
+                if oldID == deletedUserID {
+                    try erase(oldID)
+                } else {
+                    try dependencies.stores.carryPreferences(from: oldID)
+                }
+            }
         }
         if old?.userID != nil, id == nil { dependencies.forgetGoogleAccount() }
 
@@ -165,6 +185,12 @@ import SwiftData
         (services, self.user) = (new, user)
         applyReminders(try AppSettings.load(from: new.defaults))
         new.startInitialSync()
+    }
+
+    private func erase(_ userID: String) throws {
+        dependencies.deviceDefaults.removeObject(forKey: Self.freeCallsPrefix + userID)
+        try dependencies.stores.delete(userID)
+        deletedUserID = nil
     }
 
     private func applyReminders(_ settings: AppSettings) {

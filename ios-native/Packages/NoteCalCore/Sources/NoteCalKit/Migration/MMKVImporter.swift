@@ -1,6 +1,7 @@
 import Foundation
 import MMKV
 import NoteCalCore
+import os
 import Supabase
 import SwiftData
 
@@ -17,7 +18,9 @@ public enum MMKVImportError: Error, Equatable {
         case imported(skipped: Int)
     }
 
+    private static let logger = Logger(subsystem: "NoteCal", category: "migration")
     static let completedKey = "mmkv-import-completed"
+    static let extrasCompletedKey = "mmkv-import-extras-completed"
     static let instanceID = "note-cal"
     static let encryptionKeyID = "notecal-mmkv-enc-key"
     static let sessionKeyID = "sb-jfvmhxhzpaoauwsuxrep-auth-token"
@@ -37,15 +40,18 @@ public enum MMKVImportError: Error, Equatable {
     }
 
     public func run() throws -> Outcome {
-        if defaults.bool(forKey: Self.completedKey) { return .alreadyCompleted }
+        if defaults.bool(forKey: Self.completedKey) {
+            // The user's data is already in, so a failure here must not block the launch. The next one retries.
+            do { try importMissedExtras() } catch { Self.logger.error("Extras import failed: \(error)") }
+            return .alreadyCompleted
+        }
         // Keychain items outlive an uninstall, so without the file any RN session is a stale leftover.
-        guard FileManager.default.fileExists(atPath: directory.appending(path: Self.instanceID).path) else {
-            defaults.set(true, forKey: Self.completedKey)
+        guard storeExists else {
+            markCompleted()
             return .nothingToImport
         }
-        guard let key = try keychain.value(forKey: Self.encryptionKeyID) else { throw MMKVImportError.missingEncryptionKey }
+        let values = try readValues()
         let session = try keychain.value(forKey: Self.sessionKeyID)
-        let values = try readValues(key: key)
 
         var state = try values.storage.map(RNState.init(storage:)) ?? RNState()
         try importRecords(from: &state)
@@ -55,16 +61,37 @@ public enum MMKVImportError: Error, Equatable {
         if let session, try authStorage.retrieve(key: KeychainAuthStorage.sessionKey) == nil {
             try authStorage.store(key: KeychainAuthStorage.sessionKey, value: session)
         }
-        defaults.set(true, forKey: Self.completedKey)
+        values.extras.save(to: defaults, state: &state)
+        markCompleted()
         return .imported(skipped: state.skipped)
+    }
+
+    private var storeExists: Bool {
+        FileManager.default.fileExists(atPath: directory.appending(path: Self.instanceID).path)
+    }
+
+    private func markCompleted() {
+        defaults.set(true, forKey: Self.completedKey)
+        defaults.set(true, forKey: Self.extrasCompletedKey)
+    }
+
+    private func importMissedExtras() throws {
+        if defaults.bool(forKey: Self.extrasCompletedKey) { return }
+        if storeExists {
+            var state = RNState()
+            try readValues().extras.save(to: defaults, state: &state)
+        }
+        defaults.set(true, forKey: Self.extrasCompletedKey)
     }
 
     private struct Values {
         var storage, dirty, lastPull, lastUserID: String?
         var clearedAtMs: Double
+        var extras: RNExtras
     }
 
-    private func readValues(key: Data) throws -> Values {
+    private func readValues() throws -> Values {
+        guard let key = try keychain.value(forKey: Self.encryptionKeyID) else { throw MMKVImportError.missingEncryptionKey }
         MMKV.initialize(rootDir: directory.path, logLevel: .warning)
         guard let mmkv = MMKV(mmapID: Self.instanceID, cryptKey: key, rootPath: directory.path,
                               mode: .readOnly, expectedCapacity: 0) else { throw MMKVImportError.unreadableStore }
@@ -74,7 +101,7 @@ public enum MMKVImportError: Error, Equatable {
         if storage == nil, mmkv.actualSize() > 0 { throw MMKVImportError.unreadableStore }
         return Values(storage: storage, dirty: mmkv.string(forKey: "sync-dirty"),
                       lastPull: mmkv.string(forKey: "sync-last-pull"), lastUserID: mmkv.string(forKey: "last-signed-in-user-id"),
-                      clearedAtMs: mmkv.double(forKey: "recently-logged-cleared-at"))
+                      clearedAtMs: mmkv.double(forKey: "recently-logged-cleared-at"), extras: RNExtras(mmkv))
     }
 
     private func importRecords(from state: inout RNState) throws {
@@ -103,10 +130,7 @@ public enum MMKVImportError: Error, Equatable {
 
     private func importSyncState(from state: inout RNState, _ values: Values) throws {
         var sync = SyncState()
-        if let dirty = values.dirty {
-            let json = try? JSONSerialization.jsonObject(with: Data(dirty.utf8))
-            sync.dirty = state.decode(DirtySet.self, json ?? dirty, "sync-dirty") ?? sync.dirty
-        }
+        sync.dirty = state.decode(DirtySet.self, json: values.dirty, "sync-dirty") ?? sync.dirty
         sync.lastPull = state.decode(Date.self, values.lastPull, "sync-last-pull")
         sync.lastSignedInUserID = values.lastUserID
         try sync.save(to: defaults)

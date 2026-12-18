@@ -27,11 +27,11 @@ import Testing
         try? FileManager.default.removeItem(at: directory)
     }
 
-    private func writeRN(_ strings: [String: String], clearedAt: Double? = nil) throws {
+    private func writeRN(_ strings: [String: String], numbers: [String: Double] = [:]) throws {
         MMKV.initialize(rootDir: directory.path, logLevel: .warning)
         let mmkv = try #require(MMKV(mmapID: "note-cal", cryptKey: Data(Self.key.utf8), rootPath: directory.path))
         for (key, value) in strings { mmkv.set(value, forKey: key) }
-        if let clearedAt { mmkv.set(clearedAt, forKey: "recently-logged-cleared-at") }
+        for (key, value) in numbers { mmkv.set(value, forKey: key) }
         mmkv.close()
     }
 
@@ -62,7 +62,8 @@ import Testing
 
     @Test func importsEveryFieldAndLeavesTheRNDataUntouched() throws {
         try writeRN(["note-cal-storage": RNStoreFixture.v9, "sync-dirty": RNStoreFixture.dirty,
-                     "sync-last-pull": "2026-01-15T08:00:00.123Z", "last-signed-in-user-id": "user-1"], clearedAt: 1_768_465_800_000)
+                     "sync-last-pull": "2026-01-15T08:00:00.123Z", "last-signed-in-user-id": "user-1"], 
+                    numbers: ["recently-logged-cleared-at": 1_768_465_800_000])
         let (filesBefore, keychainBefore) = (try files(), keychain.contents)
         #expect(try run() == .imported(skipped: 0))
 
@@ -129,6 +130,73 @@ import Testing
         try container.mainContext.save()
         #expect(try run() == .alreadyCompleted)
         #expect(try fetch(FoodEntryRecord.self).isEmpty)
+    }
+
+    private func writeRNWithExtras(_ overrides: [String: String] = [:], numbers: [String: Double] = RNStoreFixture.freeCalls) throws {
+        let strings = RNStoreFixture.extras.merging(["note-cal-storage": RNStoreFixture.v9]) { $1 }
+        try writeRN(strings.merging(overrides) { $1 }, numbers: numbers)
+    }
+
+    private func expectImportedExtras() throws {
+        let counter = FreeCallCounter(defaults: defaults)
+        #expect(counter.used(userId: nil) == 1 && counter.used(userId: "user-1") == 3)
+        #expect(try HealthDirtyStore(defaults: defaults).load() == HealthDirtyState(
+            writes: HealthDirtySet(food_entries: ["1768465800000"], weight_entries: ["w1"]),
+            deletes: HealthDirtySet(food_entries: ["gone"]), failures: ["1768465800000": 2]))
+        let settings = try HealthSettings.load(from: defaults)
+        #expect(settings.healthEnabled && !settings.pushNutritionEnabled && settings.weightSyncEnabled)
+        #expect(settings.healthAuthRevoked && settings.defaultSourceHintDismissed)
+        #expect(abs(try #require(settings.lastHealthPull).timeIntervalSince1970 - 1_768_465_800.123) < 0.001)
+    }
+
+    @Test func importsExtrasWithTheMainImport() throws {
+        try writeRNWithExtras()
+        let before = try files()
+        #expect(try run() == .imported(skipped: 0))
+        try expectImportedExtras()
+        #expect(try files() == before)
+    }
+
+    @Test func importsExtrasOnceAfterACompletedMainImport() throws {
+        try writeRNWithExtras()
+        defaults.set(true, forKey: MMKVImporter.completedKey)
+        #expect(try run(keychain: MemoryStorage()) == .alreadyCompleted)
+        #expect(!defaults.bool(forKey: MMKVImporter.extrasCompletedKey))
+
+        #expect(try run() == .alreadyCompleted)
+        try expectImportedExtras()
+        #expect(try fetch(FoodEntryRecord.self).isEmpty && auth.contents.isEmpty)
+
+        try HealthDirtyStore(defaults: defaults).update { $0 = HealthDirtyState() }
+        #expect(try run() == .alreadyCompleted)
+        #expect(try HealthDirtyStore(defaults: defaults).load() == HealthDirtyState())
+    }
+
+    @Test func lateExtrasKeepNewerSwiftValues() throws {
+        try writeRNWithExtras()
+        defaults.set(true, forKey: MMKVImporter.completedKey)
+        defaults.set(2, forKey: "free-ai-calls:anon")
+        try HealthSettings().save(to: defaults)
+        try HealthDirtyStore(defaults: defaults).update {
+            $0.deletes.food_entries = ["1768465800000"]
+            $0.failures = ["1768465800000": 1]
+        }
+        #expect(try run() == .alreadyCompleted)
+        #expect(FreeCallCounter(defaults: defaults).used(userId: nil) == 2)
+        #expect(try HealthSettings.load(from: defaults) == HealthSettings())
+        #expect(try HealthDirtyStore(defaults: defaults).load() == HealthDirtyState(
+            writes: HealthDirtySet(weight_entries: ["w1"]),
+            deletes: HealthDirtySet(food_entries: ["1768465800000", "gone"]), failures: ["1768465800000": 1]))
+    }
+
+    @Test func skipsCorruptExtrasAndKeepsTheRest() throws {
+        try writeRNWithExtras(["health-dirty": "{", "health-failure-counts": "[]", "health-settings": #"{"lastHealthPull":"x"}"#],
+                              numbers: ["free-ai-calls:anon": .nan, "free-ai-calls:user-1": 3])
+        #expect(try run() == .imported(skipped: 4))
+        #expect(FreeCallCounter(defaults: defaults).used(userId: nil) == 0)
+        #expect(FreeCallCounter(defaults: defaults).used(userId: "user-1") == 3)
+        #expect(try HealthDirtyStore(defaults: defaults).load() == HealthDirtyState(deletes: HealthDirtySet(food_entries: ["gone"])))
+        #expect(try HealthSettings.load(from: defaults) == HealthSettings())
     }
 
     @Test func freshInstallIgnoresALeftoverKeychainSession() throws {

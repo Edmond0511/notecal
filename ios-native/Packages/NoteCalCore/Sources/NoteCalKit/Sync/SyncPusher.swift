@@ -36,13 +36,26 @@ public actor SyncPusher {
         if id == nil { try updateState { ($0.dirty, $0.lastPull) = (DirtySet(), nil) } }
     }
 
+    /// Cancels every debounced push and waits for running ones. The items stay dirty.
+    public func cancelPending() async {
+        let pending = tasks.values
+        tasks = [:]
+        pending.forEach { $0.cancel() }
+        for task in pending { await task.value }
+    }
+
     /// Records the edit right away, so it survives a kill, then pushes it after the debounce.
     public func markDirty(table: SyncTable, id: String) throws {
         guard let userID else { return }
         let key = Key(table: table, id: id)
         revisions[key, default: 0] += 1
-        tasks[key]?.cancel()
-        tasks[key] = Task { await debouncedPush(key, userID: userID) }
+        let superseded = tasks[key]
+        superseded?.cancel()
+        tasks[key] = Task {
+            await debouncedPush(key, userID: userID)
+            // Its request may still be running, and `cancelPending` only knows the newest task.
+            await superseded?.value
+        }
         try updateState { $0.dirty.insert([id], in: table) }
     }
 
@@ -51,7 +64,7 @@ public actor SyncPusher {
         guard let userID else { return }
         let key = Key(table: table, id: id)
         revisions[key, default: 0] += 1
-        tasks.removeValue(forKey: key)?.cancel()
+        tasks[key]?.cancel()
         try updateState { $0.dirty[table].removeAll { $0 == id } }
         let match = switch table {
         case .userGoals: ["user_id": userID]

@@ -1,0 +1,167 @@
+import Foundation
+import MMKV
+import NoteCalCore
+import os
+import Supabase
+import SwiftData
+import Testing
+@testable import NoteCalKit
+
+@MainActor @Suite final class MigrationTests {
+    private static let key = "0123456789abcdef"
+    private let suite = "MigrationTests-\(UUID().uuidString)"
+    private let directory: URL
+    private let defaults: UserDefaults
+    private let container: ModelContainer
+    private let auth = MemoryStorage()
+    private let keychain = MemoryStorage([MMKVImporter.encryptionKeyID: key, MMKVImporter.sessionKeyID: RNStoreFixture.session])
+
+    init() throws {
+        directory = .temporaryDirectory.appending(path: suite)
+        defaults = try #require(UserDefaults(suiteName: suite))
+        container = try NoteCalStore.makeContainer(inMemory: true)
+    }
+
+    deinit {
+        UserDefaults.standard.removePersistentDomain(forName: suite)
+        try? FileManager.default.removeItem(at: directory)
+    }
+
+    private func writeRN(_ strings: [String: String], clearedAt: Double? = nil) throws {
+        MMKV.initialize(rootDir: directory.path, logLevel: .warning)
+        let mmkv = try #require(MMKV(mmapID: "note-cal", cryptKey: Data(Self.key.utf8), rootPath: directory.path))
+        for (key, value) in strings { mmkv.set(value, forKey: key) }
+        if let clearedAt { mmkv.set(clearedAt, forKey: "recently-logged-cleared-at") }
+        mmkv.close()
+    }
+
+    private func run(keychain: MemoryStorage? = nil) throws -> MMKVImporter.Outcome {
+        try MMKVImporter(container: container, defaults: defaults, directory: directory,
+                         keychain: keychain ?? self.keychain, authStorage: auth).run()
+    }
+
+    private func fetch<T: PersistentModel>(_ type: T.Type) throws -> [T] { try ModelContext(container).fetch(FetchDescriptor<T>()) }
+
+    /// Nil marks the subdirectory MMKV creates.
+    private func files() throws -> [String: Data?] {
+        let names = try FileManager.default.contentsOfDirectory(atPath: directory.path)
+        return Dictionary(uniqueKeysWithValues: names.map { ($0, try? Data(contentsOf: directory.appending(path: $0))) })
+    }
+
+    private struct Store: Decodable {
+        struct State: Decodable {
+            var entries: [Entry]
+            var documents: [Document]
+            var savedEntries: [SavedEntry]
+            var customMeals: [CustomMeal]
+            var weightEntries: [WeightEntry]
+            var goals: UserGoals
+        }
+        var state: State
+    }
+
+    @Test func importsEveryFieldAndLeavesTheRNDataUntouched() throws {
+        try writeRN(["note-cal-storage": RNStoreFixture.v9, "sync-dirty": RNStoreFixture.dirty,
+                     "sync-last-pull": "2026-01-15T08:00:00.123Z", "last-signed-in-user-id": "user-1"], clearedAt: 1_768_465_800_000)
+        let (filesBefore, keychainBefore) = (try files(), keychain.contents)
+        #expect(try run() == .imported(skipped: 0))
+
+        let expected = try NoteCalJSON.decoder.decode(Store.self, from: Data(RNStoreFixture.v9.utf8)).state
+        #expect(try fetch(FoodEntryRecord.self).map(\.value).sorted { $0.id < $1.id } == expected.entries)
+        #expect(try fetch(DocumentRecord.self).map(\.value) == expected.documents)
+        #expect(try fetch(SavedEntryRecord.self).map(\.value) == expected.savedEntries)
+        #expect(try fetch(CustomMealRecord.self).map(\.value) == expected.customMeals)
+        #expect(try fetch(WeightEntryRecord.self).map(\.value).sorted { $0.id > $1.id } == expected.weightEntries)
+        #expect(try fetch(GoalsRecord.self).map(\.value) == [expected.goals])
+        #expect(expected.goals.manualTargets == ManualTargets(kcal: 2100, water: 2500))
+
+        var settings = AppSettings()
+        (settings.preferredUnits, settings.entryMode, settings.enterOnlyMode) = (.imperial, .dash, true)
+        (settings.notificationsEnabled, settings.pendingPaywallAfterAuth) = (true, true)
+        settings.mealReminders = [MealReminder(id: "5", name: "Snack", time: "15:30", enabled: false, isDefault: false)]
+        settings.profile = UserProfile(firstName: "Sam", lastName: "Lee")
+        settings.recentlyLoggedClearedAt = Date(timeIntervalSince1970: 1_768_465_800)
+        #expect(try AppSettings.load(from: defaults) == settings)
+
+        let sync = try SyncState.load(from: defaults)
+        #expect(sync.dirty == (try JSONDecoder().decode(DirtySet.self, from: Data(RNStoreFixture.dirty.utf8))))
+        #expect(sync.dirty.weight_entries == ["w1"] && sync.lastSignedInUserID == "user-1")
+        #expect(abs(try #require(sync.lastPull).timeIntervalSince1970 - 1_768_464_000.123) < 0.001)
+        #expect(auth.contents == [KeychainAuthStorage.sessionKey: Data(RNStoreFixture.session.utf8)])
+
+        #expect(try files() == filesBefore)
+        #expect(keychain.contents == keychainBefore)
+    }
+
+    @Test func migratesV8WaterToMlAndDefaultsMissingSettings() throws {
+        try writeRN(["note-cal-storage": RNStoreFixture.v8])
+        #expect(try run() == .imported(skipped: 0))
+        let items = try #require(try fetch(FoodEntryRecord.self).first).items
+        #expect(items.map(\.macros.water) == [1500, 240])
+        #expect(items.map(\.qty) == [1500, 1] && items.map(\.unit) == ["mL", "bowl"])
+        #expect(try fetch(GoalsRecord.self).first?.manualTargets?.water == 2250)
+        #expect(try AppSettings.load(from: defaults) == AppSettings())
+        #expect(try SyncState.load(from: defaults) == SyncState())
+    }
+
+    @Test func skipsCorruptValuesAndKeepsTheRest() throws {
+        try writeRN(["note-cal-storage": RNStoreFixture.corrupt, "sync-dirty": "{", "last-signed-in-user-id": "user-1"])
+        // Two entries, one food item, the units and the dirty set.
+        #expect(try run() == .imported(skipped: 5))
+        let entries = try fetch(FoodEntryRecord.self)
+        #expect(entries.map(\.id) == ["old"] && entries.first?.items.map(\.id) == ["old-0"])
+        #expect(entries.first?.items.first?.citations == [] && entries.first?.items.first?.reasoning?.assumptions == [])
+        let settings = try AppSettings.load(from: defaults)
+        #expect(settings.preferredUnits == .metric && settings.entryMode == .dash)
+        #expect(try SyncState.load(from: defaults).lastSignedInUserID == "user-1")
+    }
+
+    @Test func runsOnceAndRepeatsSafelyWhenInterrupted() throws {
+        try writeRN(["note-cal-storage": RNStoreFixture.v9])
+        _ = try run()
+        defaults.removeObject(forKey: MMKVImporter.completedKey)
+        auth.store(key: KeychainAuthStorage.sessionKey, value: Data("rotated".utf8))
+        #expect(try run() == .imported(skipped: 0))
+        #expect(try fetch(FoodEntryRecord.self).count == 2 && fetch(GoalsRecord.self).count == 1)
+        #expect(auth.contents[KeychainAuthStorage.sessionKey] == Data("rotated".utf8))
+
+        try container.mainContext.delete(model: FoodEntryRecord.self)
+        try container.mainContext.save()
+        #expect(try run() == .alreadyCompleted)
+        #expect(try fetch(FoodEntryRecord.self).isEmpty)
+    }
+
+    @Test func freshInstallIgnoresALeftoverKeychainSession() throws {
+        #expect(try run() == .nothingToImport)
+        #expect(auth.contents.isEmpty && !FileManager.default.fileExists(atPath: directory.path))
+        #expect(try run() == .alreadyCompleted)
+    }
+
+    @Test func unreadableStoresThrowAndStayPending() throws {
+        try writeRN(["note-cal-storage": RNStoreFixture.v9])
+        let before = try files()
+        #expect(throws: MMKVImportError.missingEncryptionKey) { try run(keychain: MemoryStorage()) }
+        let wrongKey = MemoryStorage([MMKVImporter.encryptionKeyID: "fedcba9876543210"])
+        #expect(throws: MMKVImportError.unreadableStore) { try run(keychain: wrongKey) }
+        #expect(try files() == before && auth.contents.isEmpty)
+        #expect(try run() == .imported(skipped: 0))
+    }
+
+    @Test func unparsableStoreThrows() throws {
+        try writeRN(["note-cal-storage": "{\"state\":"])
+        #expect(throws: MMKVImportError.unreadableStore) { try run() }
+        #expect(!defaults.bool(forKey: MMKVImporter.completedKey))
+    }
+}
+
+private struct MemoryStorage: AuthLocalStorage, RNKeychainReading {
+    private let values: OSAllocatedUnfairLock<[String: Data]>
+    var contents: [String: Data] { values.withLock { $0 } }
+
+    init(_ strings: [String: String] = [:]) { values = .init(initialState: strings.mapValues { Data($0.utf8) }) }
+
+    func store(key: String, value: Data) { values.withLock { $0[key] = value } }
+    func retrieve(key: String) throws -> Data? { contents[key] }
+    func remove(key: String) { values.withLock { $0[key] = nil } }
+    func value(forKey key: String) throws -> Data? { contents[key] }
+}

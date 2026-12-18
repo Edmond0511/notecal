@@ -18,6 +18,7 @@ public actor HealthSyncService {
     private let sleep: @Sendable (Duration) async throws -> Void
     private var debounceTask: Task<Void, Never>?
     private var lastFlush: Task<Void, any Error>?
+    private var observer: Task<Void, Never>?
     /// Edit counters, so a flush does not clear an item that changed while it was being written.
     private var revisions: [Key: Int] = [:]
 
@@ -47,6 +48,54 @@ public actor HealthSyncService {
         }
         lastFlush = task
         try await task.value
+    }
+
+    public func fullHealthSync() async throws {
+        try await flush()
+        try await pullWeights()
+    }
+
+    /// Adds weights other apps wrote to Apple Health.
+    public func pullWeights() async throws {
+        let settings = try HealthSettings.load(from: defaults)
+        guard settings.healthEnabled, settings.weightSyncEnabled else { return }
+        // Taken before the read, so a sample added during it is still found next time.
+        let now = Date.now
+        let samples: [HealthWeightSample]
+        do {
+            samples = try await client.readWeight(since: settings.lastHealthPull ?? now.addingTimeInterval(-30 * 24 * 60 * 60))
+        } catch HealthError.notAuthorized {
+            return try updateSettings { $0.healthAuthRevoked = true }
+        }
+        let context = ModelContext(container)
+        let local = try context.fetch(FetchDescriptor<WeightEntryRecord>())
+        let ids = Set(local.map(\.id)), sampleIDs = Set(local.compactMap(\.healthSampleId))
+        for sample in samples where !sampleIDs.contains(sample.uuid) && !(sample.externalUUID.map(ids.contains) ?? false) {
+            context.insert(WeightEntryRecord(WeightEntry(id: "health-\(sample.uuid)", date: Self.dayKey(sample.date), weightKg: sample.weightKg,
+                                                         createdAt: sample.date, source: .health, healthSampleId: sample.uuid)))
+        }
+        try context.save()
+        try updateSettings { $0.lastHealthPull = now }
+    }
+
+    /// Pulls on every Health weight change until `stopWeightObserver`.
+    public func startWeightObserver() {
+        guard observer == nil else { return }
+        observer = Task {
+            for await _ in client.weightChanges() {
+                do { try await pullWeights() } catch { Self.logger.error("Health weight pull failed: \(error.localizedDescription)") }
+            }
+        }
+    }
+
+    public func stopWeightObserver() {
+        observer?.cancel()
+        observer = nil
+    }
+
+    private static func dayKey(_ date: Date) -> DayKey {
+        let parts = Calendar(identifier: .gregorian).dateComponents([.year, .month, .day], from: date)
+        return String(format: "%04d%02d%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)
     }
 
     private func mark(_ table: HealthTable, _ id: String, in queue: WritableKeyPath<HealthDirtyState, HealthDirtySet>) throws {

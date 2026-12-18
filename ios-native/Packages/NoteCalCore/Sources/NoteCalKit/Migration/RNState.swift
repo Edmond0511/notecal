@@ -44,17 +44,25 @@ struct RNState {
             // Wrapped because decodeLenient parses a bare string as JSON text.
             return try NoteCalJSON.decodeLenient([T].self, from: [value])?.first
         } catch {
-            skipped += 1
-            Self.logger.error("Skipped \(label, privacy: .public): \(error)")
+            skip(label, "\(error)")
             return nil
         }
+    }
+
+    mutating func decode<T: Decodable>(_ type: T.Type, json: String?, _ label: String) -> T? {
+        guard let json else { return nil }
+        return decode(type, (try? JSONSerialization.jsonObject(with: Data(json.utf8))) ?? json, label)
+    }
+
+    mutating func skip(_ label: String, _ reason: String) {
+        skipped += 1
+        Self.logger.error("Skipped \(label, privacy: .public): \(reason)")
     }
 
     private mutating func elements(_ key: String) -> [Any]? {
         guard let value = state[key], !(value is NSNull) else { return nil }
         if let elements = value as? [Any] { return elements }
-        skipped += 1
-        Self.logger.error("Skipped \(key, privacy: .public): not an array")
+        skip(key, "not an array")
         return nil
     }
 

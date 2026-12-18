@@ -2,6 +2,14 @@ enum RNStoreFixture {
     static let dirty = #"{"food_entries":["1768465800000"],"documents":["20260115"],"saved_entries":[],"custom_meals":[],"weight_entries":["w1"],"user_goals":["current"]}"#
     static let session = #"{"access_token":"a","refresh_token":"r","token_type":"bearer","expires_in":3600,"expires_at":4102444800,"user":{"id":"user-1"}}"#
 
+    static let extras = [
+        "health-dirty": #"{"food_entries":["1768465800000"],"weight_entries":["w1"]}"#,
+        "health-dirty-deletes": #"{"food_entries":["gone"],"weight_entries":[]}"#,
+        "health-failure-counts": #"{"1768465800000":2}"#,
+        "health-settings": #"{"healthEnabled":true,"pushNutritionEnabled":false,"weightSyncEnabled":true,"healthAuthRevoked":true,"lastHealthPull":1768465800123,"defaultSourceHintDismissed":true}"#,
+    ]
+    static let freeCalls: [String: Double] = ["free-ai-calls:anon": 1, "free-ai-calls:user-1": 3]
+
     static let v9 = #"""
     {"state":{
       "entries":[

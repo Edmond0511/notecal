@@ -83,8 +83,7 @@ import Testing
         #expect(try documents(session).isEmpty)
         #expect(try fixture.state(userB).dirty == DirtySet())
         #expect(try fixture.state(userA).dirty.documents == ["20260115"])
-        // NoteCalJSON can move a date by a millisecond each time it is saved.
-        #expect(try abs(#require(fixture.state(userA).lastPull).timeIntervalSince(pulled)) < 0.1)
+        #expect(try fixture.state(userA).lastPull == pulled)
         try saveDocument("b", in: #require(session.container))
 
         await fixture.remote.fail(with: nil)

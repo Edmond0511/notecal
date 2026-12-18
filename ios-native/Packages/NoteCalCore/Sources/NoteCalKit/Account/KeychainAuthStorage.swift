@@ -1,4 +1,5 @@
 import Foundation
+import NoteCalCore
 import Security
 import Supabase
 
@@ -55,6 +56,7 @@ extension SupabaseProvider {
             supabaseURL: config.supabaseURL,
             supabaseKey: config.supabaseAnonKey,
             options: SupabaseClientOptions(
+                db: .init(encoder: NoteCalJSON.encoder, decoder: NoteCalJSON.decoder),
                 // Emitting the local session keeps an offline launch with an expired token signed in.
                 auth: .init(storage: authStorage, storageKey: KeychainAuthStorage.sessionKey, emitLocalSessionAsInitialSession: true),
                 global: .init(session: session)

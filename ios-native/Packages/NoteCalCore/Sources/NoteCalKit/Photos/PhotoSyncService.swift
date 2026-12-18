@@ -13,10 +13,12 @@ struct PhotoUpload: Codable, Equatable, Sendable {
     var key: [String] { [entryId, localUri] }
 }
 
-/// Uploads weight photos. Save the model context before calling `queueUploads`.
+/// Uploads weight photos and caches remote ones. Save the model context before calling `queueUploads`.
 public actor PhotoSyncService {
     static let queueKey = "photo-upload-queue"
+    static let cacheMapKey = "photo-cache-map"
     static let maxRetries = 3
+    private static let maxDownloads = 3
     private static let logger = Logger(subsystem: "NoteCal", category: "photos")
 
     private let container: ModelContainer
@@ -82,6 +84,41 @@ public actor PhotoSyncService {
         }
     }
 
+    /// A file URL that can be displayed, downloaded first if needed. Nil for a local photo that is not on this device.
+    public func resolve(_ reference: String) async throws -> URL? {
+        if PhotoStore.isLocal(reference) { return store.fileURL(for: reference) }
+        if let url = cacheMap[reference].flatMap(store.fileURL) { return url }
+        let url = try store.cache(try await storage.download(reference), for: reference)
+        cacheMap[reference] = url.absoluteString
+        return url
+    }
+
+    /// Prefetches remote photos, for use after a weight pull. Local references are ignored.
+    public func ensureCached(paths: [String]) async {
+        let paths = Array(Set(paths.filter(PhotoStore.isStoragePath)))
+        for start in stride(from: 0, to: paths.count, by: Self.maxDownloads) {
+            await withTaskGroup(of: Void.self) { group in
+                for path in paths[start...].prefix(Self.maxDownloads) {
+                    group.addTask {
+                        do { _ = try await self.resolve(path) } catch { Self.logger.warning("Photo prefetch failed: \(error.localizedDescription)") }
+                    }
+                }
+            }
+        }
+    }
+
+    /// For photos removed from a weight, or all photos of a deleted weight. Remote failures are only logged, as in RN.
+    public func delete(_ references: [String]) async {
+        for reference in references {
+            let local = PhotoStore.isLocal(reference) ? reference : cacheMap[reference]
+            guard let url = local.flatMap(store.fileURL) else { continue }
+            do { try FileManager.default.removeItem(at: url) } catch { Self.logger.warning("Photo file delete failed: \(error.localizedDescription)") }
+        }
+        let paths = references.filter(PhotoStore.isStoragePath)
+        cacheMap = cacheMap.filter { !paths.contains($0.key) }
+        await removeRemote(paths)
+    }
+
     private func queueUploads(for weight: WeightEntry) {
         var queue = queue
         for (index, reference) in weight.photoReferences.enumerated() where PhotoStore.isLocal(reference) {
@@ -101,7 +138,11 @@ public actor PhotoSyncService {
         let path = "\(userID.lowercased())/\(item.entryId)/\(name)"
         try await storage.upload(Data(contentsOf: file), to: path)
         guard self.userID == userID else { throw CancellationError() }
-        if try await !replace(item, with: path) { await removeRemote([path]) }
+        if try await replace(item, with: path) {
+            cacheMap[path] = item.localUri
+        } else {
+            await removeRemote([path])
+        }
     }
 
     /// Returns false if the weight no longer has the photo, which can happen during the upload.
@@ -140,7 +181,13 @@ public actor PhotoSyncService {
         set { write(newValue, Self.queueKey) }
     }
 
-    /// Unreadable data counts as empty, as in RN: the sign-in scan rebuilds it.
+    /// Storage path to local file URI, the RN `photo-cache-map` shape.
+    private var cacheMap: [String: String] {
+        get { read(Self.cacheMapKey) ?? [:] }
+        set { write(newValue, Self.cacheMapKey) }
+    }
+
+    /// Unreadable data counts as empty, as in RN: the sign-in scan and new downloads rebuild it.
     private func read<T: Decodable>(_ key: String) -> T? {
         guard let data = defaults.data(forKey: key) else { return nil }
         do { return try NoteCalJSON.decoder.decode(T.self, from: data) } catch {

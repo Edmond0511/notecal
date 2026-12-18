@@ -31,7 +31,8 @@ public struct SupabaseSyncRemote: SyncRemote {
                 .range(from: rows.count, to: rows.count + Self.pageSize - 1)
                 .execute().value
             rows += page
-        } while page.count == Self.pageSize
+            // A short page is not the end: the server's row cap may be below pageSize.
+        } while !page.isEmpty
         return rows.compactMap { row in
             if let error = row.error { Self.logger.error("Skipped a \(table.rawValue) row: \(String(describing: error))") }
             return row.value

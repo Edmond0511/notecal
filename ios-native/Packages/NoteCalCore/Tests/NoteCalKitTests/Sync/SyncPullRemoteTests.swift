@@ -9,8 +9,9 @@ extension NutritionAPITests {
             queryItems(try #require(StubURLProtocol.lastRequest?.url))
         }
 
-        private func pagedRemote(rowCount: Int, failingOffset: Int? = nil) -> SupabaseSyncRemote {
-            (PagedURLProtocol.rowCount, PagedURLProtocol.failingOffset, PagedURLProtocol.queries) = (rowCount, failingOffset, [])
+        private func pagedRemote(_ rows: [String], serverCap: Int = 1000, failingOffset: Int? = nil) -> SupabaseSyncRemote {
+            (PagedURLProtocol.rows, PagedURLProtocol.serverCap) = (rows, serverCap)
+            (PagedURLProtocol.failingOffset, PagedURLProtocol.queries) = (failingOffset, [])
             let configuration = URLSessionConfiguration.ephemeral
             configuration.protocolClasses = [PagedURLProtocol.self]
             let config = NoteCalConfig(supabaseURL: URL(string: "https://stub.supabase.co")!, supabaseAnonKey: "anon",
@@ -32,10 +33,20 @@ extension NutritionAPITests {
             ])
         }
 
-        // Every stubbed page has an undecodable row, which must still count toward the page size.
-        @Test(arguments: [(2500, ["0", "1000", "2000"]), (2000, ["0", "1000", "2000"]), (999, ["0"])])
-        func fetchesPagesUntilAShortOne(rowCount: Int, offsets: [String]) async throws {
-            let remote = pagedRemote(rowCount: rowCount)
+        private func documentRows(_ count: Int) -> [String] {
+            (0..<count).map { index in
+                let content = index % 1000 == 0 ? "null" : #""c""#
+                return #"{"user_id":"u","date":"\#(index)","content":\#(content),"last_modified":"2026-01-15T08:30:00+00:00","deleted_at":null}"#
+            }
+        }
+
+        // Undecodable rows (every 1000th) must still advance the offset.
+        @Test(arguments: [
+            (2500, 1000, ["0", "1000", "2000", "2500"]), (2000, 1000, ["0", "1000", "2000"]),
+            (2500, 600, ["0", "600", "1200", "1800", "2400", "2500"]), (0, 1000, ["0"]),
+        ])
+        func fetchesPagesUntilAnEmptyOne(rowCount: Int, serverCap: Int, offsets: [String]) async throws {
+            let remote = pagedRemote(documentRows(rowCount), serverCap: serverCap)
             let rows = try await remote.fetchChanged(
                 DocumentRow.self, table: .documents, since: Date(timeIntervalSince1970: 1_768_465_800), userID: "u")
             #expect(rows.map(\.date) == (0..<rowCount).filter { $0 % 1000 != 0 }.map(String.init))
@@ -46,7 +57,7 @@ extension NutritionAPITests {
         }
 
         @Test func errorMidPagingThrows() async {
-            let remote = pagedRemote(rowCount: 2500, failingOffset: 1000)
+            let remote = pagedRemote(documentRows(2500), failingOffset: 1000)
             await #expect(throws: (any Error).self) {
                 try await remote.fetchChanged(DocumentRow.self, table: .documents, since: nil, userID: "u")
             }
@@ -54,16 +65,15 @@ extension NutritionAPITests {
         }
 
         @Test func firstFetchHasNoFilterAndSkipsRowsThatDoNotDecode() async throws {
-            let body = #"""
-            [{"user_id":"u","date":"20260115","content":null,"last_modified":"2026-01-15T08:30:00+00:00","deleted_at":null},
-             {"user_id":"u","date":"20260116","content":"a","last_modified":"2026-01-15T08:30:00+00:00","deleted_at":null},
-             {"user_id":"u","date":"20260117","content":"b","last_modified":"2026-01-15T08:30:00.12+00:00","deleted_at":null},
-             {"user_id":"u","date":"20260118","content":"c","last_modified":"2026-01-15T08:30:00.123456+00:00","deleted_at":null}]
-            """#
-            let remote = SupabaseSyncRemote(client: stubClient(.http(200, body)))
-            let rows = try await remote.fetchChanged(DocumentRow.self, table: .documents, since: nil, userID: "u")
-            #expect(rows.map(\.content) == ["a", "b", "c"])
-            #expect(try query()["last_modified"] == nil)
+            let rows = #"""
+            {"user_id":"u","date":"20260115","content":null,"last_modified":"2026-01-15T08:30:00+00:00","deleted_at":null}
+            {"user_id":"u","date":"20260116","content":"a","last_modified":"2026-01-15T08:30:00+00:00","deleted_at":null}
+            {"user_id":"u","date":"20260117","content":"b","last_modified":"2026-01-15T08:30:00.12+00:00","deleted_at":null}
+            {"user_id":"u","date":"20260118","content":"c","last_modified":"2026-01-15T08:30:00.123456+00:00","deleted_at":null}
+            """#.components(separatedBy: "\n")
+            let fetched = try await pagedRemote(rows).fetchChanged(DocumentRow.self, table: .documents, since: nil, userID: "u")
+            #expect(fetched.map(\.content) == ["a", "b", "c"])
+            #expect(PagedURLProtocol.queries.allSatisfy { $0["last_modified"] == nil })
         }
 
         @Test func goalsFetchIsNeverFilteredByTime() async throws {
@@ -81,7 +91,8 @@ private func queryItems(_ url: URL) -> [String: String] {
 
 private final class PagedURLProtocol: URLProtocol {
     // Safe because the only suite using this stub is serialized.
-    nonisolated(unsafe) static var rowCount = 0
+    nonisolated(unsafe) static var rows: [String] = []
+    nonisolated(unsafe) static var serverCap = 1000
     nonisolated(unsafe) static var failingOffset: Int?
     nonisolated(unsafe) static var queries: [[String: String]] = []
 
@@ -93,10 +104,8 @@ private final class PagedURLProtocol: URLProtocol {
         let query = queryItems(request.url!)
         Self.queries.append(query)
         let offset = Int(query["offset"] ?? "") ?? 0
-        let rows = (offset..<max(offset, min(offset + 1000, Self.rowCount))).map { index in
-            let content = index % 1000 == 0 ? "null" : #""c""#
-            return #"{"user_id":"u","date":"\#(index)","content":\#(content),"last_modified":"2026-01-15T08:30:00+00:00","deleted_at":null}"#
-        }
+        let limit = min(Int(query["limit"] ?? "") ?? .max, Self.serverCap)
+        let rows = Self.rows.dropFirst(offset).prefix(limit)
         let status = offset == Self.failingOffset ? 400 : 200
         let response = HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: nil)!
         client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)

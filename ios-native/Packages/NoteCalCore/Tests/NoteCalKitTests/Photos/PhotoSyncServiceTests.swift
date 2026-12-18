@@ -106,6 +106,8 @@ private actor Log {
         #expect(await storage.files == [references[1]: Data("1".utf8)])
         #expect(await log.dirty == ["w"])
         #expect(try queue().isEmpty)
+        #expect(try await service.resolve(references[1]) == store.fileURL(for: local))
+        #expect(await storage.downloads.isEmpty)
     }
 
     @Test func queuePersistsAcrossInstances() async throws {
@@ -180,5 +182,40 @@ private actor Log {
         try await service.setUser("u")
         await service.flush()
         #expect(try weight().photoUris == [local] && queue().map(\.retryCount) == [0])
+    }
+
+    @Test func resolveDownloadsOnceThenUsesTheCache() async throws {
+        await storage.put("u/w/1.jpg")
+        for _ in 1...2 { #expect(try await Data(contentsOf: #require(service().resolve("u/w/1.jpg"))) == Data("u/w/1.jpg".utf8)) }
+        #expect(await storage.downloads == ["u/w/1.jpg"])
+        try FileManager.default.removeItem(at: #require(try await service().resolve("u/w/1.jpg")))
+        _ = try await service().resolve("u/w/1.jpg")
+        #expect(await storage.downloads.count == 2)
+    }
+
+    @Test func resolveReturnsLocalFilesOrNil() async throws {
+        let local = try store.save(jpeg: Data("1".utf8))
+        #expect(try await service().resolve(local) == store.fileURL(for: local))
+        #expect(try await service().resolve("file:///gone.jpg") == nil)
+    }
+
+    @Test func ensureCachedSkipsLocalAndSurvivesFailures() async throws {
+        let paths = (1...4).map { "u/w/\($0).jpg" }
+        for path in paths { await storage.put(path) }
+        let service = try service()
+        await service.ensureCached(paths: paths + paths + ["u/w/gone.jpg", "file:///a.jpg"])
+        #expect(await storage.downloads.sorted() == paths + ["u/w/gone.jpg"])
+        for path in paths { _ = try await service.resolve(path) }
+        #expect(await storage.downloads.count == 5)
+    }
+
+    @Test func deleteRemovesRemoteAndLocalFiles() async throws {
+        let local = try store.save(jpeg: Data("1".utf8))
+        await storage.put("u/w/1.jpg")
+        let service = try service()
+        let cached = try #require(try await service.resolve("u/w/1.jpg"))
+        await service.delete([local, "u/w/1.jpg"])
+        #expect(await storage.removed == ["u/w/1.jpg"])
+        #expect(store.fileURL(for: local) == nil && !FileManager.default.fileExists(atPath: cached.path))
     }
 }

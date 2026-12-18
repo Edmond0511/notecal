@@ -1,0 +1,146 @@
+import Foundation
+import NoteCalCore
+import os
+import SwiftData
+
+/// Mirrors saved local records to Apple Health. Save the model context before calling a `mark` method.
+public actor HealthSyncService {
+    static let debounce = Duration.milliseconds(1500)
+    static let maxFailures = 5
+    private static let logger = Logger(subsystem: "NoteCal", category: "health")
+
+    private struct Key: Hashable { var table: HealthTable, id: String }
+
+    private let container: ModelContainer
+    private let client: HealthClient
+    private let defaults: UserDefaults
+    private let store: HealthDirtyStore
+    private let sleep: @Sendable (Duration) async throws -> Void
+    private var debounceTask: Task<Void, Never>?
+    private var lastFlush: Task<Void, any Error>?
+    /// Edit counters, so a flush does not clear an item that changed while it was being written.
+    private var revisions: [Key: Int] = [:]
+
+    public init(container: ModelContainer, client: HealthClient, defaults: sending UserDefaults = .standard,
+                sleep: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) }) {
+        (self.container, self.client, self.defaults, self.sleep) = (container, client, defaults, sleep)
+        store = HealthDirtyStore(defaults: defaults)
+    }
+
+    public func markEntryChanged(id: String) throws { try mark(.food_entries, id, in: \.writes) }
+    public func markEntryDeleted(id: String) throws { try mark(.food_entries, id, in: \.deletes) }
+    public func markWeightChanged(id: String) throws { try mark(.weight_entries, id, in: \.writes) }
+    public func markWeightDeleted(id: String) throws { try mark(.weight_entries, id, in: \.deletes) }
+
+    /// For when the user disconnects Apple Health.
+    public func clearDirty() throws {
+        debounceTask?.cancel()
+        try store.update { $0 = HealthDirtyState() }
+    }
+
+    /// Flushes run one at a time: two overlapping delete-then-write passes could duplicate samples.
+    public func flush() async throws {
+        let previous = lastFlush
+        let task = Task {
+            _ = await previous?.result
+            try await pushAll()
+        }
+        lastFlush = task
+        try await task.value
+    }
+
+    private func mark(_ table: HealthTable, _ id: String, in queue: WritableKeyPath<HealthDirtyState, HealthDirtySet>) throws {
+        revisions[Key(table: table, id: id), default: 0] += 1
+        try store.update { state in
+            // Only the latest intent counts; a write already deletes the old samples first.
+            state.writes[table].removeAll { $0 == id }
+            state.deletes[table].removeAll { $0 == id }
+            state[keyPath: queue][table].append(id)
+        }
+        guard try HealthSettings.load(from: defaults).healthEnabled else { return }
+        debounceTask?.cancel()
+        debounceTask = Task {
+            do {
+                try await sleep(Self.debounce)
+                try Task.checkCancellation()
+            } catch { return }
+            do { try await flush() } catch { Self.logger.error("Health flush failed: \(error.localizedDescription)") }
+        }
+    }
+
+    private func pushAll() async throws {
+        let settings = try HealthSettings.load(from: defaults)
+        guard settings.healthEnabled else { return }
+        var denials: [Bool] = []
+        if settings.pushNutritionEnabled { denials += try await push(.food_entries) }
+        if settings.weightSyncEnabled { denials += try await push(.weight_entries) }
+        // A mix means only some types are denied, which is not a revoked connection.
+        if !denials.isEmpty, denials.allSatisfy({ $0 }) { try updateSettings { $0.healthAuthRevoked = true } }
+    }
+
+    /// Returns whether each attempted item was denied.
+    private func push(_ table: HealthTable) async throws -> [Bool] {
+        var denials: [Bool] = []
+        for id in try store.load().deletes[table] where try store.load().deletes[table].contains(id) {
+            denials.append(try await attempt(table, id, in: \.deletes) {
+                switch table {
+                case .food_entries: try await client.deleteFoodEntry(id: id)
+                case .weight_entries: try await client.deleteWeight(id: id)
+                }
+            })
+        }
+        for id in try store.load().writes[table] where try store.load().writes[table].contains(id) {
+            switch table {
+            case .food_entries:
+                guard let entry = try fetch(#Predicate<FoodEntryRecord> { $0.id == id })?.value else { try drop(table, id); continue }
+                guard entry.status == .ok else { continue }
+                denials.append(try await attempt(table, id, in: \.writes) { try await client.writeFoodEntry(entry) })
+            case .weight_entries:
+                guard let weight = try fetch(#Predicate<WeightEntryRecord> { $0.id == id })?.value, weight.source != .health else {
+                    try drop(table, id)
+                    continue
+                }
+                denials.append(try await attempt(table, id, in: \.writes) { try await client.writeWeight(weight) })
+            }
+        }
+        return denials
+    }
+
+    private func attempt(_ table: HealthTable, _ id: String, in queue: WritableKeyPath<HealthDirtyState, HealthDirtySet>,
+                         _ body: () async throws -> Void) async throws -> Bool {
+        let key = Key(table: table, id: id)
+        let revision = revisions[key]
+        var failure: (any Error)?
+        do { try await body() } catch {
+            failure = error
+            Self.logger.warning("Health push failed for \(table.rawValue): \(error.localizedDescription)")
+        }
+        if revisions[key] == revision {
+            try store.update { state in
+                guard state[keyPath: queue][table].contains(id) else { return }
+                let count = state.failures[id, default: 0] + 1
+                let isDone = failure == nil || count >= Self.maxFailures
+                state.failures[id] = isDone ? nil : count
+                if isDone { state[keyPath: queue][table].removeAll { $0 == id } }
+            }
+        }
+        return failure as? HealthError == .notAuthorized
+    }
+
+    private func drop(_ table: HealthTable, _ id: String) throws {
+        try store.update { state in
+            state.writes[table].removeAll { $0 == id }
+            state.failures[id] = nil
+        }
+    }
+
+    private func fetch<Record: PersistentModel>(_ predicate: Predicate<Record>) throws -> Record? {
+        try ModelContext(container).fetch(FetchDescriptor(predicate: predicate)).first
+    }
+
+    private func updateSettings(_ change: (inout HealthSettings) -> Void) throws {
+        var settings = try HealthSettings.load(from: defaults)
+        change(&settings)
+        try settings.save(to: defaults)
+    }
+}

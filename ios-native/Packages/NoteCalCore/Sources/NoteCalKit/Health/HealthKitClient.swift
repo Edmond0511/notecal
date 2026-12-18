@@ -8,6 +8,10 @@ public struct HealthKitStore: HealthStore {
 
     public var isAvailable: Bool { HKHealthStore.isHealthDataAvailable() }
 
+    public var isSharingDenied: Bool {
+        HealthQuantity.allCases.allSatisfy { store.authorizationStatus(for: $0.type) == .sharingDenied }
+    }
+
     public func requestAuthorization(write: [HealthQuantity], read: [HealthQuantity]) async throws {
         try await mappingErrors { try await store.requestAuthorization(toShare: Set(write.map(\.type)), read: Set(read.map(\.type))) }
     }

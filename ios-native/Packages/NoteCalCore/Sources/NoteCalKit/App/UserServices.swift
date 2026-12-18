@@ -21,18 +21,22 @@ import SwiftData
     private let healthClient: HealthClient
     private var initialSync: Task<Void, Never>?
     private var healthObserver: Task<Void, Never>?
+    private var weightImport: Task<Void, Never>?
+    private var isStopped = false
 
-    init(userID: String?, backend: AppSession.Backend, dependencies: AppSession.Dependencies, isPro: @escaping @Sendable () async -> Bool) throws {
+    init(userID: String?, backend: AppSession.Backend, dependencies: AppSession.Dependencies,
+         sleep: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) },
+         isPro: @escaping @Sendable () async -> Bool) throws {
         let stores = dependencies.stores
         let container = try stores.open(userID)
-        let pusher = SyncPusher(container: container, remote: backend.sync, defaults: stores.defaults(for: userID))
-        let health = HealthSyncService(container: container, client: dependencies.health, defaults: stores.defaults(for: userID))
+        let pusher = SyncPusher(container: container, remote: backend.sync, defaults: stores.defaults(for: userID), sleep: sleep)
+        let health = HealthSyncService(container: container, client: dependencies.health, defaults: stores.defaults(for: userID), sleep: sleep)
         (self.userID, self.container, self.stores, self.health, healthClient) = (userID, container, stores, health, dependencies.health)
         sync = SyncService(container: container, remote: backend.sync, pusher: pusher, defaults: stores.defaults(for: userID))
         queue = NutritionQueue(resolver: backend.nutrition, cache: NutritionCache(defaults: stores.defaults(for: userID)),
                                isPro: isPro, reconcile: backend.reconcile)
         photos = PhotoSyncService(container: container, storage: backend.photos, store: dependencies.photoStore,
-                                  defaults: stores.defaults(for: userID)) { try await pusher.markDirty(table: .weightEntries, id: $0) }
+                                  defaults: stores.defaults(for: userID), sleep: sleep) { try await pusher.markDirty(table: .weightEntries, id: $0) }
         pending = PendingEntries(container: container, queue: queue, defaults: stores.defaults(for: userID), userID: userID) { id in
             await Self.logging("Marking an entry") {
                 try await pusher.markDirty(table: .foodEntries, id: id)
@@ -46,6 +50,7 @@ import SwiftData
 
     /// Call when the user connects Apple Health.
     public func startHealthSync() async {
+        guard !isStopped else { return }
         if healthObserver == nil {
             // Not `startWeightObserver`, whose imports would never reach Supabase.
             healthObserver = Task { [weak self, changes = healthClient.weightChanges()] in
@@ -101,14 +106,21 @@ import SwiftData
 
     /// After this, nothing changes the store or talks to the server for this user. Unsynced edits stay marked.
     func stop() async throws {
+        isStopped = true
         initialSync?.cancel()
         healthObserver?.cancel()
+        // These can still mark records dirty, so they end while the pusher is signed in.
         await pending.stop()
-        try await photos.setUser(nil)
+        await health.stop()
+        await weightImport?.value
+        await photos.stop()
+        await pusher.cancelPending()
         // Signing the pusher out clears its sync state, which this user needs again at the next sign-in.
         let state = try SyncState.load(from: defaults)
         try await sync.setUser(nil)
         try await pusher.updateState { @Sendable in $0 = state }
+        await initialSync?.value
+        await healthObserver?.value
     }
 
     /// For a deleted account. The remote files matter too: the server only deletes the top level of the user's folder.
@@ -132,14 +144,21 @@ import SwiftData
     }
 
     /// Weights from Apple Health sync like any other new weight, and `HealthSyncService` does not report them.
-    private func importingWeights(_ work: (HealthSyncService) async throws -> Void) async {
-        await Self.logging("Health sync") {
-            let before = try healthWeightIDs()
-            let result: Result<Void, any Error>
-            do { result = .success(try await work(health)) } catch { result = .failure(error) }
-            for id in try healthWeightIDs().subtracting(before) { try await pusher.markDirty(table: .weightEntries, id: id) }
-            try result.get()
+    private func importingWeights(_ work: @escaping @MainActor (HealthSyncService) async throws -> Void) async {
+        let previous = weightImport
+        let task = Task {
+            await previous?.value
+            guard !isStopped else { return }
+            await Self.logging("Health sync") {
+                let before = try healthWeightIDs()
+                let result: Result<Void, any Error>
+                do { result = .success(try await work(health)) } catch { result = .failure(error) }
+                for id in try healthWeightIDs().subtracting(before) { try await pusher.markDirty(table: .weightEntries, id: id) }
+                try result.get()
+            }
         }
+        weightImport = task
+        await task.value
     }
 
     private func healthWeightIDs() throws -> Set<String> {

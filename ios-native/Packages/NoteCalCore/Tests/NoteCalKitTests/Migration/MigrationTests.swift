@@ -208,16 +208,16 @@ import Testing
 
     @Test func lateExtrasKeepExistingPhotoValues() throws {
         try writeRNWithExtras([
-            "photo-upload-queue": #"[{"localUri":"file:///rn.jpg","entryId":"w1","photoIndex":0,"retryCount":1},{"localUri":"file:///c.jpg","entryId":"w1","photoIndex":1,"retryCount":0}]"#,
+            "photo-upload-queue": #"[{"localUri":"file:///a.jpg","entryId":"w1","photoIndex":1,"retryCount":1},{"localUri":"file:///c.jpg","entryId":"w1","photoIndex":0,"retryCount":0}]"#,
             "photo-cache-map": #"{"u/w1/a.jpg":"file:///rn.jpg","u/w1/b.jpg":"file:///b.jpg"}"#,
         ])
         defaults.set(true, forKey: MMKVImporter.completedKey)
-        let existing = PhotoUpload(localUri: "file:///swift.jpg", entryId: "w1", photoIndex: 0)
+        let existing = PhotoUpload(localUri: "file:///a.jpg", entryId: "w1", photoIndex: 0)
         defaults.set(try NoteCalJSON.encoder.encode([existing]), forKey: PhotoSyncService.queueKey)
         defaults.set(try NoteCalJSON.encoder.encode(["u/w1/a.jpg": "file:///swift.jpg"]), forKey: PhotoSyncService.cacheMapKey)
         #expect(try run() == .alreadyCompleted)
         #expect(try photos([PhotoUpload].self, PhotoSyncService.queueKey)
-            == [existing, PhotoUpload(localUri: "file:///c.jpg", entryId: "w1", photoIndex: 1)])
+            == [existing, PhotoUpload(localUri: "file:///c.jpg", entryId: "w1", photoIndex: 0)])
         #expect(try photos([String: String].self, PhotoSyncService.cacheMapKey)
             == ["u/w1/a.jpg": "file:///swift.jpg", "u/w1/b.jpg": "file:///b.jpg"])
     }

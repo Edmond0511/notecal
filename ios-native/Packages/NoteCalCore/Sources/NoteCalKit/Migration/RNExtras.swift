@@ -70,7 +70,7 @@ struct RNExtras {
         var queue = try defaults.data(forKey: PhotoSyncService.queueKey).map { try NoteCalJSON.decoder.decode([PhotoUpload].self, from: $0) } ?? []
         for item in items {
             guard let upload = state.decode(PhotoUpload.self, item, "photo-upload-queue") else { continue }
-            if !queue.contains(where: { $0.entryId == upload.entryId && $0.photoIndex == upload.photoIndex }) { queue.append(upload) }
+            if !queue.contains(where: { $0.key == upload.key }) { queue.append(upload) }
         }
         defaults.set(try NoteCalJSON.encoder.encode(queue), forKey: PhotoSyncService.queueKey)
     }

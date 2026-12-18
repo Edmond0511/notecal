@@ -4,10 +4,9 @@ import Testing
 @testable import NoteCalKit
 
 func stubClient(_ reply: StubURLProtocol.Reply) -> SupabaseClient {
-    (StubURLProtocol.reply, StubURLProtocol.lastRequest, StubURLProtocol.lastBody) = (reply, nil, nil)
     let config = NoteCalConfig(supabaseURL: URL(string: "https://stub.supabase.co")!, supabaseAnonKey: "anon",
                                revenueCatKey: "", googleIOSClientID: "", googleWebClientID: "")
-    return SupabaseProvider.makeClient(config: config, session: StubURLProtocol.session())
+    return SupabaseProvider.makeClient(config: config, session: StubURLProtocol.session(reply: reply))
 }
 
 func expectPost(_ function: String, body: NSDictionary?, sourceLocation: SourceLocation = #_sourceLocation) {

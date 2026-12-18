@@ -1,4 +1,5 @@
 import Foundation
+import os
 
 final class StubURLProtocol: URLProtocol {
     enum Reply: Sendable {
@@ -7,13 +8,25 @@ final class StubURLProtocol: URLProtocol {
         case never
     }
 
-    // Safe because the only suite using this stub is serialized.
-    nonisolated(unsafe) static var reply = Reply.never
-    nonisolated(unsafe) static var lastRequest: URLRequest?
-    nonisolated(unsafe) static var lastBody: NSDictionary?
+    private struct State {
+        var sessionID = ""
+        var reply = Reply.never
+        var lastRequest: URLRequest?
+        var lastBody: NSDictionary?
+    }
 
-    static func session() -> URLSession {
+    private static let sessionHeader = "X-Stub-Session"
+    private static let state = OSAllocatedUnfairLock(uncheckedState: State())
+
+    static var lastRequest: URLRequest? { state.withLockUnchecked { $0.lastRequest } }
+    static var lastBody: NSDictionary? { state.withLockUnchecked { $0.lastBody } }
+
+    /// A cancelled request can still start after the next test begins, so only the newest session is recorded and answered.
+    static func session(reply: Reply) -> URLSession {
+        let sessionID = UUID().uuidString
+        state.withLockUnchecked { $0 = State(sessionID: sessionID, reply: reply) }
         let configuration = URLSessionConfiguration.ephemeral
+        configuration.httpAdditionalHeaders = [sessionHeader: sessionID]
         configuration.protocolClasses = [StubURLProtocol.self]
         return URLSession(configuration: configuration)
     }
@@ -23,13 +36,18 @@ final class StubURLProtocol: URLProtocol {
     override func stopLoading() {}
 
     override func startLoading() {
-        (Self.lastRequest, Self.lastBody) = (request, nil)
+        var body: NSDictionary?
         if let stream = request.httpBodyStream {
             stream.open()
             defer { stream.close() }
-            Self.lastBody = try? JSONSerialization.jsonObject(with: stream) as? NSDictionary
+            body = try? JSONSerialization.jsonObject(with: stream) as? NSDictionary
         }
-        switch Self.reply {
+        let reply = Self.state.withLockUnchecked { state -> Reply in
+            guard request.value(forHTTPHeaderField: Self.sessionHeader) == state.sessionID else { return .failure(.cancelled) }
+            (state.lastRequest, state.lastBody) = (request, body)
+            return state.reply
+        }
+        switch reply {
         case .http(let status, let body):
             let response = HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: nil)!
             client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)

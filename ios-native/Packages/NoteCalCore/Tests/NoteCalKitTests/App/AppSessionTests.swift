@@ -61,4 +61,97 @@ import Testing
         try await session.launch()
         #expect(session.services != nil)
     }
+
+    @Test func firstSignInAdoptsAnonymousDataAndPushesIt() async throws {
+        let session = try await fixture.launch()
+        #expect(session.user == nil && !session.firstSyncDone)
+        #expect(await fixture.remote.fetches.isEmpty)
+        try saveDocument("onboarding", in: #require(session.container))
+        try await signIn(userA, to: session)
+        #expect(try documents(session) == ["onboarding"])
+        #expect(await fixture.remote.upserts.map(\.table) == [.documents])
+    }
+
+    @Test func switchingUsersKeepsDataAndUnsyncedEditsApart() async throws {
+        let session = try await fixture.launch(as: userA)
+        await fixture.remote.fail(with: URLError(.notConnectedToInternet))
+        try saveDocument("a", in: #require(session.container))
+        try await session.services?.pusher.markDirty(table: .documents, id: "20260115")
+        let pulled = try #require(try fixture.state(userA).lastPull)
+
+        try await signIn(userB, to: session)
+        #expect(try documents(session).isEmpty)
+        #expect(try fixture.state(userB).dirty == DirtySet())
+        #expect(try fixture.state(userA).dirty.documents == ["20260115"])
+        // NoteCalJSON can move a date by a millisecond each time it is saved.
+        #expect(try abs(#require(fixture.state(userA).lastPull).timeIntervalSince(pulled)) < 0.1)
+        try saveDocument("b", in: #require(session.container))
+
+        await fixture.remote.fail(with: nil)
+        try await signIn(userA, to: session)
+        #expect(try documents(session) == ["a"])
+        #expect(await fixture.remote.upserts.last?.rows.first?["user_id"] == userA)
+        #expect(try fixture.state(userA).dirty == DirtySet())
+        try await signIn(userB, to: session)
+        #expect(try documents(session) == ["b"])
+    }
+
+    @Test func signOutKeepsTheStore() async throws {
+        let session = try await fixture.launch(as: userA)
+        try saveDocument("a", in: #require(session.container))
+        fixture.auth.signOutFails = true
+        try await session.signOut()
+        #expect(session.user == nil && session.services?.userID == nil)
+        #expect(try documents(session).isEmpty)
+        #expect(fixture.log.events.contains("forget google"))
+        try await signIn(userA, to: session)
+        #expect(try documents(session) == ["a"])
+    }
+
+    @Test func revokedSessionSignsOut() async throws {
+        let session = try await fixture.launch(as: userA)
+        fixture.auth.change(to: nil)
+        try await eventually { session.services != nil && session.services?.userID == nil }
+        #expect(session.user == nil)
+    }
+
+    @Test func switchCancelsTheQueueAndDropsPro() async throws {
+        fixture.proUserID = userA
+        let session = try await fixture.launch(as: userA)
+        try await eventually { session.subscriptions?.isPro == true }
+        let container = try #require(session.container), queue = try #require(session.services?.queue)
+        try saveEntry("1", "egg", in: container)
+        await session.services?.catchUp()
+        #expect(await queue.contains(entryId: "1"))
+
+        try await signIn(userB, to: session)
+        #expect(await !queue.contains(entryId: "1"))
+        #expect(session.subscriptions?.isPro == false)
+        await fixture.resolver.open()
+        for _ in 0..<100 { await Task.yield() }
+        #expect(try storedEntry("1", in: container).status == .pending)
+        #expect(session.subscriptions?.isPro == false)
+    }
+
+    @Test func importedHealthWeightsAreSynced() async throws {
+        _ = try await fixture.launch(as: userA)
+        try fixture.enableHealth(for: userA)
+        await fixture.health.setSamples([HealthWeightSample(uuid: "H1", externalUUID: nil, weightKg: 70, date: .now)])
+        let session = try await fixture.launch(as: userA)
+        #expect(try fixture.state(userA).dirty.weight_entries == ["health-H1"])
+
+        await fixture.health.setSamples([HealthWeightSample(uuid: "H2", externalUUID: nil, weightKg: 71, date: .now)])
+        fixture.health.notifyWeightChange()
+        try await eventually { try fixture.state(userA).dirty.weight_entries == ["health-H1", "health-H2"] }
+        withExtendedLifetime(session) {}
+    }
+
+    @Test func remindersFollowTheUser() async throws {
+        _ = try await fixture.launch(as: userA)
+        var settings = AppSettings()
+        settings.notificationsEnabled = true
+        try settings.save(to: fixture.stores.defaults(for: userA))
+        _ = try await fixture.launch(as: userA)
+        try await eventually { fixture.reminders.pending == ["meal-breakfast", "meal-lunch", "meal-dinner"] }
+    }
 }

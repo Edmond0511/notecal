@@ -1,0 +1,85 @@
+import Foundation
+import NoteCalCore
+import os
+import SwiftData
+
+/// Resolves entries saved while offline or blocked by the paywall, and stores the results.
+@MainActor final class PendingEntries {
+    private static let logger = Logger(subsystem: "NoteCal", category: "entries")
+
+    private let container: ModelContainer
+    private let queue: NutritionQueue
+    private let defaults: UserDefaults
+    private let userID: String?
+    private let entryChanged: (_ id: String) async -> Void
+    private var isStopped = false
+
+    init(container: ModelContainer, queue: NutritionQueue, defaults: UserDefaults, userID: String?,
+         entryChanged: @escaping (_ id: String) async -> Void) {
+        (self.container, self.queue, self.defaults) = (container, queue, defaults)
+        (self.userID, self.entryChanged) = (userID, entryChanged)
+    }
+
+    func enqueueAll() async throws {
+        let mode = try AppSettings.load(from: defaults).entryMode
+        for entry in try entries(in: ModelContext(container)).map(\.value) where entry.status == .pending {
+            // Water resolves on the device.
+            if entry.items.count == 1, entry.items[0].source == .local { continue }
+            guard !isStopped, let text = EntryParsing.foodText(fromLine: entry.rawText, mode: mode) else { continue }
+            await queue.enqueue(entryId: entry.id, text: text, userId: userID) { result in
+                Task { await self.finish(entry, with: result) }
+            }
+        }
+    }
+
+    /// For when the user becomes Pro.
+    func retryBlocked() async throws {
+        await queue.clearEntitlementBlock()
+        let context = ModelContext(container)
+        for record in try entries(in: context) where record.errorReason == .entitlement_required {
+            (record.status, record.errorReason, record.updatedAt) = (.pending, nil, .now)
+        }
+        try context.save()
+        try await enqueueAll()
+    }
+
+    /// Unfinished entries stay pending for the next time this user signs in.
+    func stop() async {
+        isStopped = true
+        await queue.clearAll()
+    }
+
+    private func finish(_ entry: Entry, with result: Result<NutritionResolveResponse, NutritionAPIError>) async {
+        guard !isStopped else { return }
+        do {
+            let context = ModelContext(container)
+            // Deleted, edited or resolved elsewhere since it was queued.
+            guard let record = try entries(in: context).first(where: { $0.id == entry.id }),
+                  record.status == .pending, record.rawText == entry.rawText else { return }
+            switch result {
+            case .success(let response):
+                (record.status, record.errorReason) = (response.errors == nil ? .ok : .error, nil)
+                (record.inlineKcal, record.items) = (response.totals.kcal, response.resolved)
+            case .failure(let error):
+                (record.status, record.errorReason) = (.error, Self.reason(for: error))
+            }
+            record.updatedAt = .now
+            try context.save()
+        } catch {
+            return Self.logger.error("Could not save a resolved entry: \(error.localizedDescription)")
+        }
+        await entryChanged(entry.id)
+    }
+
+    private func entries(in context: ModelContext) throws -> [FoodEntryRecord] {
+        try context.fetch(FetchDescriptor<FoodEntryRecord>(sortBy: [SortDescriptor(\.createdAt)]))
+    }
+
+    private static func reason(for error: NutritionAPIError) -> Entry.ErrorReason {
+        switch error {
+        case .rateLimit: .rate_limit
+        case .entitlementRequired: .entitlement_required
+        default: .unknown
+        }
+    }
+}

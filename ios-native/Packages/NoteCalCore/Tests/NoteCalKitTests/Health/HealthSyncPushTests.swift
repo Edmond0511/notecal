@@ -77,14 +77,36 @@ import Testing
         #expect(try !fixture.settings().healthAuthRevoked)
     }
 
-    @Test func allDeniedMarksHealthRevoked() async throws {
+    @Test func revokedAccessKeepsItemsUntilRestored() async throws {
         try fixture.save(healthEntry("1"), healthWeight("w"))
         await store.fail { _, _ in .notAuthorized }
+        await store.setSharingDenied(true)
         try await service.markEntryChanged(id: "1")
         try await service.markWeightChanged(id: "w")
-        try await service.flush()
+        try await service.markEntryDeleted(id: "old")
+        let queued = try fixture.state()
+        for _ in 1...6 { try await service.flush() }
         #expect(try fixture.settings().healthAuthRevoked)
-        #expect(try fixture.state().failures == ["1": 1, "w": 1])
+        #expect(try fixture.state() == queued && queued.failures.isEmpty)
+
+        await store.fail { _, _ in nil }
+        await store.setSharingDenied(false)
+        try await service.flush()
+        #expect(await store.log == ["save 1", "save w"])
+        #expect(try fixture.state() == HealthDirtyState())
+    }
+
+    @Test func partlyDeniedEntryAloneIsNotRevoked() async throws {
+        try fixture.save(healthEntry("water", water: 250))
+        await store.fail { quantity, isSave in quantity == .water && isSave ? .notAuthorized : nil }
+        try await service.markEntryChanged(id: "water")
+        for attempt in 1...4 {
+            try await service.flush()
+            #expect(try fixture.state().failures == ["water": attempt])
+        }
+        try await service.flush()
+        #expect(try fixture.state() == HealthDirtyState())
+        #expect(try !fixture.settings().healthAuthRevoked)
     }
 
     @Test func togglesAreRespected() async throws {

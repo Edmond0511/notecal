@@ -1,5 +1,6 @@
 import Foundation
 import NoteCalCore
+import os
 import SwiftData
 import Testing
 @testable import NoteCalKit
@@ -16,8 +17,15 @@ func healthWeight(_ id: String, source: WeightEntry.Source? = nil, sampleID: Str
     WeightEntryRecord(WeightEntry(id: id, date: "20260115", weightKg: 80, createdAt: healthDate, source: source, healthSampleId: sampleID))
 }
 
+/// Default for the fakes of other suites.
+extension HealthStore {
+    var isSharingDenied: Bool { false }
+}
+
 actor FakeHealthSyncStore: HealthStore {
     nonisolated let isAvailable = true
+    private let sharingDenied = OSAllocatedUnfairLock(initialState: false)
+    nonisolated var isSharingDenied: Bool { sharingDenied.withLock { $0 } }
     private(set) var log: [String] = []
     private(set) var deleted: [String] = []
     private var failure: @Sendable (HealthQuantity, _ isSave: Bool) -> HealthError? = { _, _ in nil }
@@ -28,6 +36,7 @@ actor FakeHealthSyncStore: HealthStore {
     private var onSave: (@Sendable () async -> Void)?
 
     func fail(_ failure: @escaping @Sendable (HealthQuantity, Bool) -> HealthError?) { self.failure = failure }
+    func setSharingDenied(_ isDenied: Bool) { sharingDenied.withLock { $0 = isDenied } }
     func failReads(_ error: HealthError?) { readFailure = error }
     func setSamples(_ samples: [HealthWeightSample]) { self.samples = samples }
     nonisolated func notifyWeightChange() { changes.continuation.yield() }

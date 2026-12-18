@@ -31,6 +31,8 @@ public enum HealthError: Error, Equatable {
 
 public protocol HealthStore: Sendable {
     var isAvailable: Bool { get }
+    /// True only when the user denied writing for every type in `HealthQuantity`.
+    var isSharingDenied: Bool { get }
     func requestAuthorization(write: [HealthQuantity], read: [HealthQuantity]) async throws
     func save(_ sample: HealthSample) async throws
     func delete(_ quantity: HealthQuantity, externalID: String) async throws
@@ -46,6 +48,7 @@ public struct HealthClient: Sendable {
     public init(store: any HealthStore = HealthKitStore()) { self.store = store }
 
     public var isAvailable: Bool { store.isAvailable }
+    public var isSharingDenied: Bool { store.isSharingDenied }
 
     /// True means the user answered the prompt; Apple does not reveal what they granted.
     public func requestAuthorization() async -> Bool {

@@ -9,9 +9,7 @@ public struct HealthKitStore: HealthStore {
     public var isAvailable: Bool { HKHealthStore.isHealthDataAvailable() }
 
     public func requestAuthorization(write: [HealthQuantity], read: [HealthQuantity]) async throws {
-        try await mappingErrors {
-            try await store.requestAuthorization(toShare: Set(write.map(\.type)), read: Set(read.map(\.type)))
-        }
+        try await mappingErrors { try await store.requestAuthorization(toShare: Set(write.map(\.type)), read: Set(read.map(\.type))) }
     }
 
     public func save(_ sample: HealthSample) async throws {
@@ -23,7 +21,10 @@ public struct HealthKitStore: HealthStore {
 
     public func delete(_ quantity: HealthQuantity, externalID: String) async throws {
         let predicate = HKQuery.predicateForObjects(withMetadataKey: HKMetadataKeyExternalUUID, operatorType: .equalTo, value: externalID)
-        try await mappingErrors { _ = try await store.deleteObjects(of: quantity.type, predicate: predicate) }
+        try await mappingErrors {
+            // Nothing to delete is a success.
+            do { _ = try await store.deleteObjects(of: quantity.type, predicate: predicate) } catch HKError.errorNoData {}
+        }
     }
 
     public func weightSamples(since: Date) async throws -> [HealthWeightSample] {
@@ -55,7 +56,7 @@ public struct HealthKitStore: HealthStore {
             return try await body()
         } catch let error as HKError where [.errorAuthorizationDenied, .errorAuthorizationNotDetermined].contains(error.code) {
             throw HealthError.notAuthorized
-        } catch let error as HKError {
+        } catch where !(error is CancellationError) {
             throw HealthError.failed(error.localizedDescription)
         }
     }

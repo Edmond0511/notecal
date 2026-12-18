@@ -22,10 +22,6 @@ public struct HealthWeightSample: Equatable, Sendable {
     public var externalUUID: String?
     public var weightKg: Double
     public var date: Date
-
-    public init(uuid: String, externalUUID: String? = nil, weightKg: Double, date: Date) {
-        (self.uuid, self.externalUUID, self.weightKg, self.date) = (uuid, externalUUID, weightKg, date)
-    }
 }
 
 public enum HealthError: Error, Equatable {
@@ -47,9 +43,7 @@ public struct HealthClient: Sendable {
     private static let logger = Logger(subsystem: "notecal", category: "health")
     private let store: any HealthStore
 
-    public init(store: any HealthStore = HealthKitStore()) {
-        self.store = store
-    }
+    public init(store: any HealthStore = HealthKitStore()) { self.store = store }
 
     public var isAvailable: Bool { store.isAvailable }
 
@@ -64,29 +58,27 @@ public struct HealthClient: Sendable {
         }
     }
 
-    // Like RN, one failing type (the user can deny types individually) must not block the others.
-    public func writeFoodEntry(_ entry: Entry) async {
-        await deleteFoodEntry(id: entry.id)
-        for sample in Self.samples(for: entry) {
-            do {
-                try await store.save(sample)
-            } catch {
-                Self.logger.warning("write \(String(describing: sample.quantity)) failed: \(error)")
-            }
+    // Every type is attempted before throwing: the user can deny types individually.
+    public func writeFoodEntry(_ entry: Entry) async throws {
+        var failures = await deleteNutrition(id: entry.id)
+        // Saving over a failed delete would duplicate the old sample.
+        for sample in Self.samples(for: entry) where failures[sample.quantity] == nil {
+            do { try await store.save(sample) } catch { failures[sample.quantity] = error }
         }
+        try Self.throwFirst(failures)
     }
 
-    public func deleteFoodEntry(id: String) async {
-        for quantity in HealthQuantity.nutrition { await delete(quantity, id: id) }
+    public func deleteFoodEntry(id: String) async throws {
+        try Self.throwFirst(await deleteNutrition(id: id))
     }
 
     public func writeWeight(_ weight: WeightEntry) async throws {
-        await deleteWeight(id: weight.id)
+        try await deleteWeight(id: weight.id)
         try await store.save(HealthSample(quantity: .bodyMass, value: weight.weightKg, date: weight.createdAt, externalID: weight.id))
     }
 
-    public func deleteWeight(id: String) async {
-        await delete(.bodyMass, id: id)
+    public func deleteWeight(id: String) async throws {
+        try await store.delete(.bodyMass, externalID: id)
     }
 
     public func readWeight(since: Date) async throws -> [HealthWeightSample] {
@@ -119,11 +111,17 @@ public struct HealthClient: Sendable {
         }
     }
 
-    private func delete(_ quantity: HealthQuantity, id: String) async {
-        do {
-            try await store.delete(quantity, externalID: id)
-        } catch {
-            Self.logger.warning("delete \(String(describing: quantity)) failed: \(error)")
+    private func deleteNutrition(id: String) async -> [HealthQuantity: any Error] {
+        var failures: [HealthQuantity: any Error] = [:]
+        for quantity in HealthQuantity.nutrition {
+            do { try await store.delete(quantity, externalID: id) } catch { failures[quantity] = error }
         }
+        return failures
+    }
+
+    /// Auth failures win, so a revoked permission is never hidden by another error.
+    private static func throwFirst(_ failures: [HealthQuantity: any Error]) throws {
+        let errors = HealthQuantity.nutrition.compactMap { failures[$0] }
+        if let error = errors.first(where: { $0 as? HealthError == .notAuthorized }) ?? errors.first { throw error }
     }
 }

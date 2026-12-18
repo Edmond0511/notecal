@@ -14,10 +14,11 @@ private actor FakeHealthStore: HealthStore {
     nonisolated let isAvailable = true
     private(set) var calls: [Call] = []
     private let failing: Set<HealthQuantity>
+    private let failingDeletes: [HealthQuantity: HealthError]
     private let weights: [HealthWeightSample]
 
-    init(failing: Set<HealthQuantity> = [], weights: [HealthWeightSample] = []) {
-        (self.failing, self.weights) = (failing, weights)
+    init(failing: Set<HealthQuantity> = [], failingDeletes: [HealthQuantity: HealthError] = [:], weights: [HealthWeightSample] = []) {
+        (self.failing, self.failingDeletes, self.weights) = (failing, failingDeletes, weights)
     }
 
     func requestAuthorization(write: [HealthQuantity], read: [HealthQuantity]) throws {
@@ -32,7 +33,7 @@ private actor FakeHealthStore: HealthStore {
 
     func delete(_ quantity: HealthQuantity, externalID: String) throws {
         calls.append(.delete(quantity, externalID))
-        if failing.contains(quantity) { throw HealthError.notAuthorized }
+        if let error = failingDeletes[quantity] { throw error }
     }
 
     func weightSamples(since: Date) -> [HealthWeightSample] { weights.filter { $0.date >= since } }
@@ -42,6 +43,8 @@ private actor FakeHealthStore: HealthStore {
 
 @Suite struct HealthClientTests {
     private let date = Date(timeIntervalSince1970: 1_768_465_800)
+    private var snack: Entry { entry([(Macros(kcal: 10, protein: 1, fat: 0, carbs: 0), servings: nil)]) }
+    private var weight: WeightEntry { WeightEntry(id: "w1", date: "20260115", weightKg: 70.5, createdAt: date) }
 
     private func entry(_ items: [(Macros, servings: Double?)]) -> Entry {
         Entry(id: "e1", date: "20260115", rawText: "food", status: .ok, items: items.map {
@@ -71,32 +74,45 @@ private actor FakeHealthStore: HealthStore {
         #expect(HealthClient.samples(for: entry([])).isEmpty)
     }
 
-    @Test func foodWriteDeletesEveryNutritionTypeFirst() async {
+    @Test func foodWriteDeletesEveryNutritionTypeFirst() async throws {
         let store = FakeHealthStore()
-        await HealthClient(store: store).writeFoodEntry(entry([(Macros(kcal: 10, protein: 1, fat: 0, carbs: 0), servings: nil)]))
+        try await HealthClient(store: store).writeFoodEntry(snack)
         let deletes = HealthQuantity.nutrition.map { FakeHealthStore.Call.delete($0, "e1") }
         #expect(deletes.count == 9)
         #expect(await store.calls == deletes + [.save(sample(.energy, 10)), .save(sample(.protein, 1))])
     }
 
-    @Test func oneFailingTypeDoesNotBlockTheOthers() async {
+    @Test func foodSaveFailureThrowsAfterSavingOtherTypes() async {
         let store = FakeHealthStore(failing: [.energy])
-        await HealthClient(store: store).writeFoodEntry(entry([(Macros(kcal: 10, protein: 1, fat: 0, carbs: 0), servings: nil)]))
-        #expect(await store.calls.count == 11)
-        #expect(await store.calls.last == .save(sample(.protein, 1)))
+        await #expect(throws: HealthError.notAuthorized) { try await HealthClient(store: store).writeFoodEntry(snack) }
+        #expect(await store.calls.suffix(2) == [.save(sample(.energy, 10)), .save(sample(.protein, 1))])
     }
 
-    @Test func weightWriteDeletesThenSaves() async throws {
+    @Test func foodWriteSkipsTypesWhoseDeleteFailed() async {
+        let store = FakeHealthStore(failingDeletes: [.energy: .failed("locked")])
+        await #expect(throws: HealthError.failed("locked")) { try await HealthClient(store: store).writeFoodEntry(snack) }
+        #expect(await store.calls.dropFirst(9) == [.save(sample(.protein, 1))])
+    }
+
+    @Test func foodDeleteTriesEveryTypeAndReportsAuthFailureFirst() async {
+        let store = FakeHealthStore(failingDeletes: [.energy: .failed("locked"), .fat: .notAuthorized])
+        await #expect(throws: HealthError.notAuthorized) { try await HealthClient(store: store).deleteFoodEntry(id: "e1") }
+        #expect(await store.calls == HealthQuantity.nutrition.map { .delete($0, "e1") })
+    }
+
+    @Test func weightDeleteFailureThrowsAndBlocksTheSave() async {
+        let store = FakeHealthStore(failingDeletes: [.bodyMass: .notAuthorized])
+        let client = HealthClient(store: store)
+        await #expect(throws: HealthError.notAuthorized) { try await client.deleteWeight(id: "w1") }
+        await #expect(throws: HealthError.notAuthorized) { try await client.writeWeight(weight) }
+        #expect(await store.calls == [.delete(.bodyMass, "w1"), .delete(.bodyMass, "w1")])
+    }
+
+    @Test func weightWriteDeletesThenSavesAndThrowsSaveFailures() async throws {
         let store = FakeHealthStore()
-        try await HealthClient(store: store).writeWeight(WeightEntry(id: "w1", date: "20260115", weightKg: 70.5, createdAt: date))
+        try await HealthClient(store: store).writeWeight(weight)
         #expect(await store.calls == [.delete(.bodyMass, "w1"), .save(sample(.bodyMass, 70.5, id: "w1"))])
-    }
-
-    @Test func weightSaveFailureThrows() async {
-        let client = HealthClient(store: FakeHealthStore(failing: [.bodyMass]))
-        await #expect(throws: HealthError.notAuthorized) {
-            try await client.writeWeight(WeightEntry(id: "w1", date: "20260115", weightKg: 70, createdAt: date))
-        }
+        await #expect(throws: HealthError.notAuthorized) { try await HealthClient(store: FakeHealthStore(failing: [.bodyMass])).writeWeight(weight) }
     }
 
     @Test func readsWeightsSinceDate() async throws {

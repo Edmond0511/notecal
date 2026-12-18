@@ -7,7 +7,6 @@ public struct HealthSettings: Codable, Equatable, Sendable {
     public var pushNutritionEnabled = true
     public var weightSyncEnabled = true
     public var healthAuthRevoked = false
-    /// RN stores this as epoch milliseconds.
     public var lastHealthPull: Date?
     public var defaultSourceHintDismissed = false
 

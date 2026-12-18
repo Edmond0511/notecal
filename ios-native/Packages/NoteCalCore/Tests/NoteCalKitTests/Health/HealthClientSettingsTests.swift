@@ -18,8 +18,7 @@ import Testing
     @Test func roundTrip() throws {
         var settings = HealthSettings()
         (settings.healthEnabled, settings.pushNutritionEnabled, settings.weightSyncEnabled) = (true, false, false)
-        (settings.healthAuthRevoked, settings.defaultSourceHintDismissed) = (true, true)
-        settings.lastHealthPull = Date(timeIntervalSince1970: 1_768_465_800)
+        (settings.healthAuthRevoked, settings.defaultSourceHintDismissed, settings.lastHealthPull) = (true, true, Date(timeIntervalSince1970: 1_768_465_800))
         try settings.save(to: defaults)
         #expect(try HealthSettings.load(from: defaults) == settings)
     }

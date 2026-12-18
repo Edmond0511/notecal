@@ -8,10 +8,7 @@ import Testing
                                 macros: Macros(kcal: 95, protein: 0.5, fat: 0.3, carbs: 25), confidence: 0.9)
 
     private func api(_ reply: StubURLProtocol.Reply, timeout: Duration = .seconds(15)) -> NutritionAPI {
-        StubURLProtocol.reply = reply
-        let config = NoteCalConfig(supabaseURL: URL(string: "https://stub.supabase.co")!, supabaseAnonKey: "anon",
-                                   revenueCatKey: "", googleIOSClientID: "", googleWebClientID: "")
-        return NutritionAPI(client: SupabaseProvider.makeClient(config: config, session: StubURLProtocol.session()), timeout: timeout)
+        NutritionAPI(client: stubClient(reply), timeout: timeout)
     }
 
     @Test func resolveSendsTrimmedTextAndFillsFieldsTheServerOmits() async throws {
@@ -84,12 +81,12 @@ import Testing
     }
 
     @Test func rejectsBlankInputWithoutARequest() async {
-        StubURLProtocol.lastRequest = nil
+        let api = api(.never)
         await #expect(throws: NutritionAPIError.other(message: "Food text is required", status: nil)) {
-            try await api(.never).resolve(text: " \n")
+            try await api.resolve(text: " \n")
         }
         await #expect(throws: NutritionAPIError.other(message: "Feedback is required", status: nil)) {
-            try await api(.never).correct(item: item, feedback: " ")
+            try await api.correct(item: item, feedback: " ")
         }
         #expect(StubURLProtocol.lastRequest == nil)
     }
@@ -108,5 +105,15 @@ import Testing
         let task = Task { try await api.resolve(text: "apple") }
         task.cancel()
         await #expect(throws: CancellationError.self) { try await task.value }
+    }
+
+    @Test func stubIgnoresRequestsFromAnEarlierSession() async throws {
+        let (stale, current) = (api(.never), BarcodeAPI(client: stubClient(.http(404, "{}"))))
+        await #expect(throws: NutritionAPIError.self) { try await stale.resolve(text: "apple") }
+        #expect(StubURLProtocol.lastRequest == nil && StubURLProtocol.lastBody == nil)
+
+        await #expect(throws: BarcodeAPIError.notFound(barcode: "1")) { try await current.lookup(barcode: "1") }
+        await #expect(throws: NutritionAPIError.self) { try await stale.resolve(text: "apple") }
+        expectPost("barcode-lookup", body: ["barcode": "1"])
     }
 }

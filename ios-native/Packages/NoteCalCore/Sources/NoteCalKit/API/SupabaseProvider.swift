@@ -1,4 +1,5 @@
 import Foundation
+import NoteCalCore
 import Supabase
 
 public enum SupabaseProvider {
@@ -6,7 +7,10 @@ public enum SupabaseProvider {
         SupabaseClient(
             supabaseURL: config.supabaseURL,
             supabaseKey: config.supabaseAnonKey,
-            options: SupabaseClientOptions(global: .init(session: session))
+            options: SupabaseClientOptions(
+                db: .init(encoder: NoteCalJSON.encoder, decoder: NoteCalJSON.decoder),
+                global: .init(session: session)
+            )
         )
     }
 }

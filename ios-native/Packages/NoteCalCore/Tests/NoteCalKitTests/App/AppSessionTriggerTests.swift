@@ -9,11 +9,13 @@ import Testing
 
     init() async { fixture = await AppSessionFixture() }
 
-    /// A session with one pending entry, one local photo and one new Health weight, all added after the launch.
+    /// A session with one pending entry, one unsynced document, one local photo and one new Health weight, all added after the launch.
     private func launchThenAddWork() async throws -> AppSession {
         let session = try await fixture.launch(as: userA)
         let container = try #require(session.container)
         try saveEntry("1", "egg", in: container)
+        try saveDocument("offline edit", in: container)
+        try await session.services?.pusher.markDirty(table: .documents, id: "20260115")
         try fixture.saveWeight("w", photos: [fixture.photoStore.save(jpeg: Data([1]))], in: container)
         try await session.services?.photos.queueUploads(weightID: "w")
         try fixture.enableHealth(for: userA)
@@ -27,9 +29,9 @@ import Testing
         try await eventually { try storedEntry("1", in: container).status == .ok }
         try await eventually { try Set(fixture.state(userA).dirty.weight_entries) == ["w", "health-H"] }
         #expect(await fixture.photos.uploads.count == 1)
-        // As in RN, only a sign-in or a launch runs a full sync.
-        #expect(await fixture.remote.fetches.count == 6)
-        #expect(await fixture.remote.upserts.isEmpty)
+        #expect(await fixture.remote.upserts.contains { $0.table == .documents })
+        #expect(try fixture.state(userA).dirty.documents.isEmpty)
+        #expect(await fixture.remote.fetches[.documents] != .some(nil), "pulled again, only newer rows")
     }
 
     @Test func foregroundCatchesUpAndRefreshesTheSubscription() async throws {
@@ -40,11 +42,24 @@ import Testing
         try await expectCaughtUp(session)
     }
 
+    @Test func overlappingTriggersShareOneFullSync() async throws {
+        let session = try await fixture.launch(as: userA)
+        await fixture.remote.duringFetch { [clock = fixture.clock] in await clock.sleep(.zero) }
+        let first = Task { await session.foregrounded() }
+        try await eventually { await fixture.clock.requested.count == 6 }
+        await session.reconnected()
+        #expect(await fixture.clock.requested.count == 6)
+        await fixture.clock.release(after: 6)
+        await first.value
+        #expect(await fixture.clock.requested.count == 6)
+    }
+
     @Test func foregroundWhileOfflineWaits() async throws {
         let session = try await launchThenAddWork()
         fixture.network.continuation.yield(false)
         try await eventually { !session.isOnline }
         await session.foregrounded()
+        #expect(await fixture.remote.upserts.isEmpty)
         #expect(await fixture.photos.uploads.isEmpty)
         #expect(await fixture.resolver.texts.isEmpty)
     }

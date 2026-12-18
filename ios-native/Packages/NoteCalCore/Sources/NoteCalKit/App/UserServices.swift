@@ -85,11 +85,12 @@ import SwiftData
 
     func finishInitialSync() async { await initialSync?.value }
 
-    /// RN's foreground and reconnect work. Like RN, it does not run a full sync.
+    /// RN's foreground and reconnect work, plus a full sync so edits made offline do not wait for the next launch.
     func catchUp() async {
         guard userID != nil else { return }
         await finishInitialSync()
         await resolvePending()
+        await sync.fullSync()
         await photos.flush()
         if isHealthEnabled { await startHealthSync() }
     }

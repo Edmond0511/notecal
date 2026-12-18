@@ -3,8 +3,7 @@ import Supabase
 import Testing
 @testable import NoteCalKit
 
-private let created = Date(timeIntervalSince1970: 1_768_465_800), updated = created + 3600.5
-private let now = Date(timeIntervalSince1970: 1_768_473_000)
+private let created = Date(timeIntervalSince1970: 1_768_465_800), updated = created + 3600.5, now = created + 7200
 private let macros = Macros(kcal: 155, protein: 13, fat: 11, carbs: 1.1, sodium: 124, water: 75)
 private let item = FoodItem(id: "1-item-0-2", entryId: "1", label: "Egg \"large\"", qty: 2, unit: "large", source: .fs, sourceId: "42",
                             macros: macros, confidence: 0.9, citations: [Citation(provider: "USDA", url: "https://example.com/a")])
@@ -31,8 +30,7 @@ private func json(_ row: some Encodable) throws -> [String: Any] {
 
 /// Encodes `row`, applies `changes` to the JSON, and decodes it again.
 private func reread<Row: Codable>(_ row: Row, _ changes: [String: Any] = [:]) throws -> Row {
-    let object = try json(row).merging(changes) { $1 }
-    return try NoteCalJSON.decoder.decode(Row.self, from: JSONSerialization.data(withJSONObject: object))
+    try NoteCalJSON.decoder.decode(Row.self, from: JSONSerialization.data(withJSONObject: json(row).merging(changes) { $1 }))
 }
 
 private func expectRoundTrip<Row: Codable & Equatable, Value: Equatable>(_ row: Row, _ value: Value, _ read: (Row) throws -> Value) throws {
@@ -67,7 +65,6 @@ private func expectKeys(_ row: some Encodable, _ keys: String) throws {
     /// Every optional is empty, so a nil that omits its key fails here.
     @Test func keysMatchRNColumnsEvenWhenNil() throws {
         let bareEntry = Entry(id: "1", date: "20260115", rawText: "", status: .ok, items: [], createdAt: created, updatedAt: updated)
-        let bareWeight = WeightEntry(id: "4", date: "20260115", weightKg: 72, createdAt: created)
         var bareGoals = goals
         (bareGoals.manualTargets, bareGoals.targetWeightKg, bareGoals.timelineWeeks) = (nil, nil, nil)
         (bareGoals.proteinPreference, bareGoals.carbPreference) = (nil, nil)
@@ -77,7 +74,7 @@ private func expectKeys(_ row: some Encodable, _ keys: String) throws {
         try expectKeys(documentRow, "user_id date content last_modified deleted_at")
         try expectKeys(savedRow, "id user_id raw_text items total_kcal usage_count created_at last_used_at deleted_at")
         try expectKeys(mealRow, "id user_id name items total_macros usage_count created_at updated_at last_used_at deleted_at")
-        try expectKeys(WeightEntryRow(bareWeight, userID: "u"),
+        try expectKeys(WeightEntryRow(WeightEntry(id: "4", date: "20260115", weightKg: 72, createdAt: created), userID: "u"),
                        "id user_id date weight_kg note photo_uri photo_uris created_at updated_at deleted_at")
         try expectKeys(bareGoalsRow, """
             user_id sex age height_cm weight_kg activity_level goal_type bmr tdee target_kcal target_protein target_fat \
@@ -115,10 +112,12 @@ private func expectKeys(_ row: some Encodable, _ keys: String) throws {
         #expect(try reread(goalsRow, ["manual_targets": column]).value().manualTargets == nil)
     }
 
-    @Test func nullPreferencesReadAsDefaults() throws {
+    @Test func nullPreferencesAndLegacyGoalTypesReadAsInRN() throws {
         let row = try reread(goalsRow, ["protein_preference": NSNull(), "carb_preference": NSNull(), "preferred_units": NSNull()])
         #expect(try [row.value().proteinPreference, row.value().carbPreference] == [.standard, .standard])
         #expect(try row.unitSystem() == .metric)
+        #expect(try reread(goalsRow, ["goal_type": "lose_fast"]).value().goalType == .lose)
+        #expect(try reread(goalsRow, ["goal_type": "gain_fast"]).value().goalType == .gain)
     }
 
     @Test func stringNumericsDecode() throws {
@@ -137,8 +136,7 @@ private func expectKeys(_ row: some Encodable, _ keys: String) throws {
 
     @Test func timestampsMatchPostgresAndRN() throws {
         let row = try reread(documentRow, ["last_modified": "2026-01-15T09:30:00.5+00:00", "deleted_at": "2026-01-15T10:30:00+00:00"])
-        #expect(row.lastModified == updated)
-        #expect(row.deletedAt == now)
+        #expect([row.lastModified, row.deletedAt] == [updated, now])
         #expect(try json(weightRow)["updated_at"] as? String == "2026-01-15T10:30:00.000Z")
         #expect(try json(entryRow)["updated_at"] as? String == "2026-01-15T09:30:00.500Z")
     }

@@ -1,6 +1,8 @@
 import Foundation
 
 public struct UserGoalsRow: Codable, Equatable, Sendable {
+    /// Removed types the DB still allows, mapped as RN GoalsWizard does.
+    private static let legacyGoalTypes = ["lose_fast": "lose", "gain_fast": "gain"]
     public var userID, sex: String
     public var age, heightCm, weightKg: Numeric
     /// No longer modeled locally; RN writes null too.
@@ -44,7 +46,7 @@ public struct UserGoalsRow: Codable, Equatable, Sendable {
         let input = UserGoalsInput(
             sex: try enumValue(sex, CodingKeys.sex), age: age.value, heightCm: heightCm.value, weightKg: weightKg.value,
             activityLevel: try enumValue(activityLevel, CodingKeys.activityLevel),
-            goalType: try enumValue(goalType, CodingKeys.goalType),
+            goalType: try enumValue(Self.legacyGoalTypes[goalType] ?? goalType, CodingKeys.goalType),
             proteinPreference: try proteinPreference.map { try enumValue($0, CodingKeys.proteinPreference) } ?? .standard,
             carbPreference: try carbPreference.map { try enumValue($0, CodingKeys.carbPreference) } ?? .standard,
             targetWeightKg: targetWeightKg?.value, timelineWeeks: timelineWeeks?.value)

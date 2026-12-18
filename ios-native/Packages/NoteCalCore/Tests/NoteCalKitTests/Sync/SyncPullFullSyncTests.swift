@@ -103,8 +103,13 @@ private actor Gate {
     @Test func signOutDuringASyncDiscardsItsResults() async throws {
         await serveNewDocument()
         let (gate, sync) = await startBlockedSync()
-        let signOut = Task { try await service.setUser(nil) }
-        await Task.yield()
+        // Once the flag is visible here, `setUser` has cancelled the sync: it keeps the main actor until it waits for it.
+        var signOutStarted = false
+        let signOut = Task {
+            signOutStarted = true
+            try await service.setUser(nil)
+        }
+        while !signOutStarted { await Task.yield() }
         await gate.open()
         try await signOut.value
         await sync.value

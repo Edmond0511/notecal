@@ -137,6 +137,10 @@ import Testing
         try writeRN(strings.merging(overrides) { $1 }, numbers: numbers)
     }
 
+    private func photos<T: Decodable>(_ type: T.Type, _ key: String) throws -> T {
+        try NoteCalJSON.decoder.decode(type, from: try #require(defaults.data(forKey: key)))
+    }
+
     private func expectImportedExtras() throws {
         let counter = FreeCallCounter(defaults: defaults)
         #expect(counter.used(userId: nil) == 1 && counter.used(userId: "user-1") == 3)
@@ -147,6 +151,9 @@ import Testing
         #expect(settings.healthEnabled && !settings.pushNutritionEnabled && settings.weightSyncEnabled)
         #expect(settings.healthAuthRevoked && settings.defaultSourceHintDismissed)
         #expect(abs(try #require(settings.lastHealthPull).timeIntervalSince1970 - 1_768_465_800.123) < 0.001)
+        #expect(try photos([PhotoUpload].self, PhotoSyncService.queueKey)
+            == [PhotoUpload(localUri: "file:///a.jpg", entryId: "w1", photoIndex: 0, retryCount: 2)])
+        #expect(try photos([String: String].self, PhotoSyncService.cacheMapKey) == ["user-1/w1/b.jpg": "file:///b.jpg"])
     }
 
     @Test func importsExtrasWithTheMainImport() throws {
@@ -197,6 +204,44 @@ import Testing
         #expect(FreeCallCounter(defaults: defaults).used(userId: "user-1") == 3)
         #expect(try HealthDirtyStore(defaults: defaults).load() == HealthDirtyState(deletes: HealthDirtySet(food_entries: ["gone"])))
         #expect(try HealthSettings.load(from: defaults) == HealthSettings())
+    }
+
+    @Test func lateExtrasKeepExistingPhotoValues() throws {
+        try writeRNWithExtras([
+            "photo-upload-queue": #"[{"localUri":"file:///a.jpg","entryId":"w1","photoIndex":1,"retryCount":1},{"localUri":"file:///c.jpg","entryId":"w1","photoIndex":0,"retryCount":0}]"#,
+            "photo-cache-map": #"{"u/w1/a.jpg":"file:///rn.jpg","u/w1/b.jpg":"file:///b.jpg"}"#,
+        ])
+        defaults.set(true, forKey: MMKVImporter.completedKey)
+        let existing = PhotoUpload(localUri: "file:///a.jpg", entryId: "w1", photoIndex: 0)
+        defaults.set(try NoteCalJSON.encoder.encode([existing]), forKey: PhotoSyncService.queueKey)
+        defaults.set(try NoteCalJSON.encoder.encode(["u/w1/a.jpg": "file:///swift.jpg"]), forKey: PhotoSyncService.cacheMapKey)
+        #expect(try run() == .alreadyCompleted)
+        #expect(try photos([PhotoUpload].self, PhotoSyncService.queueKey)
+            == [existing, PhotoUpload(localUri: "file:///c.jpg", entryId: "w1", photoIndex: 0)])
+        #expect(try photos([String: String].self, PhotoSyncService.cacheMapKey)
+            == ["u/w1/a.jpg": "file:///swift.jpg", "u/w1/b.jpg": "file:///b.jpg"])
+    }
+
+    @Test func dropsOnlyInvalidPhotoQueueItems() throws {
+        try writeRNWithExtras(["photo-upload-queue":
+            #"[{"localUri":"file:///x.jpg","entryId":"w1","photoIndex":0},7,{"localUri":"file:///a.jpg","entryId":"w1","photoIndex":1,"retryCount":0}]"#])
+        #expect(try run() == .imported(skipped: 2))
+        #expect(try photos([PhotoUpload].self, PhotoSyncService.queueKey)
+            == [PhotoUpload(localUri: "file:///a.jpg", entryId: "w1", photoIndex: 1)])
+    }
+
+    @Test(arguments: ["{", "{}"]) func skipsACorruptPhotoQueue(json: String) throws {
+        try writeRNWithExtras(["photo-upload-queue": json])
+        #expect(try run() == .imported(skipped: 1))
+        #expect(defaults.data(forKey: PhotoSyncService.queueKey) == nil)
+        #expect(try photos([String: String].self, PhotoSyncService.cacheMapKey) == ["user-1/w1/b.jpg": "file:///b.jpg"])
+    }
+
+    @Test(arguments: ["{", "[]"]) func skipsACorruptPhotoCacheMap(json: String) throws {
+        try writeRNWithExtras(["photo-cache-map": json])
+        #expect(try run() == .imported(skipped: 1))
+        #expect(defaults.data(forKey: PhotoSyncService.cacheMapKey) == nil)
+        #expect(try photos([PhotoUpload].self, PhotoSyncService.queueKey).count == 1)
     }
 
     @Test func freshInstallIgnoresALeftoverKeychainSession() throws {

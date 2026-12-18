@@ -7,6 +7,8 @@ enum RNStoreFixture {
         "health-dirty-deletes": #"{"food_entries":["gone"],"weight_entries":[]}"#,
         "health-failure-counts": #"{"1768465800000":2}"#,
         "health-settings": #"{"healthEnabled":true,"pushNutritionEnabled":false,"weightSyncEnabled":true,"healthAuthRevoked":true,"lastHealthPull":1768465800123,"defaultSourceHintDismissed":true}"#,
+        "photo-upload-queue": #"[{"localUri":"file:///a.jpg","entryId":"w1","photoIndex":0,"retryCount":2}]"#,
+        "photo-cache-map": #"{"user-1/w1/b.jpg":"file:///b.jpg"}"#,
     ]
     static let freeCalls: [String: Double] = ["free-ai-calls:anon": 1, "free-ai-calls:user-1": 3]
 

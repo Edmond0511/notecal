@@ -16,7 +16,11 @@ import Testing
         for id in ["1", "1", "2"] { try await service.markEntryChanged(id: id) }
         #expect(await store.log.isEmpty)
         await fixture.clock.release(after: 3)
-        while try fixture.state() != HealthDirtyState() { try await Task.sleep(for: .milliseconds(1)) }
+        let deadline = ContinuousClock.now + .seconds(10)
+        while try fixture.state() != HealthDirtyState() {
+            try #require(ContinuousClock.now < deadline, "timed out")
+            try await Task.sleep(for: .milliseconds(1))
+        }
         #expect(await store.log == ["save 1", "save 2"])
         #expect(await fixture.clock.requested == Array(repeating: .milliseconds(1500), count: 3))
     }

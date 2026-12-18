@@ -21,9 +21,16 @@ actor FakeHealthSyncStore: HealthStore {
     private(set) var log: [String] = []
     private(set) var deleted: [String] = []
     private var failure: @Sendable (HealthQuantity, _ isSave: Bool) -> HealthError? = { _, _ in nil }
+    private var samples: [HealthWeightSample] = []
+    private var readFailure: HealthError?
+    private(set) var reads: [Date] = []
+    private let changes = AsyncStream.makeStream(of: Void.self)
     private var onSave: (@Sendable () async -> Void)?
 
     func fail(_ failure: @escaping @Sendable (HealthQuantity, Bool) -> HealthError?) { self.failure = failure }
+    func failReads(_ error: HealthError?) { readFailure = error }
+    func setSamples(_ samples: [HealthWeightSample]) { self.samples = samples }
+    nonisolated func notifyWeightChange() { changes.continuation.yield() }
     func duringNextSave(_ body: @escaping @Sendable () async -> Void) { onSave = body }
 
     func requestAuthorization(write: [HealthQuantity], read: [HealthQuantity]) {}
@@ -41,9 +48,13 @@ actor FakeHealthSyncStore: HealthStore {
         if let error = failure(quantity, false) { throw error }
     }
 
-    func weightSamples(since: Date) throws -> [HealthWeightSample] { [] }
+    func weightSamples(since: Date) throws -> [HealthWeightSample] {
+        reads.append(since)
+        if let readFailure { throw readFailure }
+        return samples
+    }
 
-    nonisolated func weightChanges() -> AsyncStream<Void> { AsyncStream { $0.finish() } }
+    nonisolated func weightChanges() -> AsyncStream<Void> { changes.stream }
 }
 
 /// Holds every debounce until the test releases it.

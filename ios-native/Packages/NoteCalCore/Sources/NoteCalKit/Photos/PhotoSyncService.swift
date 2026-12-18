@@ -28,7 +28,7 @@ public actor PhotoSyncService {
     private let sleep: @Sendable (Duration) async throws -> Void
     private let markDirty: @Sendable (_ weightID: String) async throws -> Void
     private var userID: String?
-    private var isFlushing = false
+    private var running: Task<Void, Never>?
     private var retryTask: Task<Void, Never>?
 
     public init(container: ModelContainer, storage: any PhotoStorage, store: PhotoStore = PhotoStore(), defaults: sending UserDefaults = .standard,
@@ -46,6 +46,15 @@ public actor PhotoSyncService {
         for record in try ModelContext(container).fetch(FetchDescriptor<WeightEntryRecord>()) { queueUploads(for: record.value) }
     }
 
+    /// Signs out, then waits for the running upload to end. Unfinished photos stay queued.
+    public func stop() async {
+        userID = nil
+        retryTask?.cancel()
+        running?.cancel()
+        await running?.value
+        await retryTask?.value
+    }
+
     /// Call after a weight is added or edited, then `flush`.
     public func queueUploads(weightID: String) throws {
         if let record = try weight(weightID, in: ModelContext(container)) { queueUploads(for: record.value) }
@@ -53,9 +62,16 @@ public actor PhotoSyncService {
 
     /// Call at launch, on foreground and on reconnect. Failures are retried with growing delays.
     public func flush() async {
-        guard !isFlushing else { return }
-        isFlushing = true
-        defer { isFlushing = false }
+        guard running == nil else { return }
+        let task = Task {
+            await uploadQueue()
+            running = nil
+        }
+        running = task
+        await task.value
+    }
+
+    private func uploadQueue() async {
         var attempted: Set<[String]> = []
         var retryDelay: Duration?
         // Reread each time, so photos queued during an upload are sent too.
@@ -73,7 +89,7 @@ public actor PhotoSyncService {
             }
             attempted.insert(item.key)
         }
-        guard let retryDelay else { return }
+        guard let retryDelay, userID != nil else { return }
         retryTask?.cancel()
         retryTask = Task {
             do {

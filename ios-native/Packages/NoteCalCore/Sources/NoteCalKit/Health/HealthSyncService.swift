@@ -20,6 +20,7 @@ public actor HealthSyncService {
     private var debounceTask: Task<Void, Never>?
     private var lastFlush: Task<Void, any Error>?
     private var observer: Task<Void, Never>?
+    private var isStopped = false
     /// Edit counters, so a flush does not clear an item that changed while it was being written.
     private var revisions: [Key: Int] = [:]
 
@@ -38,6 +39,16 @@ public actor HealthSyncService {
     public func clearDirty() throws {
         debounceTask?.cancel()
         try store.update { $0 = HealthDirtyState() }
+    }
+
+    /// Final. Lets the current write finish, so an entry is never half saved. Later marks are stored but not written.
+    public func stop() async {
+        isStopped = true
+        debounceTask?.cancel()
+        observer?.cancel()
+        await debounceTask?.value
+        _ = await lastFlush?.result
+        await observer?.value
     }
 
     /// Flushes run one at a time: two overlapping delete-then-write passes could duplicate samples.
@@ -68,6 +79,7 @@ public actor HealthSyncService {
         } catch HealthError.notAuthorized {
             return try updateSettings { $0.healthAuthRevoked = true }
         }
+        guard !isStopped else { return }
         let context = ModelContext(container)
         let local = try context.fetch(FetchDescriptor<WeightEntryRecord>())
         let ids = Set(local.map(\.id)), sampleIDs = Set(local.compactMap(\.healthSampleId))
@@ -107,7 +119,7 @@ public actor HealthSyncService {
             state.deletes[table].removeAll { $0 == id }
             state[keyPath: queue][table].append(id)
         }
-        guard try HealthSettings.load(from: defaults).healthEnabled else { return }
+        guard !isStopped, try HealthSettings.load(from: defaults).healthEnabled else { return }
         debounceTask?.cancel()
         debounceTask = Task {
             do {
@@ -134,7 +146,7 @@ public actor HealthSyncService {
     /// The caller must settle the denied attempts.
     private func push(_ table: HealthTable) async throws -> [Attempt] {
         var attempts: [Attempt] = []
-        for id in try store.load().deletes[table] where try store.load().deletes[table].contains(id) {
+        for id in try store.load().deletes[table] where try !isStopped && store.load().deletes[table].contains(id) {
             attempts.append(try await attempt(table, id, in: \.deletes) {
                 switch table {
                 case .food_entries: try await client.deleteFoodEntry(id: id)
@@ -142,7 +154,7 @@ public actor HealthSyncService {
                 }
             })
         }
-        for id in try store.load().writes[table] where try store.load().writes[table].contains(id) {
+        for id in try store.load().writes[table] where try !isStopped && store.load().writes[table].contains(id) {
             switch table {
             case .food_entries:
                 guard let entry = try fetch(#Predicate<FoodEntryRecord> { $0.id == id })?.value else { try drop(table, id); continue }

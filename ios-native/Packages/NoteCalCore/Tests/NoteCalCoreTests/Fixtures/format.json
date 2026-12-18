@@ -1,0 +1,1132 @@
+[
+ {
+  "fn": "truncateNumber",
+  "args": [
+   0
+  ],
+  "out": "0"
+ },
+ {
+  "fn": "truncateNumber",
+  "args": [
+   0,
+   3
+  ],
+  "out": "0"
+ },
+ {
+  "fn": "truncateNumber",
+  "args": [
+   0.0001
+  ],
+  "out": "0"
+ },
+ {
+  "fn": "truncateNumber",
+  "args": [
+   0.0001,
+   3
+  ],
+  "out": "0"
+ },
+ {
+  "fn": "truncateNumber",
+  "args": [
+   1.234
+  ],
+  "out": "1"
+ },
+ {
+  "fn": "truncateNumber",
+  "args": [
+   1.234,
+   3
+  ],
+  "out": "1"
+ },
+ {
+  "fn": "truncateNumber",
+  "args": [
+   12.5
+  ],
+  "out": "13"
+ },
+ {
+  "fn": "truncateNumber",
+  "args": [
+   12.5,
+   3
+  ],
+  "out": "13"
+ },
+ {
+  "fn": "truncateNumber",
+  "args": [
+   99.95
+  ],
+  "out": "100"
+ },
+ {
+  "fn": "truncateNumber",
+  "args": [
+   99.95,
+   3
+  ],
+  "out": "100"
+ },
+ {
+  "fn": "truncateNumber",
+  "args": [
+   999.99
+  ],
+  "out": "1000"
+ },
+ {
+  "fn": "truncateNumber",
+  "args": [
+   999.99,
+   3
+  ],
+  "out": "1k"
+ },
+ {
+  "fn": "truncateNumber",
+  "args": [
+   12345.6
+  ],
+  "out": "12346"
+ },
+ {
+  "fn": "truncateNumber",
+  "args": [
+   12345.6,
+   3
+  ],
+  "out": "12.3k"
+ },
+ {
+  "fn": "truncateNumber",
+  "args": [
+   123456
+  ],
+  "out": "123k"
+ },
+ {
+  "fn": "truncateNumber",
+  "args": [
+   123456,
+   3
+  ],
+  "out": "123k"
+ },
+ {
+  "fn": "truncateNumber",
+  "args": [
+   -5.5
+  ],
+  "out": "-5"
+ },
+ {
+  "fn": "truncateNumber",
+  "args": [
+   -5.5,
+   3
+  ],
+  "out": "-5"
+ },
+ {
+  "fn": "formatWater",
+  "args": [
+   0
+  ],
+  "out": {
+   "value": "0",
+   "unit": "ml"
+  }
+ },
+ {
+  "fn": "formatWater",
+  "args": [
+   250
+  ],
+  "out": {
+   "value": "250",
+   "unit": "ml"
+  }
+ },
+ {
+  "fn": "formatWater",
+  "args": [
+   999
+  ],
+  "out": {
+   "value": "999",
+   "unit": "ml"
+  }
+ },
+ {
+  "fn": "formatWater",
+  "args": [
+   1000
+  ],
+  "out": {
+   "value": "1",
+   "unit": "L"
+  }
+ },
+ {
+  "fn": "formatWater",
+  "args": [
+   1250
+  ],
+  "out": {
+   "value": "1.3",
+   "unit": "L"
+  }
+ },
+ {
+  "fn": "formatWater",
+  "args": [
+   1500.5
+  ],
+  "out": {
+   "value": "1.5",
+   "unit": "L"
+  }
+ },
+ {
+  "fn": "formatWater",
+  "args": [
+   12345
+  ],
+  "out": {
+   "value": "12.3",
+   "unit": "L"
+  }
+ },
+ {
+  "fn": "normalizeUnit",
+  "args": [
+   "g"
+  ],
+  "out": "g"
+ },
+ {
+  "fn": "normalizeUnit",
+  "args": [
+   "G"
+  ],
+  "out": "g"
+ },
+ {
+  "fn": "normalizeUnit",
+  "args": [
+   " g "
+  ],
+  "out": "g"
+ },
+ {
+  "fn": "normalizeUnit",
+  "args": [
+   "grams"
+  ],
+  "out": "g"
+ },
+ {
+  "fn": "normalizeUnit",
+  "args": [
+   "gram"
+  ],
+  "out": "g"
+ },
+ {
+  "fn": "normalizeUnit",
+  "args": [
+   "oz"
+  ],
+  "out": "oz"
+ },
+ {
+  "fn": "normalizeUnit",
+  "args": [
+   "ounce"
+  ],
+  "out": "oz"
+ },
+ {
+  "fn": "normalizeUnit",
+  "args": [
+   "ounces"
+  ],
+  "out": "oz"
+ },
+ {
+  "fn": "normalizeUnit",
+  "args": [
+   "lb"
+  ],
+  "out": "lbs"
+ },
+ {
+  "fn": "normalizeUnit",
+  "args": [
+   "lbs"
+  ],
+  "out": "lbs"
+ },
+ {
+  "fn": "normalizeUnit",
+  "args": [
+   "pound"
+  ],
+  "out": "lbs"
+ },
+ {
+  "fn": "normalizeUnit",
+  "args": [
+   "serving"
+  ],
+  "out": null
+ },
+ {
+  "fn": "normalizeUnit",
+  "args": [
+   "servings"
+  ],
+  "out": null
+ },
+ {
+  "fn": "normalizeUnit",
+  "args": [
+   "portion"
+  ],
+  "out": null
+ },
+ {
+  "fn": "normalizeUnit",
+  "args": [
+   "cups"
+  ],
+  "out": null
+ },
+ {
+  "fn": "normalizeUnit",
+  "args": [
+   ""
+  ],
+  "out": null
+ },
+ {
+  "fn": "toGrams",
+  "args": [
+   0,
+   "servings"
+  ],
+  "out": null
+ },
+ {
+  "fn": "fromGrams",
+  "args": [
+   0,
+   "servings"
+  ],
+  "out": null
+ },
+ {
+  "fn": "toGrams",
+  "args": [
+   1,
+   "servings"
+  ],
+  "out": null
+ },
+ {
+  "fn": "fromGrams",
+  "args": [
+   1,
+   "servings"
+  ],
+  "out": null
+ },
+ {
+  "fn": "toGrams",
+  "args": [
+   2.5,
+   "servings"
+  ],
+  "out": null
+ },
+ {
+  "fn": "fromGrams",
+  "args": [
+   2.5,
+   "servings"
+  ],
+  "out": null
+ },
+ {
+  "fn": "toGrams",
+  "args": [
+   100,
+   "servings"
+  ],
+  "out": null
+ },
+ {
+  "fn": "fromGrams",
+  "args": [
+   100,
+   "servings"
+  ],
+  "out": null
+ },
+ {
+  "fn": "toGrams",
+  "args": [
+   0,
+   "g"
+  ],
+  "out": 0
+ },
+ {
+  "fn": "fromGrams",
+  "args": [
+   0,
+   "g"
+  ],
+  "out": 0
+ },
+ {
+  "fn": "toGrams",
+  "args": [
+   1,
+   "g"
+  ],
+  "out": 1
+ },
+ {
+  "fn": "fromGrams",
+  "args": [
+   1,
+   "g"
+  ],
+  "out": 1
+ },
+ {
+  "fn": "toGrams",
+  "args": [
+   2.5,
+   "g"
+  ],
+  "out": 2.5
+ },
+ {
+  "fn": "fromGrams",
+  "args": [
+   2.5,
+   "g"
+  ],
+  "out": 2.5
+ },
+ {
+  "fn": "toGrams",
+  "args": [
+   100,
+   "g"
+  ],
+  "out": 100
+ },
+ {
+  "fn": "fromGrams",
+  "args": [
+   100,
+   "g"
+  ],
+  "out": 100
+ },
+ {
+  "fn": "toGrams",
+  "args": [
+   0,
+   "oz"
+  ],
+  "out": 0
+ },
+ {
+  "fn": "fromGrams",
+  "args": [
+   0,
+   "oz"
+  ],
+  "out": 0
+ },
+ {
+  "fn": "toGrams",
+  "args": [
+   1,
+   "oz"
+  ],
+  "out": 28.3495
+ },
+ {
+  "fn": "fromGrams",
+  "args": [
+   1,
+   "oz"
+  ],
+  "out": 0.03527399072294044
+ },
+ {
+  "fn": "toGrams",
+  "args": [
+   2.5,
+   "oz"
+  ],
+  "out": 70.87375
+ },
+ {
+  "fn": "fromGrams",
+  "args": [
+   2.5,
+   "oz"
+  ],
+  "out": 0.0881849768073511
+ },
+ {
+  "fn": "toGrams",
+  "args": [
+   100,
+   "oz"
+  ],
+  "out": 2834.95
+ },
+ {
+  "fn": "fromGrams",
+  "args": [
+   100,
+   "oz"
+  ],
+  "out": 3.527399072294044
+ },
+ {
+  "fn": "toGrams",
+  "args": [
+   0,
+   "lbs"
+  ],
+  "out": 0
+ },
+ {
+  "fn": "fromGrams",
+  "args": [
+   0,
+   "lbs"
+  ],
+  "out": 0
+ },
+ {
+  "fn": "toGrams",
+  "args": [
+   1,
+   "lbs"
+  ],
+  "out": 453.592
+ },
+ {
+  "fn": "fromGrams",
+  "args": [
+   1,
+   "lbs"
+  ],
+  "out": 0.0022046244201837776
+ },
+ {
+  "fn": "toGrams",
+  "args": [
+   2.5,
+   "lbs"
+  ],
+  "out": 1133.98
+ },
+ {
+  "fn": "fromGrams",
+  "args": [
+   2.5,
+   "lbs"
+  ],
+  "out": 0.005511561050459444
+ },
+ {
+  "fn": "toGrams",
+  "args": [
+   100,
+   "lbs"
+  ],
+  "out": 45359.2
+ },
+ {
+  "fn": "fromGrams",
+  "args": [
+   100,
+   "lbs"
+  ],
+  "out": 0.22046244201837775
+ },
+ {
+  "fn": "toGrams",
+  "args": [
+   0,
+   "portion"
+  ],
+  "out": 0
+ },
+ {
+  "fn": "fromGrams",
+  "args": [
+   0,
+   "portion"
+  ],
+  "out": 0
+ },
+ {
+  "fn": "toGrams",
+  "args": [
+   1,
+   "portion"
+  ],
+  "out": 1
+ },
+ {
+  "fn": "fromGrams",
+  "args": [
+   1,
+   "portion"
+  ],
+  "out": 1
+ },
+ {
+  "fn": "toGrams",
+  "args": [
+   2.5,
+   "portion"
+  ],
+  "out": 2.5
+ },
+ {
+  "fn": "fromGrams",
+  "args": [
+   2.5,
+   "portion"
+  ],
+  "out": 2.5
+ },
+ {
+  "fn": "toGrams",
+  "args": [
+   100,
+   "portion"
+  ],
+  "out": 100
+ },
+ {
+  "fn": "fromGrams",
+  "args": [
+   100,
+   "portion"
+  ],
+  "out": 100
+ },
+ {
+  "fn": "formatQtyValue",
+  "args": [
+   0
+  ],
+  "out": "0"
+ },
+ {
+  "fn": "formatQtyValue",
+  "args": [
+   1
+  ],
+  "out": "1"
+ },
+ {
+  "fn": "formatQtyValue",
+  "args": [
+   1.5
+  ],
+  "out": "1.50"
+ },
+ {
+  "fn": "formatQtyValue",
+  "args": [
+   1.25
+  ],
+  "out": "1.25"
+ },
+ {
+  "fn": "formatQtyValue",
+  "args": [
+   1.333333
+  ],
+  "out": "1.33"
+ },
+ {
+  "fn": "formatQtyValue",
+  "args": [
+   2.005
+  ],
+  "out": "2.00"
+ },
+ {
+  "fn": "formatQtyValue",
+  "args": [
+   100
+  ],
+  "out": "100"
+ },
+ {
+  "fn": "formatQtyValue",
+  "args": [
+   0.1
+  ],
+  "out": "0.10"
+ },
+ {
+  "fn": "normalizeWaterUnit",
+  "args": [
+   "ml"
+  ],
+  "out": "ml"
+ },
+ {
+  "fn": "normalizeWaterUnit",
+  "args": [
+   "mL"
+  ],
+  "out": "ml"
+ },
+ {
+  "fn": "normalizeWaterUnit",
+  "args": [
+   "l"
+  ],
+  "out": "L"
+ },
+ {
+  "fn": "normalizeWaterUnit",
+  "args": [
+   "L"
+  ],
+  "out": "L"
+ },
+ {
+  "fn": "normalizeWaterUnit",
+  "args": [
+   "liter"
+  ],
+  "out": null
+ },
+ {
+  "fn": "normalizeWaterUnit",
+  "args": [
+   "liters"
+  ],
+  "out": null
+ },
+ {
+  "fn": "normalizeWaterUnit",
+  "args": [
+   "oz"
+  ],
+  "out": "oz"
+ },
+ {
+  "fn": "normalizeWaterUnit",
+  "args": [
+   "fl oz"
+  ],
+  "out": null
+ },
+ {
+  "fn": "normalizeWaterUnit",
+  "args": [
+   "ounces"
+  ],
+  "out": null
+ },
+ {
+  "fn": "normalizeWaterUnit",
+  "args": [
+   "cups"
+  ],
+  "out": null
+ },
+ {
+  "fn": "normalizeWaterUnit",
+  "args": [
+   ""
+  ],
+  "out": null
+ },
+ {
+  "fn": "toMl",
+  "args": [
+   0,
+   "ml"
+  ],
+  "out": 0
+ },
+ {
+  "fn": "fromMl",
+  "args": [
+   0,
+   "ml"
+  ],
+  "out": 0
+ },
+ {
+  "fn": "formatInUnit",
+  "args": [
+   0,
+   "ml"
+  ],
+  "out": "0"
+ },
+ {
+  "fn": "toMl",
+  "args": [
+   1,
+   "ml"
+  ],
+  "out": 1
+ },
+ {
+  "fn": "fromMl",
+  "args": [
+   1,
+   "ml"
+  ],
+  "out": 1
+ },
+ {
+  "fn": "formatInUnit",
+  "args": [
+   1,
+   "ml"
+  ],
+  "out": "1"
+ },
+ {
+  "fn": "toMl",
+  "args": [
+   250,
+   "ml"
+  ],
+  "out": 250
+ },
+ {
+  "fn": "fromMl",
+  "args": [
+   250,
+   "ml"
+  ],
+  "out": 250
+ },
+ {
+  "fn": "formatInUnit",
+  "args": [
+   250,
+   "ml"
+  ],
+  "out": "250"
+ },
+ {
+  "fn": "toMl",
+  "args": [
+   1000,
+   "ml"
+  ],
+  "out": 1000
+ },
+ {
+  "fn": "fromMl",
+  "args": [
+   1000,
+   "ml"
+  ],
+  "out": 1000
+ },
+ {
+  "fn": "formatInUnit",
+  "args": [
+   1000,
+   "ml"
+  ],
+  "out": "1000"
+ },
+ {
+  "fn": "toMl",
+  "args": [
+   1234.5,
+   "ml"
+  ],
+  "out": 1235
+ },
+ {
+  "fn": "fromMl",
+  "args": [
+   1234.5,
+   "ml"
+  ],
+  "out": 1234.5
+ },
+ {
+  "fn": "formatInUnit",
+  "args": [
+   1234.5,
+   "ml"
+  ],
+  "out": "1235"
+ },
+ {
+  "fn": "toMl",
+  "args": [
+   0,
+   "L"
+  ],
+  "out": 0
+ },
+ {
+  "fn": "fromMl",
+  "args": [
+   0,
+   "L"
+  ],
+  "out": 0
+ },
+ {
+  "fn": "formatInUnit",
+  "args": [
+   0,
+   "L"
+  ],
+  "out": "0"
+ },
+ {
+  "fn": "toMl",
+  "args": [
+   1,
+   "L"
+  ],
+  "out": 1000
+ },
+ {
+  "fn": "fromMl",
+  "args": [
+   1,
+   "L"
+  ],
+  "out": 0.001
+ },
+ {
+  "fn": "formatInUnit",
+  "args": [
+   1,
+   "L"
+  ],
+  "out": "0"
+ },
+ {
+  "fn": "toMl",
+  "args": [
+   250,
+   "L"
+  ],
+  "out": 250000
+ },
+ {
+  "fn": "fromMl",
+  "args": [
+   250,
+   "L"
+  ],
+  "out": 0.25
+ },
+ {
+  "fn": "formatInUnit",
+  "args": [
+   250,
+   "L"
+  ],
+  "out": "0.25"
+ },
+ {
+  "fn": "toMl",
+  "args": [
+   1000,
+   "L"
+  ],
+  "out": 1000000
+ },
+ {
+  "fn": "fromMl",
+  "args": [
+   1000,
+   "L"
+  ],
+  "out": 1
+ },
+ {
+  "fn": "formatInUnit",
+  "args": [
+   1000,
+   "L"
+  ],
+  "out": "1"
+ },
+ {
+  "fn": "toMl",
+  "args": [
+   1234.5,
+   "L"
+  ],
+  "out": 1234500
+ },
+ {
+  "fn": "fromMl",
+  "args": [
+   1234.5,
+   "L"
+  ],
+  "out": 1.2345
+ },
+ {
+  "fn": "formatInUnit",
+  "args": [
+   1234.5,
+   "L"
+  ],
+  "out": "1.23"
+ },
+ {
+  "fn": "toMl",
+  "args": [
+   0,
+   "oz"
+  ],
+  "out": 0
+ },
+ {
+  "fn": "fromMl",
+  "args": [
+   0,
+   "oz"
+  ],
+  "out": 0
+ },
+ {
+  "fn": "formatInUnit",
+  "args": [
+   0,
+   "oz"
+  ],
+  "out": "0"
+ },
+ {
+  "fn": "toMl",
+  "args": [
+   1,
+   "oz"
+  ],
+  "out": 30
+ },
+ {
+  "fn": "fromMl",
+  "args": [
+   1,
+   "oz"
+  ],
+  "out": 0.03381405650328842
+ },
+ {
+  "fn": "formatInUnit",
+  "args": [
+   1,
+   "oz"
+  ],
+  "out": "0"
+ },
+ {
+  "fn": "toMl",
+  "args": [
+   250,
+   "oz"
+  ],
+  "out": 7393
+ },
+ {
+  "fn": "fromMl",
+  "args": [
+   250,
+   "oz"
+  ],
+  "out": 8.453514125822105
+ },
+ {
+  "fn": "formatInUnit",
+  "args": [
+   250,
+   "oz"
+  ],
+  "out": "8"
+ },
+ {
+  "fn": "toMl",
+  "args": [
+   1000,
+   "oz"
+  ],
+  "out": 29574
+ },
+ {
+  "fn": "fromMl",
+  "args": [
+   1000,
+   "oz"
+  ],
+  "out": 33.81405650328842
+ },
+ {
+  "fn": "formatInUnit",
+  "args": [
+   1000,
+   "oz"
+  ],
+  "out": "33"
+ },
+ {
+  "fn": "toMl",
+  "args": [
+   1234.5,
+   "oz"
+  ],
+  "out": 36508
+ },
+ {
+  "fn": "fromMl",
+  "args": [
+   1234.5,
+   "oz"
+  ],
+  "out": 41.743452753309555
+ },
+ {
+  "fn": "formatInUnit",
+  "args": [
+   1234.5,
+   "oz"
+  ],
+  "out": "41"
+ }
+]

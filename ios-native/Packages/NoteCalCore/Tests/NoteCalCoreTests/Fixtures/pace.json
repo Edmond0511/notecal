@@ -1,0 +1,699 @@
+[
+ {
+  "fn": "assessPace",
+  "args": [
+   {
+    "goal": "lose",
+    "currentWeightKg": 90,
+    "targetWeightKg": 80,
+    "timelineWeeks": 2
+   }
+  ],
+  "out": {
+   "level": "tooFast",
+   "weeklyKg": 5,
+   "weeklyPctBW": 0.05555555555555555,
+   "recommendedMinWeeks": 12,
+   "message": "We recommend a longer timeline to reduce muscle loss.",
+   "reasonCode": "pace"
+  }
+ },
+ {
+  "fn": "assessPace",
+  "args": [
+   {
+    "goal": "gain",
+    "currentWeightKg": 60,
+    "targetWeightKg": 66,
+    "timelineWeeks": 2
+   }
+  ],
+  "out": {
+   "level": "tooFast",
+   "weeklyKg": 3,
+   "weeklyPctBW": 0.05,
+   "recommendedMinWeeks": 14,
+   "message": "We recommend a longer timeline to reduce fat gain.",
+   "reasonCode": "pace"
+  }
+ },
+ {
+  "fn": "assessPace",
+  "args": [
+   {
+    "goal": "lose",
+    "currentWeightKg": 90,
+    "targetWeightKg": 80,
+    "timelineWeeks": 6
+   }
+  ],
+  "out": {
+   "level": "tooFast",
+   "weeklyKg": 1.6666666666666667,
+   "weeklyPctBW": 0.01851851851851852,
+   "recommendedMinWeeks": 12,
+   "message": "We recommend a longer timeline to reduce muscle loss.",
+   "reasonCode": "pace"
+  }
+ },
+ {
+  "fn": "assessPace",
+  "args": [
+   {
+    "goal": "gain",
+    "currentWeightKg": 60,
+    "targetWeightKg": 66,
+    "timelineWeeks": 6
+   }
+  ],
+  "out": {
+   "level": "tooFast",
+   "weeklyKg": 1,
+   "weeklyPctBW": 0.016666666666666666,
+   "recommendedMinWeeks": 14,
+   "message": "We recommend a longer timeline to reduce fat gain.",
+   "reasonCode": "pace"
+  }
+ },
+ {
+  "fn": "assessPace",
+  "args": [
+   {
+    "goal": "lose",
+    "currentWeightKg": 90,
+    "targetWeightKg": 80,
+    "timelineWeeks": 12
+   }
+  ],
+  "out": {
+   "level": "safe",
+   "weeklyKg": 0.8333333333333334,
+   "weeklyPctBW": 0.00925925925925926,
+   "recommendedMinWeeks": 12,
+   "message": null,
+   "reasonCode": null
+  }
+ },
+ {
+  "fn": "assessPace",
+  "args": [
+   {
+    "goal": "gain",
+    "currentWeightKg": 60,
+    "targetWeightKg": 66,
+    "timelineWeeks": 12
+   }
+  ],
+  "out": {
+   "level": "aggressive",
+   "weeklyKg": 0.5,
+   "weeklyPctBW": 0.008333333333333333,
+   "recommendedMinWeeks": 14,
+   "message": "We recommend a longer timeline to reduce fat gain.",
+   "reasonCode": "pace"
+  }
+ },
+ {
+  "fn": "assessPace",
+  "args": [
+   {
+    "goal": "lose",
+    "currentWeightKg": 90,
+    "targetWeightKg": 80,
+    "timelineWeeks": 30
+   }
+  ],
+  "out": {
+   "level": "safe",
+   "weeklyKg": 0.3333333333333333,
+   "weeklyPctBW": 0.0037037037037037034,
+   "recommendedMinWeeks": 12,
+   "message": null,
+   "reasonCode": null
+  }
+ },
+ {
+  "fn": "assessPace",
+  "args": [
+   {
+    "goal": "gain",
+    "currentWeightKg": 60,
+    "targetWeightKg": 66,
+    "timelineWeeks": 30
+   }
+  ],
+  "out": {
+   "level": "safe",
+   "weeklyKg": 0.2,
+   "weeklyPctBW": 0.0033333333333333335,
+   "recommendedMinWeeks": 14,
+   "message": null,
+   "reasonCode": null
+  }
+ },
+ {
+  "fn": "assessPace",
+  "args": [
+   {
+    "goal": "lose",
+    "sex": "male",
+    "currentWeightKg": 90,
+    "targetWeightKg": 80,
+    "timelineWeeks": 2
+   }
+  ],
+  "out": {
+   "level": "tooFast",
+   "weeklyKg": 5,
+   "weeklyPctBW": 0.05555555555555555,
+   "recommendedMinWeeks": 12,
+   "message": "We recommend a longer timeline to reduce muscle loss.",
+   "reasonCode": "pace"
+  }
+ },
+ {
+  "fn": "assessPace",
+  "args": [
+   {
+    "goal": "gain",
+    "sex": "male",
+    "currentWeightKg": 60,
+    "targetWeightKg": 66,
+    "timelineWeeks": 2
+   }
+  ],
+  "out": {
+   "level": "tooFast",
+   "weeklyKg": 3,
+   "weeklyPctBW": 0.05,
+   "recommendedMinWeeks": 14,
+   "message": "We recommend a longer timeline to reduce fat gain.",
+   "reasonCode": "pace"
+  }
+ },
+ {
+  "fn": "assessPace",
+  "args": [
+   {
+    "goal": "lose",
+    "sex": "male",
+    "currentWeightKg": 90,
+    "targetWeightKg": 80,
+    "timelineWeeks": 6
+   }
+  ],
+  "out": {
+   "level": "tooFast",
+   "weeklyKg": 1.6666666666666667,
+   "weeklyPctBW": 0.01851851851851852,
+   "recommendedMinWeeks": 12,
+   "message": "We recommend a longer timeline to reduce muscle loss.",
+   "reasonCode": "pace"
+  }
+ },
+ {
+  "fn": "assessPace",
+  "args": [
+   {
+    "goal": "gain",
+    "sex": "male",
+    "currentWeightKg": 60,
+    "targetWeightKg": 66,
+    "timelineWeeks": 6
+   }
+  ],
+  "out": {
+   "level": "tooFast",
+   "weeklyKg": 1,
+   "weeklyPctBW": 0.016666666666666666,
+   "recommendedMinWeeks": 14,
+   "message": "We recommend a longer timeline to reduce fat gain.",
+   "reasonCode": "pace"
+  }
+ },
+ {
+  "fn": "assessPace",
+  "args": [
+   {
+    "goal": "lose",
+    "sex": "male",
+    "currentWeightKg": 90,
+    "targetWeightKg": 80,
+    "timelineWeeks": 12
+   }
+  ],
+  "out": {
+   "level": "safe",
+   "weeklyKg": 0.8333333333333334,
+   "weeklyPctBW": 0.00925925925925926,
+   "recommendedMinWeeks": 12,
+   "message": null,
+   "reasonCode": null
+  }
+ },
+ {
+  "fn": "assessPace",
+  "args": [
+   {
+    "goal": "gain",
+    "sex": "male",
+    "currentWeightKg": 60,
+    "targetWeightKg": 66,
+    "timelineWeeks": 12
+   }
+  ],
+  "out": {
+   "level": "aggressive",
+   "weeklyKg": 0.5,
+   "weeklyPctBW": 0.008333333333333333,
+   "recommendedMinWeeks": 14,
+   "message": "We recommend a longer timeline to reduce fat gain.",
+   "reasonCode": "pace"
+  }
+ },
+ {
+  "fn": "assessPace",
+  "args": [
+   {
+    "goal": "lose",
+    "sex": "male",
+    "currentWeightKg": 90,
+    "targetWeightKg": 80,
+    "timelineWeeks": 30
+   }
+  ],
+  "out": {
+   "level": "safe",
+   "weeklyKg": 0.3333333333333333,
+   "weeklyPctBW": 0.0037037037037037034,
+   "recommendedMinWeeks": 12,
+   "message": null,
+   "reasonCode": null
+  }
+ },
+ {
+  "fn": "assessPace",
+  "args": [
+   {
+    "goal": "gain",
+    "sex": "male",
+    "currentWeightKg": 60,
+    "targetWeightKg": 66,
+    "timelineWeeks": 30
+   }
+  ],
+  "out": {
+   "level": "safe",
+   "weeklyKg": 0.2,
+   "weeklyPctBW": 0.0033333333333333335,
+   "recommendedMinWeeks": 14,
+   "message": null,
+   "reasonCode": null
+  }
+ },
+ {
+  "fn": "assessPace",
+  "args": [
+   {
+    "goal": "lose",
+    "sex": "female",
+    "currentWeightKg": 90,
+    "targetWeightKg": 80,
+    "timelineWeeks": 2
+   }
+  ],
+  "out": {
+   "level": "tooFast",
+   "weeklyKg": 5,
+   "weeklyPctBW": 0.05555555555555555,
+   "recommendedMinWeeks": 12,
+   "message": "We recommend a longer timeline to reduce muscle loss.",
+   "reasonCode": "pace"
+  }
+ },
+ {
+  "fn": "assessPace",
+  "args": [
+   {
+    "goal": "gain",
+    "sex": "female",
+    "currentWeightKg": 60,
+    "targetWeightKg": 66,
+    "timelineWeeks": 2
+   }
+  ],
+  "out": {
+   "level": "tooFast",
+   "weeklyKg": 3,
+   "weeklyPctBW": 0.05,
+   "recommendedMinWeeks": 14,
+   "message": "We recommend a longer timeline to reduce fat gain.",
+   "reasonCode": "pace"
+  }
+ },
+ {
+  "fn": "assessPace",
+  "args": [
+   {
+    "goal": "lose",
+    "sex": "female",
+    "currentWeightKg": 90,
+    "targetWeightKg": 80,
+    "timelineWeeks": 6
+   }
+  ],
+  "out": {
+   "level": "tooFast",
+   "weeklyKg": 1.6666666666666667,
+   "weeklyPctBW": 0.01851851851851852,
+   "recommendedMinWeeks": 12,
+   "message": "We recommend a longer timeline to reduce muscle loss.",
+   "reasonCode": "pace"
+  }
+ },
+ {
+  "fn": "assessPace",
+  "args": [
+   {
+    "goal": "gain",
+    "sex": "female",
+    "currentWeightKg": 60,
+    "targetWeightKg": 66,
+    "timelineWeeks": 6
+   }
+  ],
+  "out": {
+   "level": "tooFast",
+   "weeklyKg": 1,
+   "weeklyPctBW": 0.016666666666666666,
+   "recommendedMinWeeks": 14,
+   "message": "We recommend a longer timeline to reduce fat gain.",
+   "reasonCode": "pace"
+  }
+ },
+ {
+  "fn": "assessPace",
+  "args": [
+   {
+    "goal": "lose",
+    "sex": "female",
+    "currentWeightKg": 90,
+    "targetWeightKg": 80,
+    "timelineWeeks": 12
+   }
+  ],
+  "out": {
+   "level": "safe",
+   "weeklyKg": 0.8333333333333334,
+   "weeklyPctBW": 0.00925925925925926,
+   "recommendedMinWeeks": 12,
+   "message": null,
+   "reasonCode": null
+  }
+ },
+ {
+  "fn": "assessPace",
+  "args": [
+   {
+    "goal": "gain",
+    "sex": "female",
+    "currentWeightKg": 60,
+    "targetWeightKg": 66,
+    "timelineWeeks": 12
+   }
+  ],
+  "out": {
+   "level": "aggressive",
+   "weeklyKg": 0.5,
+   "weeklyPctBW": 0.008333333333333333,
+   "recommendedMinWeeks": 14,
+   "message": "We recommend a longer timeline to reduce fat gain.",
+   "reasonCode": "pace"
+  }
+ },
+ {
+  "fn": "assessPace",
+  "args": [
+   {
+    "goal": "lose",
+    "sex": "female",
+    "currentWeightKg": 90,
+    "targetWeightKg": 80,
+    "timelineWeeks": 30
+   }
+  ],
+  "out": {
+   "level": "safe",
+   "weeklyKg": 0.3333333333333333,
+   "weeklyPctBW": 0.0037037037037037034,
+   "recommendedMinWeeks": 12,
+   "message": null,
+   "reasonCode": null
+  }
+ },
+ {
+  "fn": "assessPace",
+  "args": [
+   {
+    "goal": "gain",
+    "sex": "female",
+    "currentWeightKg": 60,
+    "targetWeightKg": 66,
+    "timelineWeeks": 30
+   }
+  ],
+  "out": {
+   "level": "safe",
+   "weeklyKg": 0.2,
+   "weeklyPctBW": 0.0033333333333333335,
+   "recommendedMinWeeks": 14,
+   "message": null,
+   "reasonCode": null
+  }
+ },
+ {
+  "fn": "assessPace",
+  "args": [
+   {
+    "goal": "lose",
+    "sex": "other",
+    "currentWeightKg": 90,
+    "targetWeightKg": 80,
+    "timelineWeeks": 2
+   }
+  ],
+  "out": {
+   "level": "tooFast",
+   "weeklyKg": 5,
+   "weeklyPctBW": 0.05555555555555555,
+   "recommendedMinWeeks": 12,
+   "message": "We recommend a longer timeline to reduce muscle loss.",
+   "reasonCode": "pace"
+  }
+ },
+ {
+  "fn": "assessPace",
+  "args": [
+   {
+    "goal": "gain",
+    "sex": "other",
+    "currentWeightKg": 60,
+    "targetWeightKg": 66,
+    "timelineWeeks": 2
+   }
+  ],
+  "out": {
+   "level": "tooFast",
+   "weeklyKg": 3,
+   "weeklyPctBW": 0.05,
+   "recommendedMinWeeks": 14,
+   "message": "We recommend a longer timeline to reduce fat gain.",
+   "reasonCode": "pace"
+  }
+ },
+ {
+  "fn": "assessPace",
+  "args": [
+   {
+    "goal": "lose",
+    "sex": "other",
+    "currentWeightKg": 90,
+    "targetWeightKg": 80,
+    "timelineWeeks": 6
+   }
+  ],
+  "out": {
+   "level": "tooFast",
+   "weeklyKg": 1.6666666666666667,
+   "weeklyPctBW": 0.01851851851851852,
+   "recommendedMinWeeks": 12,
+   "message": "We recommend a longer timeline to reduce muscle loss.",
+   "reasonCode": "pace"
+  }
+ },
+ {
+  "fn": "assessPace",
+  "args": [
+   {
+    "goal": "gain",
+    "sex": "other",
+    "currentWeightKg": 60,
+    "targetWeightKg": 66,
+    "timelineWeeks": 6
+   }
+  ],
+  "out": {
+   "level": "tooFast",
+   "weeklyKg": 1,
+   "weeklyPctBW": 0.016666666666666666,
+   "recommendedMinWeeks": 14,
+   "message": "We recommend a longer timeline to reduce fat gain.",
+   "reasonCode": "pace"
+  }
+ },
+ {
+  "fn": "assessPace",
+  "args": [
+   {
+    "goal": "lose",
+    "sex": "other",
+    "currentWeightKg": 90,
+    "targetWeightKg": 80,
+    "timelineWeeks": 12
+   }
+  ],
+  "out": {
+   "level": "safe",
+   "weeklyKg": 0.8333333333333334,
+   "weeklyPctBW": 0.00925925925925926,
+   "recommendedMinWeeks": 12,
+   "message": null,
+   "reasonCode": null
+  }
+ },
+ {
+  "fn": "assessPace",
+  "args": [
+   {
+    "goal": "gain",
+    "sex": "other",
+    "currentWeightKg": 60,
+    "targetWeightKg": 66,
+    "timelineWeeks": 12
+   }
+  ],
+  "out": {
+   "level": "aggressive",
+   "weeklyKg": 0.5,
+   "weeklyPctBW": 0.008333333333333333,
+   "recommendedMinWeeks": 14,
+   "message": "We recommend a longer timeline to reduce fat gain.",
+   "reasonCode": "pace"
+  }
+ },
+ {
+  "fn": "assessPace",
+  "args": [
+   {
+    "goal": "lose",
+    "sex": "other",
+    "currentWeightKg": 90,
+    "targetWeightKg": 80,
+    "timelineWeeks": 30
+   }
+  ],
+  "out": {
+   "level": "safe",
+   "weeklyKg": 0.3333333333333333,
+   "weeklyPctBW": 0.0037037037037037034,
+   "recommendedMinWeeks": 12,
+   "message": null,
+   "reasonCode": null
+  }
+ },
+ {
+  "fn": "assessPace",
+  "args": [
+   {
+    "goal": "gain",
+    "sex": "other",
+    "currentWeightKg": 60,
+    "targetWeightKg": 66,
+    "timelineWeeks": 30
+   }
+  ],
+  "out": {
+   "level": "safe",
+   "weeklyKg": 0.2,
+   "weeklyPctBW": 0.0033333333333333335,
+   "recommendedMinWeeks": 14,
+   "message": null,
+   "reasonCode": null
+  }
+ },
+ {
+  "fn": "assessPace",
+  "args": [
+   {
+    "goal": "lose",
+    "sex": "female",
+    "currentWeightKg": 60,
+    "targetWeightKg": 55,
+    "timelineWeeks": 10,
+    "tdee": 1600,
+    "dailyKcalAdjustment": -500
+   }
+  ],
+  "out": {
+   "level": "tooFast",
+   "weeklyKg": 0.5,
+   "weeklyPctBW": 0.008333333333333333,
+   "recommendedMinWeeks": 9,
+   "message": "We recommend a longer timeline to keep daily intake sustainable.",
+   "reasonCode": "kcalFloor"
+  }
+ },
+ {
+  "fn": "assessPace",
+  "args": [
+   {
+    "goal": "lose",
+    "sex": "male",
+    "currentWeightKg": 130,
+    "targetWeightKg": 100,
+    "timelineWeeks": 15,
+    "tdee": 3200
+   }
+  ],
+  "out": {
+   "level": "tooFast",
+   "weeklyKg": 2,
+   "weeklyPctBW": 0.015384615384615385,
+   "recommendedMinWeeks": 24,
+   "message": "We recommend a longer timeline to reduce muscle loss.",
+   "reasonCode": "pace"
+  }
+ },
+ {
+  "fn": "assessPace",
+  "args": [
+   {
+    "goal": "gain",
+    "sex": "male",
+    "currentWeightKg": 70,
+    "targetWeightKg": 75,
+    "timelineWeeks": 20,
+    "tdee": 2600,
+    "dailyKcalAdjustment": 300
+   }
+  ],
+  "out": {
+   "level": "safe",
+   "weeklyKg": 0.25,
+   "weeklyPctBW": 0.0035714285714285713,
+   "recommendedMinWeeks": 10,
+   "message": null,
+   "reasonCode": null
+  }
+ }
+]

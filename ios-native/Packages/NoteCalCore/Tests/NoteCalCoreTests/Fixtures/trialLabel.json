@@ -1,0 +1,116 @@
+[
+ {
+  "fn": "getTrialLabel",
+  "args": [
+   null
+  ],
+  "out": null
+ },
+ {
+  "fn": "getTrialLabel",
+  "args": [
+   {
+    "product": {
+     "introPrice": null
+    }
+   }
+  ],
+  "out": null
+ },
+ {
+  "fn": "getTrialLabel",
+  "args": [
+   {
+    "product": {
+     "introPrice": {
+      "price": 0,
+      "priceString": "$0.00",
+      "periodNumberOfUnits": 3,
+      "periodUnit": "DAY"
+     }
+    }
+   }
+  ],
+  "out": "3 days free"
+ },
+ {
+  "fn": "getTrialLabel",
+  "args": [
+   {
+    "product": {
+     "introPrice": {
+      "price": 0,
+      "priceString": "$0.00",
+      "periodNumberOfUnits": 1,
+      "periodUnit": "WEEK"
+     }
+    }
+   }
+  ],
+  "out": "1 week free"
+ },
+ {
+  "fn": "getTrialLabel",
+  "args": [
+   {
+    "product": {
+     "introPrice": {
+      "price": 0,
+      "priceString": "$0.00",
+      "periodNumberOfUnits": 2,
+      "periodUnit": "month"
+     }
+    }
+   }
+  ],
+  "out": "2 months free"
+ },
+ {
+  "fn": "getTrialLabel",
+  "args": [
+   {
+    "product": {
+     "introPrice": {
+      "price": 0,
+      "priceString": "$0.00",
+      "periodNumberOfUnits": 7,
+      "periodUnit": "YEAR"
+     }
+    }
+   }
+  ],
+  "out": "7 days free"
+ },
+ {
+  "fn": "getTrialLabel",
+  "args": [
+   {
+    "product": {
+     "introPrice": {
+      "price": 0.99,
+      "priceString": "$0.99",
+      "periodNumberOfUnits": 1,
+      "periodUnit": "MONTH"
+     }
+    }
+   }
+  ],
+  "out": null
+ },
+ {
+  "fn": "getTrialLabel",
+  "args": [
+   {
+    "product": {
+     "introPrice": {
+      "price": 0,
+      "priceString": "$0.00",
+      "periodNumberOfUnits": 0,
+      "periodUnit": "DAY"
+     }
+    }
+   }
+  ],
+  "out": null
+ }
+]

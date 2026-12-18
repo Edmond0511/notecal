@@ -8,6 +8,6 @@ let package = Package(
     products: [.library(name: "NoteCalCore", targets: ["NoteCalCore"])],
     targets: [
         .target(name: "NoteCalCore"),
-        .testTarget(name: "NoteCalCoreTests", dependencies: ["NoteCalCore"]),
+        .testTarget(name: "NoteCalCoreTests", dependencies: ["NoteCalCore"], resources: [.copy("Fixtures")]),
     ]
 )

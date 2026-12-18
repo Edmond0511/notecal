@@ -1,0 +1,2077 @@
+[
+ {
+  "fn": "calculateGoals",
+  "args": [
+   {
+    "age": 30,
+    "heightCm": 175,
+    "weightKg": 75,
+    "sex": "male",
+    "goalType": "lose",
+    "activityLevel": "sedentary"
+   }
+  ],
+  "out": {
+   "age": 30,
+   "heightCm": 175,
+   "weightKg": 75,
+   "sex": "male",
+   "goalType": "lose",
+   "activityLevel": "sedentary",
+   "proteinPreference": "standard",
+   "carbPreference": "standard",
+   "bmr": 1699,
+   "tdee": 2039,
+   "targetKcal": 1539,
+   "targetProtein": 150,
+   "targetFat": 60,
+   "targetCarbs": 100
+  }
+ },
+ {
+  "fn": "calculateGoals",
+  "args": [
+   {
+    "age": 30,
+    "heightCm": 175,
+    "weightKg": 75,
+    "sex": "male",
+    "goalType": "lose",
+    "activityLevel": "light"
+   }
+  ],
+  "out": {
+   "age": 30,
+   "heightCm": 175,
+   "weightKg": 75,
+   "sex": "male",
+   "goalType": "lose",
+   "activityLevel": "light",
+   "proteinPreference": "standard",
+   "carbPreference": "standard",
+   "bmr": 1699,
+   "tdee": 2336,
+   "targetKcal": 1836,
+   "targetProtein": 150,
+   "targetFat": 60,
+   "targetCarbs": 174
+  }
+ },
+ {
+  "fn": "calculateGoals",
+  "args": [
+   {
+    "age": 30,
+    "heightCm": 175,
+    "weightKg": 75,
+    "sex": "male",
+    "goalType": "lose",
+    "activityLevel": "moderate"
+   }
+  ],
+  "out": {
+   "age": 30,
+   "heightCm": 175,
+   "weightKg": 75,
+   "sex": "male",
+   "goalType": "lose",
+   "activityLevel": "moderate",
+   "proteinPreference": "standard",
+   "carbPreference": "standard",
+   "bmr": 1699,
+   "tdee": 2633,
+   "targetKcal": 2133,
+   "targetProtein": 150,
+   "targetFat": 60,
+   "targetCarbs": 248
+  }
+ },
+ {
+  "fn": "calculateGoals",
+  "args": [
+   {
+    "age": 30,
+    "heightCm": 175,
+    "weightKg": 75,
+    "sex": "male",
+    "goalType": "lose",
+    "activityLevel": "active"
+   }
+  ],
+  "out": {
+   "age": 30,
+   "heightCm": 175,
+   "weightKg": 75,
+   "sex": "male",
+   "goalType": "lose",
+   "activityLevel": "active",
+   "proteinPreference": "standard",
+   "carbPreference": "standard",
+   "bmr": 1699,
+   "tdee": 2931,
+   "targetKcal": 2431,
+   "targetProtein": 150,
+   "targetFat": 68,
+   "targetCarbs": 305
+  }
+ },
+ {
+  "fn": "calculateGoals",
+  "args": [
+   {
+    "age": 30,
+    "heightCm": 175,
+    "weightKg": 75,
+    "sex": "male",
+    "goalType": "lose",
+    "activityLevel": "extra_active"
+   }
+  ],
+  "out": {
+   "age": 30,
+   "heightCm": 175,
+   "weightKg": 75,
+   "sex": "male",
+   "goalType": "lose",
+   "activityLevel": "extra_active",
+   "proteinPreference": "standard",
+   "carbPreference": "standard",
+   "bmr": 1699,
+   "tdee": 3228,
+   "targetKcal": 2728,
+   "targetProtein": 150,
+   "targetFat": 76,
+   "targetCarbs": 361
+  }
+ },
+ {
+  "fn": "calculateGoals",
+  "args": [
+   {
+    "age": 30,
+    "heightCm": 175,
+    "weightKg": 75,
+    "sex": "male",
+    "goalType": "maintain",
+    "activityLevel": "sedentary"
+   }
+  ],
+  "out": {
+   "age": 30,
+   "heightCm": 175,
+   "weightKg": 75,
+   "sex": "male",
+   "goalType": "maintain",
+   "activityLevel": "sedentary",
+   "proteinPreference": "standard",
+   "carbPreference": "standard",
+   "bmr": 1699,
+   "tdee": 2039,
+   "targetKcal": 2039,
+   "targetProtein": 120,
+   "targetFat": 60,
+   "targetCarbs": 255
+  }
+ },
+ {
+  "fn": "calculateGoals",
+  "args": [
+   {
+    "age": 30,
+    "heightCm": 175,
+    "weightKg": 75,
+    "sex": "male",
+    "goalType": "maintain",
+    "activityLevel": "light"
+   }
+  ],
+  "out": {
+   "age": 30,
+   "heightCm": 175,
+   "weightKg": 75,
+   "sex": "male",
+   "goalType": "maintain",
+   "activityLevel": "light",
+   "proteinPreference": "standard",
+   "carbPreference": "standard",
+   "bmr": 1699,
+   "tdee": 2336,
+   "targetKcal": 2336,
+   "targetProtein": 120,
+   "targetFat": 65,
+   "targetCarbs": 318
+  }
+ },
+ {
+  "fn": "calculateGoals",
+  "args": [
+   {
+    "age": 30,
+    "heightCm": 175,
+    "weightKg": 75,
+    "sex": "male",
+    "goalType": "maintain",
+    "activityLevel": "moderate"
+   }
+  ],
+  "out": {
+   "age": 30,
+   "heightCm": 175,
+   "weightKg": 75,
+   "sex": "male",
+   "goalType": "maintain",
+   "activityLevel": "moderate",
+   "proteinPreference": "standard",
+   "carbPreference": "standard",
+   "bmr": 1699,
+   "tdee": 2633,
+   "targetKcal": 2633,
+   "targetProtein": 120,
+   "targetFat": 73,
+   "targetCarbs": 374
+  }
+ },
+ {
+  "fn": "calculateGoals",
+  "args": [
+   {
+    "age": 30,
+    "heightCm": 175,
+    "weightKg": 75,
+    "sex": "male",
+    "goalType": "maintain",
+    "activityLevel": "active"
+   }
+  ],
+  "out": {
+   "age": 30,
+   "heightCm": 175,
+   "weightKg": 75,
+   "sex": "male",
+   "goalType": "maintain",
+   "activityLevel": "active",
+   "proteinPreference": "standard",
+   "carbPreference": "standard",
+   "bmr": 1699,
+   "tdee": 2931,
+   "targetKcal": 2931,
+   "targetProtein": 120,
+   "targetFat": 81,
+   "targetCarbs": 431
+  }
+ },
+ {
+  "fn": "calculateGoals",
+  "args": [
+   {
+    "age": 30,
+    "heightCm": 175,
+    "weightKg": 75,
+    "sex": "male",
+    "goalType": "maintain",
+    "activityLevel": "extra_active"
+   }
+  ],
+  "out": {
+   "age": 30,
+   "heightCm": 175,
+   "weightKg": 75,
+   "sex": "male",
+   "goalType": "maintain",
+   "activityLevel": "extra_active",
+   "proteinPreference": "standard",
+   "carbPreference": "standard",
+   "bmr": 1699,
+   "tdee": 3228,
+   "targetKcal": 3228,
+   "targetProtein": 120,
+   "targetFat": 90,
+   "targetCarbs": 485
+  }
+ },
+ {
+  "fn": "calculateGoals",
+  "args": [
+   {
+    "age": 30,
+    "heightCm": 175,
+    "weightKg": 75,
+    "sex": "male",
+    "goalType": "gain",
+    "activityLevel": "sedentary"
+   }
+  ],
+  "out": {
+   "age": 30,
+   "heightCm": 175,
+   "weightKg": 75,
+   "sex": "male",
+   "goalType": "gain",
+   "activityLevel": "sedentary",
+   "proteinPreference": "standard",
+   "carbPreference": "standard",
+   "bmr": 1699,
+   "tdee": 2039,
+   "targetKcal": 2339,
+   "targetProtein": 135,
+   "targetFat": 65,
+   "targetCarbs": 304
+  }
+ },
+ {
+  "fn": "calculateGoals",
+  "args": [
+   {
+    "age": 30,
+    "heightCm": 175,
+    "weightKg": 75,
+    "sex": "male",
+    "goalType": "gain",
+    "activityLevel": "light"
+   }
+  ],
+  "out": {
+   "age": 30,
+   "heightCm": 175,
+   "weightKg": 75,
+   "sex": "male",
+   "goalType": "gain",
+   "activityLevel": "light",
+   "proteinPreference": "standard",
+   "carbPreference": "standard",
+   "bmr": 1699,
+   "tdee": 2336,
+   "targetKcal": 2636,
+   "targetProtein": 135,
+   "targetFat": 73,
+   "targetCarbs": 360
+  }
+ },
+ {
+  "fn": "calculateGoals",
+  "args": [
+   {
+    "age": 30,
+    "heightCm": 175,
+    "weightKg": 75,
+    "sex": "male",
+    "goalType": "gain",
+    "activityLevel": "moderate"
+   }
+  ],
+  "out": {
+   "age": 30,
+   "heightCm": 175,
+   "weightKg": 75,
+   "sex": "male",
+   "goalType": "gain",
+   "activityLevel": "moderate",
+   "proteinPreference": "standard",
+   "carbPreference": "standard",
+   "bmr": 1699,
+   "tdee": 2633,
+   "targetKcal": 2933,
+   "targetProtein": 135,
+   "targetFat": 81,
+   "targetCarbs": 416
+  }
+ },
+ {
+  "fn": "calculateGoals",
+  "args": [
+   {
+    "age": 30,
+    "heightCm": 175,
+    "weightKg": 75,
+    "sex": "male",
+    "goalType": "gain",
+    "activityLevel": "active"
+   }
+  ],
+  "out": {
+   "age": 30,
+   "heightCm": 175,
+   "weightKg": 75,
+   "sex": "male",
+   "goalType": "gain",
+   "activityLevel": "active",
+   "proteinPreference": "standard",
+   "carbPreference": "standard",
+   "bmr": 1699,
+   "tdee": 2931,
+   "targetKcal": 3231,
+   "targetProtein": 135,
+   "targetFat": 90,
+   "targetCarbs": 470
+  }
+ },
+ {
+  "fn": "calculateGoals",
+  "args": [
+   {
+    "age": 30,
+    "heightCm": 175,
+    "weightKg": 75,
+    "sex": "male",
+    "goalType": "gain",
+    "activityLevel": "extra_active"
+   }
+  ],
+  "out": {
+   "age": 30,
+   "heightCm": 175,
+   "weightKg": 75,
+   "sex": "male",
+   "goalType": "gain",
+   "activityLevel": "extra_active",
+   "proteinPreference": "standard",
+   "carbPreference": "standard",
+   "bmr": 1699,
+   "tdee": 3228,
+   "targetKcal": 3528,
+   "targetProtein": 135,
+   "targetFat": 98,
+   "targetCarbs": 527
+  }
+ },
+ {
+  "fn": "calculateGoals",
+  "args": [
+   {
+    "age": 30,
+    "heightCm": 175,
+    "weightKg": 75,
+    "sex": "female",
+    "goalType": "lose",
+    "activityLevel": "sedentary"
+   }
+  ],
+  "out": {
+   "age": 30,
+   "heightCm": 175,
+   "weightKg": 75,
+   "sex": "female",
+   "goalType": "lose",
+   "activityLevel": "sedentary",
+   "proteinPreference": "standard",
+   "carbPreference": "standard",
+   "bmr": 1533,
+   "tdee": 1840,
+   "targetKcal": 1340,
+   "targetProtein": 150,
+   "targetFat": 60,
+   "targetCarbs": 50
+  }
+ },
+ {
+  "fn": "calculateGoals",
+  "args": [
+   {
+    "age": 30,
+    "heightCm": 175,
+    "weightKg": 75,
+    "sex": "female",
+    "goalType": "lose",
+    "activityLevel": "light"
+   }
+  ],
+  "out": {
+   "age": 30,
+   "heightCm": 175,
+   "weightKg": 75,
+   "sex": "female",
+   "goalType": "lose",
+   "activityLevel": "light",
+   "proteinPreference": "standard",
+   "carbPreference": "standard",
+   "bmr": 1533,
+   "tdee": 2108,
+   "targetKcal": 1608,
+   "targetProtein": 150,
+   "targetFat": 60,
+   "targetCarbs": 117
+  }
+ },
+ {
+  "fn": "calculateGoals",
+  "args": [
+   {
+    "age": 30,
+    "heightCm": 175,
+    "weightKg": 75,
+    "sex": "female",
+    "goalType": "lose",
+    "activityLevel": "moderate"
+   }
+  ],
+  "out": {
+   "age": 30,
+   "heightCm": 175,
+   "weightKg": 75,
+   "sex": "female",
+   "goalType": "lose",
+   "activityLevel": "moderate",
+   "proteinPreference": "standard",
+   "carbPreference": "standard",
+   "bmr": 1533,
+   "tdee": 2376,
+   "targetKcal": 1876,
+   "targetProtein": 150,
+   "targetFat": 60,
+   "targetCarbs": 184
+  }
+ },
+ {
+  "fn": "calculateGoals",
+  "args": [
+   {
+    "age": 30,
+    "heightCm": 175,
+    "weightKg": 75,
+    "sex": "female",
+    "goalType": "lose",
+    "activityLevel": "active"
+   }
+  ],
+  "out": {
+   "age": 30,
+   "heightCm": 175,
+   "weightKg": 75,
+   "sex": "female",
+   "goalType": "lose",
+   "activityLevel": "active",
+   "proteinPreference": "standard",
+   "carbPreference": "standard",
+   "bmr": 1533,
+   "tdee": 2644,
+   "targetKcal": 2144,
+   "targetProtein": 150,
+   "targetFat": 60,
+   "targetCarbs": 251
+  }
+ },
+ {
+  "fn": "calculateGoals",
+  "args": [
+   {
+    "age": 30,
+    "heightCm": 175,
+    "weightKg": 75,
+    "sex": "female",
+    "goalType": "lose",
+    "activityLevel": "extra_active"
+   }
+  ],
+  "out": {
+   "age": 30,
+   "heightCm": 175,
+   "weightKg": 75,
+   "sex": "female",
+   "goalType": "lose",
+   "activityLevel": "extra_active",
+   "proteinPreference": "standard",
+   "carbPreference": "standard",
+   "bmr": 1533,
+   "tdee": 2913,
+   "targetKcal": 2413,
+   "targetProtein": 150,
+   "targetFat": 67,
+   "targetCarbs": 303
+  }
+ },
+ {
+  "fn": "calculateGoals",
+  "args": [
+   {
+    "age": 30,
+    "heightCm": 175,
+    "weightKg": 75,
+    "sex": "female",
+    "goalType": "maintain",
+    "activityLevel": "sedentary"
+   }
+  ],
+  "out": {
+   "age": 30,
+   "heightCm": 175,
+   "weightKg": 75,
+   "sex": "female",
+   "goalType": "maintain",
+   "activityLevel": "sedentary",
+   "proteinPreference": "standard",
+   "carbPreference": "standard",
+   "bmr": 1533,
+   "tdee": 1840,
+   "targetKcal": 1840,
+   "targetProtein": 120,
+   "targetFat": 60,
+   "targetCarbs": 205
+  }
+ },
+ {
+  "fn": "calculateGoals",
+  "args": [
+   {
+    "age": 30,
+    "heightCm": 175,
+    "weightKg": 75,
+    "sex": "female",
+    "goalType": "maintain",
+    "activityLevel": "light"
+   }
+  ],
+  "out": {
+   "age": 30,
+   "heightCm": 175,
+   "weightKg": 75,
+   "sex": "female",
+   "goalType": "maintain",
+   "activityLevel": "light",
+   "proteinPreference": "standard",
+   "carbPreference": "standard",
+   "bmr": 1533,
+   "tdee": 2108,
+   "targetKcal": 2108,
+   "targetProtein": 120,
+   "targetFat": 60,
+   "targetCarbs": 272
+  }
+ },
+ {
+  "fn": "calculateGoals",
+  "args": [
+   {
+    "age": 30,
+    "heightCm": 175,
+    "weightKg": 75,
+    "sex": "female",
+    "goalType": "maintain",
+    "activityLevel": "moderate"
+   }
+  ],
+  "out": {
+   "age": 30,
+   "heightCm": 175,
+   "weightKg": 75,
+   "sex": "female",
+   "goalType": "maintain",
+   "activityLevel": "moderate",
+   "proteinPreference": "standard",
+   "carbPreference": "standard",
+   "bmr": 1533,
+   "tdee": 2376,
+   "targetKcal": 2376,
+   "targetProtein": 120,
+   "targetFat": 66,
+   "targetCarbs": 326
+  }
+ },
+ {
+  "fn": "calculateGoals",
+  "args": [
+   {
+    "age": 30,
+    "heightCm": 175,
+    "weightKg": 75,
+    "sex": "female",
+    "goalType": "maintain",
+    "activityLevel": "active"
+   }
+  ],
+  "out": {
+   "age": 30,
+   "heightCm": 175,
+   "weightKg": 75,
+   "sex": "female",
+   "goalType": "maintain",
+   "activityLevel": "active",
+   "proteinPreference": "standard",
+   "carbPreference": "standard",
+   "bmr": 1533,
+   "tdee": 2644,
+   "targetKcal": 2644,
+   "targetProtein": 120,
+   "targetFat": 73,
+   "targetCarbs": 377
+  }
+ },
+ {
+  "fn": "calculateGoals",
+  "args": [
+   {
+    "age": 30,
+    "heightCm": 175,
+    "weightKg": 75,
+    "sex": "female",
+    "goalType": "maintain",
+    "activityLevel": "extra_active"
+   }
+  ],
+  "out": {
+   "age": 30,
+   "heightCm": 175,
+   "weightKg": 75,
+   "sex": "female",
+   "goalType": "maintain",
+   "activityLevel": "extra_active",
+   "proteinPreference": "standard",
+   "carbPreference": "standard",
+   "bmr": 1533,
+   "tdee": 2913,
+   "targetKcal": 2913,
+   "targetProtein": 120,
+   "targetFat": 81,
+   "targetCarbs": 426
+  }
+ },
+ {
+  "fn": "calculateGoals",
+  "args": [
+   {
+    "age": 30,
+    "heightCm": 175,
+    "weightKg": 75,
+    "sex": "female",
+    "goalType": "gain",
+    "activityLevel": "sedentary"
+   }
+  ],
+  "out": {
+   "age": 30,
+   "heightCm": 175,
+   "weightKg": 75,
+   "sex": "female",
+   "goalType": "gain",
+   "activityLevel": "sedentary",
+   "proteinPreference": "standard",
+   "carbPreference": "standard",
+   "bmr": 1533,
+   "tdee": 1840,
+   "targetKcal": 2140,
+   "targetProtein": 135,
+   "targetFat": 60,
+   "targetCarbs": 265
+  }
+ },
+ {
+  "fn": "calculateGoals",
+  "args": [
+   {
+    "age": 30,
+    "heightCm": 175,
+    "weightKg": 75,
+    "sex": "female",
+    "goalType": "gain",
+    "activityLevel": "light"
+   }
+  ],
+  "out": {
+   "age": 30,
+   "heightCm": 175,
+   "weightKg": 75,
+   "sex": "female",
+   "goalType": "gain",
+   "activityLevel": "light",
+   "proteinPreference": "standard",
+   "carbPreference": "standard",
+   "bmr": 1533,
+   "tdee": 2108,
+   "targetKcal": 2408,
+   "targetProtein": 135,
+   "targetFat": 67,
+   "targetCarbs": 316
+  }
+ },
+ {
+  "fn": "calculateGoals",
+  "args": [
+   {
+    "age": 30,
+    "heightCm": 175,
+    "weightKg": 75,
+    "sex": "female",
+    "goalType": "gain",
+    "activityLevel": "moderate"
+   }
+  ],
+  "out": {
+   "age": 30,
+   "heightCm": 175,
+   "weightKg": 75,
+   "sex": "female",
+   "goalType": "gain",
+   "activityLevel": "moderate",
+   "proteinPreference": "standard",
+   "carbPreference": "standard",
+   "bmr": 1533,
+   "tdee": 2376,
+   "targetKcal": 2676,
+   "targetProtein": 135,
+   "targetFat": 74,
+   "targetCarbs": 368
+  }
+ },
+ {
+  "fn": "calculateGoals",
+  "args": [
+   {
+    "age": 30,
+    "heightCm": 175,
+    "weightKg": 75,
+    "sex": "female",
+    "goalType": "gain",
+    "activityLevel": "active"
+   }
+  ],
+  "out": {
+   "age": 30,
+   "heightCm": 175,
+   "weightKg": 75,
+   "sex": "female",
+   "goalType": "gain",
+   "activityLevel": "active",
+   "proteinPreference": "standard",
+   "carbPreference": "standard",
+   "bmr": 1533,
+   "tdee": 2644,
+   "targetKcal": 2944,
+   "targetProtein": 135,
+   "targetFat": 82,
+   "targetCarbs": 417
+  }
+ },
+ {
+  "fn": "calculateGoals",
+  "args": [
+   {
+    "age": 30,
+    "heightCm": 175,
+    "weightKg": 75,
+    "sex": "female",
+    "goalType": "gain",
+    "activityLevel": "extra_active"
+   }
+  ],
+  "out": {
+   "age": 30,
+   "heightCm": 175,
+   "weightKg": 75,
+   "sex": "female",
+   "goalType": "gain",
+   "activityLevel": "extra_active",
+   "proteinPreference": "standard",
+   "carbPreference": "standard",
+   "bmr": 1533,
+   "tdee": 2913,
+   "targetKcal": 3213,
+   "targetProtein": 135,
+   "targetFat": 89,
+   "targetCarbs": 468
+  }
+ },
+ {
+  "fn": "calculateGoals",
+  "args": [
+   {
+    "age": 30,
+    "heightCm": 175,
+    "weightKg": 75,
+    "sex": "other",
+    "goalType": "lose",
+    "activityLevel": "sedentary"
+   }
+  ],
+  "out": {
+   "age": 30,
+   "heightCm": 175,
+   "weightKg": 75,
+   "sex": "other",
+   "goalType": "lose",
+   "activityLevel": "sedentary",
+   "proteinPreference": "standard",
+   "carbPreference": "standard",
+   "bmr": 1616,
+   "tdee": 1939,
+   "targetKcal": 1439,
+   "targetProtein": 150,
+   "targetFat": 60,
+   "targetCarbs": 75
+  }
+ },
+ {
+  "fn": "calculateGoals",
+  "args": [
+   {
+    "age": 30,
+    "heightCm": 175,
+    "weightKg": 75,
+    "sex": "other",
+    "goalType": "lose",
+    "activityLevel": "light"
+   }
+  ],
+  "out": {
+   "age": 30,
+   "heightCm": 175,
+   "weightKg": 75,
+   "sex": "other",
+   "goalType": "lose",
+   "activityLevel": "light",
+   "proteinPreference": "standard",
+   "carbPreference": "standard",
+   "bmr": 1616,
+   "tdee": 2222,
+   "targetKcal": 1722,
+   "targetProtein": 150,
+   "targetFat": 60,
+   "targetCarbs": 146
+  }
+ },
+ {
+  "fn": "calculateGoals",
+  "args": [
+   {
+    "age": 30,
+    "heightCm": 175,
+    "weightKg": 75,
+    "sex": "other",
+    "goalType": "lose",
+    "activityLevel": "moderate"
+   }
+  ],
+  "out": {
+   "age": 30,
+   "heightCm": 175,
+   "weightKg": 75,
+   "sex": "other",
+   "goalType": "lose",
+   "activityLevel": "moderate",
+   "proteinPreference": "standard",
+   "carbPreference": "standard",
+   "bmr": 1616,
+   "tdee": 2505,
+   "targetKcal": 2005,
+   "targetProtein": 150,
+   "targetFat": 60,
+   "targetCarbs": 216
+  }
+ },
+ {
+  "fn": "calculateGoals",
+  "args": [
+   {
+    "age": 30,
+    "heightCm": 175,
+    "weightKg": 75,
+    "sex": "other",
+    "goalType": "lose",
+    "activityLevel": "active"
+   }
+  ],
+  "out": {
+   "age": 30,
+   "heightCm": 175,
+   "weightKg": 75,
+   "sex": "other",
+   "goalType": "lose",
+   "activityLevel": "active",
+   "proteinPreference": "standard",
+   "carbPreference": "standard",
+   "bmr": 1616,
+   "tdee": 2788,
+   "targetKcal": 2288,
+   "targetProtein": 150,
+   "targetFat": 64,
+   "targetCarbs": 278
+  }
+ },
+ {
+  "fn": "calculateGoals",
+  "args": [
+   {
+    "age": 30,
+    "heightCm": 175,
+    "weightKg": 75,
+    "sex": "other",
+    "goalType": "lose",
+    "activityLevel": "extra_active"
+   }
+  ],
+  "out": {
+   "age": 30,
+   "heightCm": 175,
+   "weightKg": 75,
+   "sex": "other",
+   "goalType": "lose",
+   "activityLevel": "extra_active",
+   "proteinPreference": "standard",
+   "carbPreference": "standard",
+   "bmr": 1616,
+   "tdee": 3070,
+   "targetKcal": 2570,
+   "targetProtein": 150,
+   "targetFat": 71,
+   "targetCarbs": 333
+  }
+ },
+ {
+  "fn": "calculateGoals",
+  "args": [
+   {
+    "age": 30,
+    "heightCm": 175,
+    "weightKg": 75,
+    "sex": "other",
+    "goalType": "maintain",
+    "activityLevel": "sedentary"
+   }
+  ],
+  "out": {
+   "age": 30,
+   "heightCm": 175,
+   "weightKg": 75,
+   "sex": "other",
+   "goalType": "maintain",
+   "activityLevel": "sedentary",
+   "proteinPreference": "standard",
+   "carbPreference": "standard",
+   "bmr": 1616,
+   "tdee": 1939,
+   "targetKcal": 1939,
+   "targetProtein": 120,
+   "targetFat": 60,
+   "targetCarbs": 230
+  }
+ },
+ {
+  "fn": "calculateGoals",
+  "args": [
+   {
+    "age": 30,
+    "heightCm": 175,
+    "weightKg": 75,
+    "sex": "other",
+    "goalType": "maintain",
+    "activityLevel": "light"
+   }
+  ],
+  "out": {
+   "age": 30,
+   "heightCm": 175,
+   "weightKg": 75,
+   "sex": "other",
+   "goalType": "maintain",
+   "activityLevel": "light",
+   "proteinPreference": "standard",
+   "carbPreference": "standard",
+   "bmr": 1616,
+   "tdee": 2222,
+   "targetKcal": 2222,
+   "targetProtein": 120,
+   "targetFat": 62,
+   "targetCarbs": 296
+  }
+ },
+ {
+  "fn": "calculateGoals",
+  "args": [
+   {
+    "age": 30,
+    "heightCm": 175,
+    "weightKg": 75,
+    "sex": "other",
+    "goalType": "maintain",
+    "activityLevel": "moderate"
+   }
+  ],
+  "out": {
+   "age": 30,
+   "heightCm": 175,
+   "weightKg": 75,
+   "sex": "other",
+   "goalType": "maintain",
+   "activityLevel": "moderate",
+   "proteinPreference": "standard",
+   "carbPreference": "standard",
+   "bmr": 1616,
+   "tdee": 2505,
+   "targetKcal": 2505,
+   "targetProtein": 120,
+   "targetFat": 70,
+   "targetCarbs": 349
+  }
+ },
+ {
+  "fn": "calculateGoals",
+  "args": [
+   {
+    "age": 30,
+    "heightCm": 175,
+    "weightKg": 75,
+    "sex": "other",
+    "goalType": "maintain",
+    "activityLevel": "active"
+   }
+  ],
+  "out": {
+   "age": 30,
+   "heightCm": 175,
+   "weightKg": 75,
+   "sex": "other",
+   "goalType": "maintain",
+   "activityLevel": "active",
+   "proteinPreference": "standard",
+   "carbPreference": "standard",
+   "bmr": 1616,
+   "tdee": 2788,
+   "targetKcal": 2788,
+   "targetProtein": 120,
+   "targetFat": 77,
+   "targetCarbs": 404
+  }
+ },
+ {
+  "fn": "calculateGoals",
+  "args": [
+   {
+    "age": 30,
+    "heightCm": 175,
+    "weightKg": 75,
+    "sex": "other",
+    "goalType": "maintain",
+    "activityLevel": "extra_active"
+   }
+  ],
+  "out": {
+   "age": 30,
+   "heightCm": 175,
+   "weightKg": 75,
+   "sex": "other",
+   "goalType": "maintain",
+   "activityLevel": "extra_active",
+   "proteinPreference": "standard",
+   "carbPreference": "standard",
+   "bmr": 1616,
+   "tdee": 3070,
+   "targetKcal": 3070,
+   "targetProtein": 120,
+   "targetFat": 85,
+   "targetCarbs": 456
+  }
+ },
+ {
+  "fn": "calculateGoals",
+  "args": [
+   {
+    "age": 30,
+    "heightCm": 175,
+    "weightKg": 75,
+    "sex": "other",
+    "goalType": "gain",
+    "activityLevel": "sedentary"
+   }
+  ],
+  "out": {
+   "age": 30,
+   "heightCm": 175,
+   "weightKg": 75,
+   "sex": "other",
+   "goalType": "gain",
+   "activityLevel": "sedentary",
+   "proteinPreference": "standard",
+   "carbPreference": "standard",
+   "bmr": 1616,
+   "tdee": 1939,
+   "targetKcal": 2239,
+   "targetProtein": 135,
+   "targetFat": 62,
+   "targetCarbs": 285
+  }
+ },
+ {
+  "fn": "calculateGoals",
+  "args": [
+   {
+    "age": 30,
+    "heightCm": 175,
+    "weightKg": 75,
+    "sex": "other",
+    "goalType": "gain",
+    "activityLevel": "light"
+   }
+  ],
+  "out": {
+   "age": 30,
+   "heightCm": 175,
+   "weightKg": 75,
+   "sex": "other",
+   "goalType": "gain",
+   "activityLevel": "light",
+   "proteinPreference": "standard",
+   "carbPreference": "standard",
+   "bmr": 1616,
+   "tdee": 2222,
+   "targetKcal": 2522,
+   "targetProtein": 135,
+   "targetFat": 70,
+   "targetCarbs": 338
+  }
+ },
+ {
+  "fn": "calculateGoals",
+  "args": [
+   {
+    "age": 30,
+    "heightCm": 175,
+    "weightKg": 75,
+    "sex": "other",
+    "goalType": "gain",
+    "activityLevel": "moderate"
+   }
+  ],
+  "out": {
+   "age": 30,
+   "heightCm": 175,
+   "weightKg": 75,
+   "sex": "other",
+   "goalType": "gain",
+   "activityLevel": "moderate",
+   "proteinPreference": "standard",
+   "carbPreference": "standard",
+   "bmr": 1616,
+   "tdee": 2505,
+   "targetKcal": 2805,
+   "targetProtein": 135,
+   "targetFat": 78,
+   "targetCarbs": 391
+  }
+ },
+ {
+  "fn": "calculateGoals",
+  "args": [
+   {
+    "age": 30,
+    "heightCm": 175,
+    "weightKg": 75,
+    "sex": "other",
+    "goalType": "gain",
+    "activityLevel": "active"
+   }
+  ],
+  "out": {
+   "age": 30,
+   "heightCm": 175,
+   "weightKg": 75,
+   "sex": "other",
+   "goalType": "gain",
+   "activityLevel": "active",
+   "proteinPreference": "standard",
+   "carbPreference": "standard",
+   "bmr": 1616,
+   "tdee": 2788,
+   "targetKcal": 3088,
+   "targetProtein": 135,
+   "targetFat": 86,
+   "targetCarbs": 444
+  }
+ },
+ {
+  "fn": "calculateGoals",
+  "args": [
+   {
+    "age": 30,
+    "heightCm": 175,
+    "weightKg": 75,
+    "sex": "other",
+    "goalType": "gain",
+    "activityLevel": "extra_active"
+   }
+  ],
+  "out": {
+   "age": 30,
+   "heightCm": 175,
+   "weightKg": 75,
+   "sex": "other",
+   "goalType": "gain",
+   "activityLevel": "extra_active",
+   "proteinPreference": "standard",
+   "carbPreference": "standard",
+   "bmr": 1616,
+   "tdee": 3070,
+   "targetKcal": 3370,
+   "targetProtein": 135,
+   "targetFat": 94,
+   "targetCarbs": 496
+  }
+ },
+ {
+  "fn": "calculateGoals",
+  "args": [
+   {
+    "age": 30,
+    "heightCm": 175,
+    "weightKg": 75,
+    "sex": "male",
+    "goalType": "lose",
+    "activityLevel": "moderate",
+    "proteinPreference": "low",
+    "carbPreference": "low"
+   }
+  ],
+  "out": {
+   "age": 30,
+   "heightCm": 175,
+   "weightKg": 75,
+   "sex": "male",
+   "goalType": "lose",
+   "activityLevel": "moderate",
+   "proteinPreference": "low",
+   "carbPreference": "low",
+   "bmr": 1699,
+   "tdee": 2633,
+   "targetKcal": 2133,
+   "targetProtein": 120,
+   "targetFat": 83,
+   "targetCarbs": 227
+  }
+ },
+ {
+  "fn": "calculateGoals",
+  "args": [
+   {
+    "age": 30,
+    "heightCm": 175,
+    "weightKg": 75,
+    "sex": "male",
+    "goalType": "lose",
+    "activityLevel": "moderate",
+    "proteinPreference": "low",
+    "carbPreference": "standard"
+   }
+  ],
+  "out": {
+   "age": 30,
+   "heightCm": 175,
+   "weightKg": 75,
+   "sex": "male",
+   "goalType": "lose",
+   "activityLevel": "moderate",
+   "proteinPreference": "low",
+   "carbPreference": "standard",
+   "bmr": 1699,
+   "tdee": 2633,
+   "targetKcal": 2133,
+   "targetProtein": 120,
+   "targetFat": 60,
+   "targetCarbs": 278
+  }
+ },
+ {
+  "fn": "calculateGoals",
+  "args": [
+   {
+    "age": 30,
+    "heightCm": 175,
+    "weightKg": 75,
+    "sex": "male",
+    "goalType": "lose",
+    "activityLevel": "moderate",
+    "proteinPreference": "low",
+    "carbPreference": "high"
+   }
+  ],
+  "out": {
+   "age": 30,
+   "heightCm": 175,
+   "weightKg": 75,
+   "sex": "male",
+   "goalType": "lose",
+   "activityLevel": "moderate",
+   "proteinPreference": "low",
+   "carbPreference": "high",
+   "bmr": 1699,
+   "tdee": 2633,
+   "targetKcal": 2133,
+   "targetProtein": 120,
+   "targetFat": 60,
+   "targetCarbs": 278
+  }
+ },
+ {
+  "fn": "calculateGoals",
+  "args": [
+   {
+    "age": 30,
+    "heightCm": 175,
+    "weightKg": 75,
+    "sex": "male",
+    "goalType": "lose",
+    "activityLevel": "moderate",
+    "proteinPreference": "standard",
+    "carbPreference": "low"
+   }
+  ],
+  "out": {
+   "age": 30,
+   "heightCm": 175,
+   "weightKg": 75,
+   "sex": "male",
+   "goalType": "lose",
+   "activityLevel": "moderate",
+   "proteinPreference": "standard",
+   "carbPreference": "low",
+   "bmr": 1699,
+   "tdee": 2633,
+   "targetKcal": 2133,
+   "targetProtein": 150,
+   "targetFat": 83,
+   "targetCarbs": 197
+  }
+ },
+ {
+  "fn": "calculateGoals",
+  "args": [
+   {
+    "age": 30,
+    "heightCm": 175,
+    "weightKg": 75,
+    "sex": "male",
+    "goalType": "lose",
+    "activityLevel": "moderate",
+    "proteinPreference": "standard",
+    "carbPreference": "standard"
+   }
+  ],
+  "out": {
+   "age": 30,
+   "heightCm": 175,
+   "weightKg": 75,
+   "sex": "male",
+   "goalType": "lose",
+   "activityLevel": "moderate",
+   "proteinPreference": "standard",
+   "carbPreference": "standard",
+   "bmr": 1699,
+   "tdee": 2633,
+   "targetKcal": 2133,
+   "targetProtein": 150,
+   "targetFat": 60,
+   "targetCarbs": 248
+  }
+ },
+ {
+  "fn": "calculateGoals",
+  "args": [
+   {
+    "age": 30,
+    "heightCm": 175,
+    "weightKg": 75,
+    "sex": "male",
+    "goalType": "lose",
+    "activityLevel": "moderate",
+    "proteinPreference": "standard",
+    "carbPreference": "high"
+   }
+  ],
+  "out": {
+   "age": 30,
+   "heightCm": 175,
+   "weightKg": 75,
+   "sex": "male",
+   "goalType": "lose",
+   "activityLevel": "moderate",
+   "proteinPreference": "standard",
+   "carbPreference": "high",
+   "bmr": 1699,
+   "tdee": 2633,
+   "targetKcal": 2133,
+   "targetProtein": 150,
+   "targetFat": 60,
+   "targetCarbs": 248
+  }
+ },
+ {
+  "fn": "calculateGoals",
+  "args": [
+   {
+    "age": 30,
+    "heightCm": 175,
+    "weightKg": 75,
+    "sex": "male",
+    "goalType": "lose",
+    "activityLevel": "moderate",
+    "proteinPreference": "high",
+    "carbPreference": "low"
+   }
+  ],
+  "out": {
+   "age": 30,
+   "heightCm": 175,
+   "weightKg": 75,
+   "sex": "male",
+   "goalType": "lose",
+   "activityLevel": "moderate",
+   "proteinPreference": "high",
+   "carbPreference": "low",
+   "bmr": 1699,
+   "tdee": 2633,
+   "targetKcal": 2133,
+   "targetProtein": 165,
+   "targetFat": 83,
+   "targetCarbs": 182
+  }
+ },
+ {
+  "fn": "calculateGoals",
+  "args": [
+   {
+    "age": 30,
+    "heightCm": 175,
+    "weightKg": 75,
+    "sex": "male",
+    "goalType": "lose",
+    "activityLevel": "moderate",
+    "proteinPreference": "high",
+    "carbPreference": "standard"
+   }
+  ],
+  "out": {
+   "age": 30,
+   "heightCm": 175,
+   "weightKg": 75,
+   "sex": "male",
+   "goalType": "lose",
+   "activityLevel": "moderate",
+   "proteinPreference": "high",
+   "carbPreference": "standard",
+   "bmr": 1699,
+   "tdee": 2633,
+   "targetKcal": 2133,
+   "targetProtein": 165,
+   "targetFat": 60,
+   "targetCarbs": 233
+  }
+ },
+ {
+  "fn": "calculateGoals",
+  "args": [
+   {
+    "age": 30,
+    "heightCm": 175,
+    "weightKg": 75,
+    "sex": "male",
+    "goalType": "lose",
+    "activityLevel": "moderate",
+    "proteinPreference": "high",
+    "carbPreference": "high"
+   }
+  ],
+  "out": {
+   "age": 30,
+   "heightCm": 175,
+   "weightKg": 75,
+   "sex": "male",
+   "goalType": "lose",
+   "activityLevel": "moderate",
+   "proteinPreference": "high",
+   "carbPreference": "high",
+   "bmr": 1699,
+   "tdee": 2633,
+   "targetKcal": 2133,
+   "targetProtein": 165,
+   "targetFat": 60,
+   "targetCarbs": 233
+  }
+ },
+ {
+  "fn": "calculateGoals",
+  "args": [
+   {
+    "age": 30,
+    "heightCm": 175,
+    "weightKg": 75,
+    "sex": "female",
+    "goalType": "lose",
+    "activityLevel": "light",
+    "targetWeightKg": 65,
+    "timelineWeeks": 4
+   }
+  ],
+  "out": {
+   "age": 30,
+   "heightCm": 175,
+   "weightKg": 75,
+   "sex": "female",
+   "goalType": "lose",
+   "activityLevel": "light",
+   "targetWeightKg": 65,
+   "timelineWeeks": 4,
+   "proteinPreference": "standard",
+   "carbPreference": "standard",
+   "bmr": 1533,
+   "tdee": 2108,
+   "targetKcal": 1200,
+   "targetProtein": 115,
+   "targetFat": 60,
+   "targetCarbs": 50
+  }
+ },
+ {
+  "fn": "calculateGoals",
+  "args": [
+   {
+    "age": 30,
+    "heightCm": 175,
+    "weightKg": 75,
+    "sex": "female",
+    "goalType": "lose",
+    "activityLevel": "light",
+    "targetWeightKg": 65,
+    "timelineWeeks": 10
+   }
+  ],
+  "out": {
+   "age": 30,
+   "heightCm": 175,
+   "weightKg": 75,
+   "sex": "female",
+   "goalType": "lose",
+   "activityLevel": "light",
+   "targetWeightKg": 65,
+   "timelineWeeks": 10,
+   "proteinPreference": "standard",
+   "carbPreference": "standard",
+   "bmr": 1533,
+   "tdee": 2108,
+   "targetKcal": 1200,
+   "targetProtein": 115,
+   "targetFat": 60,
+   "targetCarbs": 50
+  }
+ },
+ {
+  "fn": "calculateGoals",
+  "args": [
+   {
+    "age": 30,
+    "heightCm": 175,
+    "weightKg": 75,
+    "sex": "female",
+    "goalType": "lose",
+    "activityLevel": "light",
+    "targetWeightKg": 65,
+    "timelineWeeks": 20
+   }
+  ],
+  "out": {
+   "age": 30,
+   "heightCm": 175,
+   "weightKg": 75,
+   "sex": "female",
+   "goalType": "lose",
+   "activityLevel": "light",
+   "targetWeightKg": 65,
+   "timelineWeeks": 20,
+   "proteinPreference": "standard",
+   "carbPreference": "standard",
+   "bmr": 1533,
+   "tdee": 2108,
+   "targetKcal": 1558,
+   "targetProtein": 150,
+   "targetFat": 60,
+   "targetCarbs": 105
+  }
+ },
+ {
+  "fn": "calculateGoals",
+  "args": [
+   {
+    "age": 30,
+    "heightCm": 175,
+    "weightKg": 75,
+    "sex": "female",
+    "goalType": "lose",
+    "activityLevel": "light",
+    "targetWeightKg": 65,
+    "timelineWeeks": 52
+   }
+  ],
+  "out": {
+   "age": 30,
+   "heightCm": 175,
+   "weightKg": 75,
+   "sex": "female",
+   "goalType": "lose",
+   "activityLevel": "light",
+   "targetWeightKg": 65,
+   "timelineWeeks": 52,
+   "proteinPreference": "standard",
+   "carbPreference": "standard",
+   "bmr": 1533,
+   "tdee": 2108,
+   "targetKcal": 1896,
+   "targetProtein": 150,
+   "targetFat": 60,
+   "targetCarbs": 189
+  }
+ },
+ {
+  "fn": "calculateGoals",
+  "args": [
+   {
+    "age": 30,
+    "heightCm": 175,
+    "weightKg": 60,
+    "sex": "male",
+    "goalType": "gain",
+    "activityLevel": "active",
+    "targetWeightKg": 70,
+    "timelineWeeks": 8
+   }
+  ],
+  "out": {
+   "age": 30,
+   "heightCm": 175,
+   "weightKg": 60,
+   "sex": "male",
+   "goalType": "gain",
+   "activityLevel": "active",
+   "targetWeightKg": 70,
+   "timelineWeeks": 8,
+   "proteinPreference": "standard",
+   "carbPreference": "standard",
+   "bmr": 1549,
+   "tdee": 2672,
+   "targetKcal": 4047,
+   "targetProtein": 108,
+   "targetFat": 112,
+   "targetCarbs": 652
+  }
+ },
+ {
+  "fn": "calculateGoals",
+  "args": [
+   {
+    "age": 30,
+    "heightCm": 175,
+    "weightKg": 60,
+    "sex": "male",
+    "goalType": "gain",
+    "activityLevel": "active",
+    "targetWeightKg": 70,
+    "timelineWeeks": 40
+   }
+  ],
+  "out": {
+   "age": 30,
+   "heightCm": 175,
+   "weightKg": 60,
+   "sex": "male",
+   "goalType": "gain",
+   "activityLevel": "active",
+   "targetWeightKg": 70,
+   "timelineWeeks": 40,
+   "proteinPreference": "standard",
+   "carbPreference": "standard",
+   "bmr": 1549,
+   "tdee": 2672,
+   "targetKcal": 2947,
+   "targetProtein": 108,
+   "targetFat": 82,
+   "targetCarbs": 444
+  }
+ },
+ {
+  "fn": "calculateGoals",
+  "args": [
+   {
+    "sex": "female",
+    "age": 70,
+    "heightCm": 150,
+    "weightKg": 45,
+    "activityLevel": "sedentary",
+    "goalType": "lose"
+   }
+  ],
+  "out": {
+   "sex": "female",
+   "age": 70,
+   "heightCm": 150,
+   "weightKg": 45,
+   "activityLevel": "sedentary",
+   "goalType": "lose",
+   "proteinPreference": "standard",
+   "carbPreference": "standard",
+   "bmr": 877,
+   "tdee": 1052,
+   "targetKcal": 1200,
+   "targetProtein": 90,
+   "targetFat": 36,
+   "targetCarbs": 129
+  }
+ },
+ {
+  "fn": "calculateGoals",
+  "args": [
+   {
+    "sex": "male",
+    "age": 25,
+    "heightCm": 195,
+    "weightKg": 140,
+    "activityLevel": "extra_active",
+    "goalType": "gain",
+    "proteinPreference": "high",
+    "carbPreference": "low"
+   }
+  ],
+  "out": {
+   "sex": "male",
+   "age": 25,
+   "heightCm": 195,
+   "weightKg": 140,
+   "activityLevel": "extra_active",
+   "goalType": "gain",
+   "proteinPreference": "high",
+   "carbPreference": "low",
+   "bmr": 2499,
+   "tdee": 4748,
+   "targetKcal": 5048,
+   "targetProtein": 220,
+   "targetFat": 196,
+   "targetCarbs": 601
+  }
+ },
+ {
+  "fn": "calculateGoals",
+  "args": [
+   {
+    "sex": "other",
+    "age": 13,
+    "heightCm": 160,
+    "weightKg": 50,
+    "activityLevel": "moderate",
+    "goalType": "maintain"
+   }
+  ],
+  "out": {
+   "sex": "other",
+   "age": 13,
+   "heightCm": 160,
+   "weightKg": 50,
+   "activityLevel": "moderate",
+   "goalType": "maintain",
+   "proteinPreference": "standard",
+   "carbPreference": "standard",
+   "bmr": 1357,
+   "tdee": 2103,
+   "targetKcal": 2103,
+   "targetProtein": 80,
+   "targetFat": 58,
+   "targetCarbs": 315
+  }
+ },
+ {
+  "fn": "feetInchesToCm",
+  "args": [
+   4,
+   10
+  ],
+  "out": 147.3
+ },
+ {
+  "fn": "feetInchesToCm",
+  "args": [
+   5,
+   0
+  ],
+  "out": 152.4
+ },
+ {
+  "fn": "feetInchesToCm",
+  "args": [
+   5,
+   11
+  ],
+  "out": 180.3
+ },
+ {
+  "fn": "feetInchesToCm",
+  "args": [
+   6,
+   2
+  ],
+  "out": 188
+ },
+ {
+  "fn": "cmToFeetInches",
+  "args": [
+   150
+  ],
+  "out": {
+   "feet": 4,
+   "inches": 11
+  }
+ },
+ {
+  "fn": "cmToFeetInches",
+  "args": [
+   170.18
+  ],
+  "out": {
+   "feet": 5,
+   "inches": 7
+  }
+ },
+ {
+  "fn": "cmToFeetInches",
+  "args": [
+   182.88
+  ],
+  "out": {
+   "feet": 6,
+   "inches": 0
+  }
+ },
+ {
+  "fn": "cmToFeetInches",
+  "args": [
+   200
+  ],
+  "out": {
+   "feet": 6,
+   "inches": 7
+  }
+ },
+ {
+  "fn": "lbsToKg",
+  "args": [
+   100
+  ],
+  "out": 45.359237
+ },
+ {
+  "fn": "lbsToKg",
+  "args": [
+   165.5
+  ],
+  "out": 75.069537235
+ },
+ {
+  "fn": "lbsToKg",
+  "args": [
+   300
+  ],
+  "out": 136.077711
+ },
+ {
+  "fn": "kgToLbs",
+  "args": [
+   45
+  ],
+  "out": 99.2080179831949
+ },
+ {
+  "fn": "kgToLbs",
+  "args": [
+   70.3
+  ],
+  "out": 154.98497031596892
+ },
+ {
+  "fn": "kgToLbs",
+  "args": [
+   140
+  ],
+  "out": 308.6471670588286
+ },
+ {
+  "fn": "calculateBMI",
+  "args": [
+   45,
+   170
+  ],
+  "out": 15.6
+ },
+ {
+  "fn": "getBMICategory",
+  "args": [
+   15.6
+  ],
+  "out": {
+   "label": "Underweight",
+   "color": "#3B82F6"
+  }
+ },
+ {
+  "fn": "calculateBMI",
+  "args": [
+   60,
+   170
+  ],
+  "out": 20.8
+ },
+ {
+  "fn": "getBMICategory",
+  "args": [
+   20.8
+  ],
+  "out": {
+   "label": "Normal",
+   "color": "#22C55E"
+  }
+ },
+ {
+  "fn": "calculateBMI",
+  "args": [
+   75,
+   175
+  ],
+  "out": 24.5
+ },
+ {
+  "fn": "getBMICategory",
+  "args": [
+   24.5
+  ],
+  "out": {
+   "label": "Normal",
+   "color": "#22C55E"
+  }
+ },
+ {
+  "fn": "calculateBMI",
+  "args": [
+   95,
+   175
+  ],
+  "out": 31
+ },
+ {
+  "fn": "getBMICategory",
+  "args": [
+   31
+  ],
+  "out": {
+   "label": "Obese",
+   "color": "#EF4444"
+  }
+ },
+ {
+  "fn": "calculateBMI",
+  "args": [
+   130,
+   180
+  ],
+  "out": 40.1
+ },
+ {
+  "fn": "getBMICategory",
+  "args": [
+   40.1
+  ],
+  "out": {
+   "label": "Obese",
+   "color": "#EF4444"
+  }
+ }
+]

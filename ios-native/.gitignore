@@ -3,3 +3,4 @@ NoteCal.xcodeproj/
 NoteCal/Info.plist
 .build/
 build/
+Config/Secrets.xcconfig

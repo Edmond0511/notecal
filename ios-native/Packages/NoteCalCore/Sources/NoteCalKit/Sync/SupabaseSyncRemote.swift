@@ -4,6 +4,7 @@ import Supabase
 
 public struct SupabaseSyncRemote: SyncRemote {
     private static let logger = Logger(subsystem: "NoteCal", category: "sync")
+    private static let pageSize = 1000
 
     private let client: SupabaseClient
 
@@ -18,9 +19,19 @@ public struct SupabaseSyncRemote: SyncRemote {
     }
 
     public func fetchChanged<Row: Decodable & Sendable>(_: Row.Type, table: SyncTable, since: Date?, userID: String) async throws -> [Row] {
-        var query = client.from(table.rawValue).select().eq("user_id", value: userID)
-        if let since { query = query.gt(table.changedColumn, value: since) }
-        let rows: [Lossy<Row>] = try await query.order(table.changedColumn, ascending: true).execute().value
+        var rows: [Lossy<Row>] = []
+        var page: [Lossy<Row>]
+        repeat {
+            var query = client.from(table.rawValue).select().eq("user_id", value: userID)
+            if let since { query = query.gt(table.changedColumn, value: since) }
+            // Newest first: a row edited between pages then shifts others into a repeat, never past a page boundary.
+            page = try await query
+                .order(table.changedColumn, ascending: false)
+                .order(table == .documents ? "date" : "id", ascending: false)
+                .range(from: rows.count, to: rows.count + Self.pageSize - 1)
+                .execute().value
+            rows += page
+        } while page.count == Self.pageSize
         return rows.compactMap { row in
             if let error = row.error { Self.logger.error("Skipped a \(table.rawValue) row: \(String(describing: error))") }
             return row.value

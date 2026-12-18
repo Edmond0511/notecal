@@ -1,7 +1,10 @@
 import Foundation
+import os
 import Supabase
 
 public struct SupabaseSyncRemote: SyncRemote {
+    private static let logger = Logger(subsystem: "NoteCal", category: "sync")
+
     private let client: SupabaseClient
 
     public init(client: SupabaseClient) { self.client = client }
@@ -12,5 +15,31 @@ public struct SupabaseSyncRemote: SyncRemote {
 
     public func setDeletedAt(_ date: Date, in table: SyncTable, match: [String: String]) async throws {
         try await client.from(table.rawValue).update(["deleted_at": date], returning: .minimal).match(match).execute()
+    }
+
+    public func fetchChanged<Row: Decodable & Sendable>(_: Row.Type, table: SyncTable, since: Date?, userID: String) async throws -> [Row] {
+        var query = client.from(table.rawValue).select().eq("user_id", value: userID)
+        if let since { query = query.gt(table.changedColumn, value: since) }
+        let rows: [Lossy<Row>] = try await query.order(table.changedColumn, ascending: true).execute().value
+        return rows.compactMap { row in
+            if let error = row.error { Self.logger.error("Skipped a \(table.rawValue) row: \(String(describing: error))") }
+            return row.value
+        }
+    }
+
+    public func fetchGoals(userID: String) async throws -> UserGoalsRow? {
+        let rows: [UserGoalsRow] = try await client.from(SyncTable.userGoals.rawValue).select().eq("user_id", value: userID).execute().value
+        return rows.first
+    }
+
+    public func sessionUserID() async throws -> String { try await client.auth.user().id.uuidString }
+}
+
+private struct Lossy<Row: Decodable & Sendable>: Decodable, Sendable {
+    var value: Row?
+    var error: (any Error)?
+
+    init(from decoder: Decoder) throws {
+        do { value = try Row(from: decoder) } catch { self.error = error }
     }
 }

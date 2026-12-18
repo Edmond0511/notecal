@@ -11,7 +11,7 @@ private func entry(_ id: String, _ status: EntryStatus = .ok, text: String = "eg
     Entry(id: id, date: "20260115", rawText: text, status: status, items: [], createdAt: date, updatedAt: date)
 }
 
-private actor FakeRemote: SyncRemote {
+actor FakeRemote: SyncRemote {
     struct Rejected: Error {}
     struct Upsert { var table: SyncTable, onConflict: String, rows: [[String: String]] }
 
@@ -20,10 +20,19 @@ private actor FakeRemote: SyncRemote {
     var failure: (any Error)?
     var rejectedID: String?
     var onUpsert: (@Sendable () async throws -> Void)?
+    var changed: [SyncTable: [any Sendable]] = [:]
+    var fetches: [SyncTable: Date?] = [:]
+    var failedFetch: SyncTable?
+    var onFetch: (@Sendable () async throws -> Void)?
+    var session: Result<String, any Error> = .success("U")
 
     func fail(with error: (any Error)?) { failure = error }
     func reject(id: String) { rejectedID = id }
     func duringUpsert(_ body: @escaping @Sendable () async throws -> Void) { onUpsert = body }
+    func serve(_ rows: [any Sendable], from table: SyncTable) { changed[table] = rows }
+    func failFetch(of table: SyncTable?) { failedFetch = table }
+    func duringFetch(_ body: @escaping @Sendable () async throws -> Void) { onFetch = body }
+    func setSession(_ result: Result<String, any Error>) { session = result }
 
     func upsert<Row: Encodable & Sendable>(_ rows: [Row], into table: SyncTable, onConflict: String) async throws {
         let json = try JSONSerialization.jsonObject(with: NoteCalJSON.encoder.encode(rows)) as? [[String: Any]] ?? []
@@ -38,6 +47,19 @@ private actor FakeRemote: SyncRemote {
         tombstones[table] = match
         if let failure { throw failure }
     }
+
+    func fetchChanged<Row: Decodable & Sendable>(_: Row.Type, table: SyncTable, since: Date?, userID _: String) async throws -> [Row] {
+        fetches[table] = .some(since)
+        try await onFetch?()
+        if table == failedFetch { throw Rejected() }
+        return try (changed[table] ?? []).map { try #require($0 as? Row) }
+    }
+
+    func fetchGoals(userID: String) async throws -> UserGoalsRow? {
+        try await fetchChanged(UserGoalsRow.self, table: .userGoals, since: nil, userID: userID).first
+    }
+
+    func sessionUserID() async throws -> String { try session.get() }
 }
 
 /// Holds every debounce until the test releases it.

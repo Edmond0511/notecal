@@ -2,6 +2,11 @@ import NoteCalKit
 import SwiftData
 import SwiftUI
 
+private extension EnvironmentValues {
+    /// `modelContainer` does not keep the container alive. A sheet outlives a sign-out while it closes, and its `@Query` crashes without it.
+    @Entry var retainedContainer: ModelContainer?
+}
+
 struct RootView: View {
     @Environment(AppSession.self) private var session
     @Environment(\.scenePhase) private var scenePhase
@@ -32,7 +37,9 @@ struct RootView: View {
             if services.userID == nil {
                 SignedOutView()
             } else {
-                SignedInView().modelContainer(services.container)
+                SignedInView()
+                    .modelContainer(services.container)
+                    .environment(\.retainedContainer, services.container)
             }
         } else if let error = launchError ?? session.openError {
             // `openError` also covers a user change that fails after the launch.

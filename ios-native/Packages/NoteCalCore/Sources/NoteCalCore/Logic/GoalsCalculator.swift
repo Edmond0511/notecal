@@ -92,10 +92,9 @@ public enum GoalsCalculator {
     }
 
     public static func cmToFeetInches(_ cm: Double) -> (feet: Int, inches: Int) {
-        let totalInches = cm / 2.54
-        let feet = Int((totalInches / 12).rounded(.down))
-        let inches = Int(NumberFormat.jsRound(totalInches.truncatingRemainder(dividingBy: 12)))
-        return (feet, inches == 12 ? 0 : inches)
+        // RN rounded the inches after taking the feet, so 182 cm became 5'0".
+        let totalInches = Int(NumberFormat.jsRound(cm / 2.54))
+        return (totalInches / 12, totalInches % 12)
     }
 
     public static func lbsToKg(_ lbs: Double) -> Double { lbs * 0.45359237 }

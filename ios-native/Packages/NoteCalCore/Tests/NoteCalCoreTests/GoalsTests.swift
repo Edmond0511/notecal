@@ -94,3 +94,9 @@ private func goalsFixtureMatches(_ c: GoalsCase) throws {
     #expect(GoalsCalculator.getGoalTypeDescription(.maintain) == ("Maintain", "Keep current weight", "Weight stable"))
     #expect(GoalsCalculator.getGoalTypeDescription(.gain).title == "Gain Weight")
 }
+
+@Test(arguments: [(182.0, 6, 0), (181.0, 5, 11), (152.4, 5, 0), (150.0, 4, 11)])
+func feetAndInchesRoundOverTheWholeHeight(cm: Double, feet: Int, inches: Int) {
+    let result = GoalsCalculator.cmToFeetInches(cm)
+    #expect(result.feet == feet && result.inches == inches)
+}

@@ -1,0 +1,29 @@
+import NoteCalKit
+import SwiftUI
+
+enum HomeSheet: Hashable, Identifiable {
+    case settings, calendar, goals, barcode, photo, search, water, weight, savedEntries
+    case entry(id: String)
+
+    var id: Self { self }
+}
+
+struct HomeSheetView: View {
+    let sheet: HomeSheet
+    @Bindable var home: HomeState
+
+    var body: some View {
+        switch sheet {
+        case .settings: SettingsView()
+        case .calendar: CalendarSheet(selection: $home.day)
+        case .goals: GoalsPopupView(date: home.day)
+        case .barcode: BarcodeSheet(date: home.day)
+        case .photo: FoodPhotoSheet(date: home.day)
+        case .search: SearchSheet(date: home.day)
+        case .water: WaterSheet(date: home.day)
+        case .weight: WeightView(openToLog: true)
+        case .savedEntries: SavedEntriesSheet(date: home.day)
+        case .entry(let id): EntryDetailSheet(entryID: id)
+        }
+    }
+}

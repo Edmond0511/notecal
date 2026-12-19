@@ -76,7 +76,9 @@ private let day = "20260115"
         async let first: Void = store.applyDocument(date: day, content: "egg")
         async let second: Void = store.applyDocument(date: day, content: "egg\ntoast")
         _ = try await (first, second)
-        #expect(try entries(session).map(\.rawText).sorted() == ["egg", "toast"])
+        // Either call may run last; the entries must match the note it saved, with no duplicates.
+        let note = try #require(try session.services?.container.mainContext.fetch(FetchDescriptor<DocumentRecord>()).first).content
+        #expect(try entries(session).map(\.rawText).sorted() == note.split(separator: "\n").map(String.init).sorted())
     }
 
     @Test func deletingCancelsTheRequest() async throws {

@@ -88,7 +88,7 @@ extension EntryBuilders {
     }
 
     /// Water is dropped, as in RN.
-    private static func scaled(_ macros: Macros, by scale: @escaping (Double) -> Double) -> Macros {
+    static func scaled(_ macros: Macros, by scale: @escaping (Double) -> Double) -> Macros {
         let whole = { NumberFormat.jsRound(scale($0)) }
         let tenth = { NumberFormat.jsRound(scale($0) * 10) / 10 }
         return Macros(kcal: whole(macros.kcal), protein: tenth(macros.protein), fat: tenth(macros.fat), carbs: tenth(macros.carbs),

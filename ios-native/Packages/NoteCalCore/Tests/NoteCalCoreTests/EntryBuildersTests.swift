@@ -32,7 +32,10 @@ private func builtEntryMatchesRN(_ c: BuilderCase) throws {
         let overrides = (c.json["overrides"] as? [String: Double]).map {
             EntryBuilders.MacroOverrides(kcal: $0["kcal"], protein: $0["protein"], fiber: $0["fiber"])
         }
-        entry = EntryBuilders.entry(fromSearch: try c.decode("source"), servingGrams: c.json["grams"] as! Double,
+        let result: DatabaseSearchResult = try c.decode("source")
+        // RN ignored the grams when the result has servings.
+        let grams = result.fsServings?.isEmpty == false ? nil : c.json["grams"] as? Double
+        entry = EntryBuilders.entry(fromSearch: result, servingGrams: grams,
                                     macroOverrides: overrides, entryId: entryId, date: day, mode: mode, now: now)
     case "saved":
         entry = EntryBuilders.entry(fromSaved: try c.decode("source"), entryId: entryId, date: day, mode: mode, now: now)
@@ -89,4 +92,27 @@ func barcodeKeepsTheServingWithoutACustomAmount(grams: Double?) {
 
 @Test func barcodeServingWithoutGramsCannotBeScaled() {
     #expect(scan([cup, bar], servingId: "cup", grams: 50).items[0].macros == cup.macros)
+}
+
+private func search(servingId: String? = nil, grams: Double? = nil) -> FoodItem {
+    let result = DatabaseSearchResult(foodId: "42", source: .fs, name: "Bar", fsServings: [cup, bar])
+    return EntryBuilders.entry(fromSearch: result, servingId: servingId, servingGrams: grams, entryId: "e", date: day, mode: .dash, now: now).items[0]
+}
+
+@Test func searchCustomGramsScaleTheGramServing() {
+    let item = search(grams: 62.5)
+    #expect(item.macros == Macros(kcal: 264, protein: 14.6, fat: 10, carbs: 29.2, sugar: 7.6, sodium: 194))
+    #expect(item.originalMacros == item.macros && item.qty == 62.5 && item.unit == "g" && item.fsSelectedServingId == nil)
+}
+
+@Test func searchUsesTheChosenServing() {
+    #expect(search(servingId: "cup").fsSelectedServingId == "cup" && search(servingId: "cup").macros == cup.macros)
+    #expect(search().fsSelectedServingId == "bar")
+}
+
+@Test func searchWithoutServingsFallsBackToTheDefaultWeight() {
+    let result = DatabaseSearchResult(fdcId: 1, source: .fdc, name: "Apple", macrosPer100g: Macros(kcal: 50, protein: 1, fat: 0, carbs: 12),
+                                      defaultServingG: 200)
+    let item = EntryBuilders.entry(fromSearch: result, entryId: "e", date: day, mode: .dash, now: now).items[0]
+    #expect(item.qty == 200 && item.macros.kcal == 100)
 }

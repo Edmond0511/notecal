@@ -20,15 +20,6 @@ extension NutritionAPITests {
     struct BarcodeAPITests {
         private static let macros = #"{"kcal":95,"protein":0.5,"fat":0.3,"carbs":25}"#
 
-        private func serving(_ id: String, unit: String?, amount: Double? = nil) -> FatSecretServing {
-            FatSecretServing(servingId: id, description: "serving \(id)", metricAmount: amount, metricUnit: unit,
-                             macros: Macros(kcal: 95, protein: 0.5, fat: 0.3, carbs: 25))
-        }
-
-        private func product(_ servings: [FatSecretServing], brand: String? = "Acme") -> BarcodeProduct {
-            BarcodeProduct(barcode: "0123", foodId: "42", name: "Mac & Cheese (hot)", brand: brand, servings: servings)
-        }
-
         @Test func lookupSendsBarcodeAndDropsEmptyStrings() async throws {
             let client = stubClient(.http(200, """
             {"barcode":"0123","foodId":"42","name":"Bar","brand":"","imageUrl":"",
@@ -60,35 +51,6 @@ extension NutritionAPITests {
             let task = Task { try await api.lookup(barcode: "0123") }
             task.cancel()
             await #expect(throws: CancellationError.self) { try await task.value }
-        }
-
-        @Test func picksSelectedThenGramsThenFirst() {
-            let servings = [serving("cup", unit: nil), serving("ml", unit: "ml", amount: 240), serving("g", unit: "g", amount: 100)]
-            func pick(_ servings: [FatSecretServing], _ id: String? = nil) -> String? {
-                BarcodeAPI.toFoodItem(product: product(servings), entryId: "e", servingId: id)?.fsSelectedServingId
-            }
-            #expect(pick(servings, "ml") == "ml")
-            #expect(pick(servings) == "g")
-            #expect(pick(servings, "unknown") == "g")
-            #expect(pick(Array(servings.prefix(2))) == "cup")
-            #expect(pick([]) == nil)
-        }
-
-        @Test func buildsTheSameFoodItemAsRN() throws {
-            let servings = [serving("g", unit: "g", amount: 100)]
-            let item = try #require(BarcodeAPI.toFoodItem(product: product(servings), entryId: "e"))
-            #expect(item == FoodItem(
-                id: "e-barcode-0", entryId: "e", label: "Mac & Cheese (hot)", brand: "Acme", qty: 100, unit: "g", source: .fs, sourceId: "42",
-                macros: servings[0].macros, originalMacros: servings[0].macros, confidence: 0.95,
-                citations: [Citation(provider: "FatSecret", url: "https://www.fatsecret.com/calories-nutrition/search?q=Mac%20%26%20Cheese%20(hot)")],
-                reasoning: NutritionReasoning(
-                    interpretation: "Scanned barcode 0123 (Acme)\n• Nutrition data from FatSecret database\n• Serving: serving g",
-                    assumptions: [], dataSource: "[Powered by fatsecret Platform API](https://platform.fatsecret.com)"),
-                barcode: "0123", fsServings: servings, fsSelectedServingId: "g"
-            ))
-            let plain = try #require(BarcodeAPI.toFoodItem(product: product([serving("cup", unit: nil)], brand: nil), entryId: "e"))
-            #expect(plain.qty == 0 && plain.unit == "serving")
-            #expect(plain.reasoning?.interpretation.hasPrefix("Scanned barcode 0123\n") == true)
         }
     }
 }

@@ -23,32 +23,6 @@ public struct BarcodeAPI: Sendable {
         return product
     }
 
-    /// Nil only when the product has no servings, which `lookup` never returns.
-    public static func toFoodItem(product: BarcodeProduct, entryId: String, servingId: String? = nil) -> FoodItem? {
-        let servings = product.servings
-        guard let serving = servings.first(where: { $0.servingId == servingId })
-            ?? servings.first(where: { $0.metricUnit == "g" })
-            ?? servings.first
-        else { return nil }
-        let brand = product.brand.map { " (\($0))" } ?? ""
-        let query = product.name.addingPercentEncoding(withAllowedCharacters: uriComponentAllowed) ?? ""
-        return FoodItem(
-            id: "\(entryId)-barcode-0", entryId: entryId, label: product.name, brand: product.brand,
-            qty: serving.metricAmount ?? 0, unit: serving.metricUnit ?? "serving",
-            source: .fs, sourceId: product.foodId, macros: serving.macros, originalMacros: serving.macros, confidence: 0.95,
-            citations: [Citation(provider: "FatSecret", url: "https://www.fatsecret.com/calories-nutrition/search?q=\(query)")],
-            reasoning: NutritionReasoning(
-                interpretation: "Scanned barcode \(product.barcode)\(brand)\n• Nutrition data from FatSecret database\n• Serving: \(serving.description)",
-                assumptions: [],
-                dataSource: "[Powered by fatsecret Platform API](https://platform.fatsecret.com)"
-            ),
-            barcode: product.barcode, fsServings: servings, fsSelectedServingId: serving.servingId
-        )
-    }
-
-    /// The characters JS `encodeURIComponent` leaves alone.
-    private static let uriComponentAllowed = CharacterSet(charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_.!~*'()")
-
     private static func map(_ error: any Error, barcode: String) -> BarcodeAPIError {
         switch error {
         case FunctionsError.httpError(let status, let data):

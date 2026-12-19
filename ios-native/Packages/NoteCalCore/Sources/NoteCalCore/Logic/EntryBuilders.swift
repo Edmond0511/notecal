@@ -15,15 +15,16 @@ public enum EntryBuilders {
         return entry(named: product.name, item: item, macroOverrides: macroOverrides, entryId: entryId, date: date, mode: mode, now: now)
     }
 
-    /// Like RN, `servingGrams` only applies to results without FatSecret servings.
-    public static func entry(fromSearch result: DatabaseSearchResult, servingGrams: Double, macroOverrides: MacroOverrides? = nil,
-                             entryId: String, date: DayKey, mode: EntryMode, now: Date) -> Entry {
+    /// `servingGrams` is a custom amount, as `grams` is for a barcode. Results without servings fall back to their default weight.
+    public static func entry(fromSearch result: DatabaseSearchResult, servingId: String? = nil, servingGrams: Double? = nil,
+                             macroOverrides: MacroOverrides? = nil, entryId: String, date: DayKey, mode: EntryMode, now: Date) -> Entry {
         let id = "\(entryId)-dbsearch-0"
         let item = if result.source == .fs, let servings = result.fsServings, !servings.isEmpty {
             fatSecretItem(id: id, entryId: entryId, name: result.name, brand: result.brand, foodId: result.foodId ?? "",
-                          servings: servings, serving: defaultServing(servings))
+                          servings: servings, serving: servings.first { $0.servingId == servingId } ?? defaultServing(servings),
+                          grams: servingGrams)
         } else {
-            per100gItem(id: id, entryId: entryId, result: result, grams: servingGrams)
+            per100gItem(id: id, entryId: entryId, result: result, grams: servingGrams ?? result.defaultServingG ?? 100)
         }
         return entry(named: result.name, item: item, macroOverrides: macroOverrides, entryId: entryId, date: date, mode: mode, now: now)
     }

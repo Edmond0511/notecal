@@ -3,6 +3,8 @@ import RevenueCat
 
 public struct ProCustomer: Equatable, Sendable {
     public var pro: ProEntitlement?
+    /// Any product that renews. A lifetime purchase does not count.
+    public var hasActiveSubscription = false
 }
 
 public struct ProPackage: Equatable, Sendable, Identifiable {
@@ -92,6 +94,7 @@ extension ProCustomer {
         pro = info.entitlements.active[ProRules.entitlementID].map {
             ProEntitlement(expirationDate: $0.expirationDate, isFamilyShared: $0.ownershipType == .familyShared)
         }
+        hasActiveSubscription = !info.activeSubscriptions.isEmpty
     }
 }
 

@@ -13,6 +13,8 @@ public enum SubscriptionError: Error, Equatable {
     public private(set) var offeringError = false
     /// Nil means unknown: do not promise a trial.
     public private(set) var yearlyTrialEligible: Bool?
+    /// Not observable: read it when the user acts.
+    public var hasActiveSubscription: Bool { customer?.hasActiveSubscription ?? false }
     @ObservationIgnored public var onProBecameTrue: (@MainActor () -> Void)?
 
     @ObservationIgnored private(set) var hydration: Task<Void, Never>?

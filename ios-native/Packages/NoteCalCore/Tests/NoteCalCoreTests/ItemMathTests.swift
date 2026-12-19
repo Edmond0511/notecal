@@ -1,4 +1,5 @@
-import NoteCalCore
+import Foundation
+@testable import NoteCalCore
 import Testing
 
 struct ItemMathTests {
@@ -75,5 +76,43 @@ struct ItemMathTests {
         water.macros = Macros(kcal: 0, protein: 0, fat: 0, carbs: 0, water: 250)
         #expect(ItemMath.isWater(water) && !ItemMath.isWater(item()))
         #expect(ItemMath.total(.kcal, of: [item(servings: 2), item()]) == 190 && ItemMath.total(.sugar, of: [item()]) == 0)
+    }
+}
+
+struct NutritionFactsTests {
+    @Test func addsItemsAndShowsMissingValuesAsZero() {
+        let item = CustomMealItem(id: "1", label: "Yogurt", source: .fs, sourceId: "", servingGrams: 100,
+                                  macros: Macros(kcal: 100.4, protein: 5.25, fat: 2, carbs: 10, sodium: 40.6),
+                                  extendedNutrients: ExtendedNutrients(saturatedFat: 1.16, vitaminA: 12.5))
+        var plain = item
+        plain.extendedNutrients = nil
+        let facts = NutritionFacts(items: [item, plain])
+        #expect(facts.calories == "201")
+        #expect(facts.main.map(\.value) == ["4g", "1.2g", "0g", "0mg", "81mg", "20g", "0g", "0g", "10.5g"])
+        #expect(facts.vitamins.map(\.value) == ["13mcg", "0mg", "0mg", "0mg", "0mg"])
+    }
+}
+
+struct SourceTextTests {
+    private func link(_ text: String, _ url: String?) -> SourceText.Part { .init(text: text, isLink: true, url: url.flatMap(URL.init)) }
+    private func plain(_ text: String) -> SourceText.Part { .init(text: text, isLink: false, url: nil) }
+
+    @Test func findsBothKindsOfLinks() {
+        #expect(SourceText.parts(of: "USDA") == [plain("USDA")] && SourceText.parts(of: "").isEmpty)
+        #expect(SourceText.parts(of: #"See [A](https://a.com/x?q=pie+(raw)&t=1) or <A href='https://b.org' target="_blank">B</a>."#)
+            == [plain("See "), link("A", "https://a.com/x?q=pie+(raw)&t=1"), plain(" or "), link("B", "https://b.org"), plain(".")])
+    }
+
+    @Test func onlyOpensHTTPS() {
+        #expect(SourceText.parts(of: "[A](http://a.com)[B](javascript:x)") == [link("A", nil), link("B", nil)])
+    }
+
+    @Test(arguments: [
+        ("https://fdc.nal.usda.gov/x", "USDA FDC"), ("https://www.usda.gov", "USDA"), ("https://example.com", "Example"),
+        ("https://platform.fatsecret.com", "Powered by fatsecret Platform API"), ("https://www.chipotle.com/menu", "Chipotle"),
+        ("https://notusda.gov", "Notusda"), ("https://localhost", "localhost"),
+    ])
+    func labels(url: String, expected: String) throws {
+        #expect(SourceText.label(for: try #require(URL(string: url))) == expected)
     }
 }

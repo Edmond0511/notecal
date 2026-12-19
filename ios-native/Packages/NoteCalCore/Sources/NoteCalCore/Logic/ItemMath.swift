@@ -131,3 +131,83 @@ public enum ItemMath {
         return item
     }
 }
+
+/// The rows of a nutrition label for several foods together.
+public struct NutritionFacts: Equatable, Sendable {
+    public enum Level: Sendable { case main, detail, plain }
+
+    public struct Row: Equatable, Sendable {
+        public let label: String
+        public let value: String
+        public let level: Level
+    }
+
+    public let calories: String
+    public let main: [Row]
+    public let vitamins: [Row]
+
+    public init(items: [CustomMealItem]) {
+        func sum(_ value: (CustomMealItem) -> Double?) -> Double { items.reduce(0) { $0 + (value($1) ?? 0) } }
+        func grams(_ value: Double) -> String { NumberFormat.jsString(NumberFormat.jsRound(value * 10) / 10) + "g" }
+        func whole(_ value: Double) -> String { NumberFormat.jsString(NumberFormat.jsRound(value)) }
+        func mg(_ value: Double) -> String { whole(value) + "mg" }
+
+        calories = whole(sum { $0.macros.kcal })
+        main = [
+            Row(label: "Total Fat", value: grams(sum { $0.macros.fat }), level: .main),
+            Row(label: "Saturated Fat", value: grams(sum { $0.extendedNutrients?.saturatedFat }), level: .detail),
+            Row(label: "Trans Fat", value: grams(sum { $0.extendedNutrients?.transFat }), level: .detail),
+            Row(label: "Cholesterol", value: mg(sum { $0.extendedNutrients?.cholesterol }), level: .main),
+            Row(label: "Sodium", value: mg(sum { $0.macros.sodium }), level: .main),
+            Row(label: "Total Carbohydrate", value: grams(sum { $0.macros.carbs }), level: .main),
+            Row(label: "Dietary Fiber", value: grams(sum { $0.macros.fiber }), level: .detail),
+            Row(label: "Total Sugars", value: grams(sum { $0.macros.sugar }), level: .detail),
+            Row(label: "Protein", value: grams(sum { $0.macros.protein }), level: .main),
+        ]
+        vitamins = [
+            Row(label: "Vitamin A", value: whole(sum { $0.extendedNutrients?.vitaminA }) + "mcg", level: .plain),
+            Row(label: "Vitamin C", value: mg(sum { $0.extendedNutrients?.vitaminC }), level: .plain),
+            Row(label: "Calcium", value: mg(sum { $0.extendedNutrients?.calcium }), level: .plain),
+            Row(label: "Iron", value: mg(sum { $0.extendedNutrients?.iron }), level: .plain),
+            Row(label: "Potassium", value: mg(sum { $0.macros.potassium }), level: .plain),
+        ]
+    }
+}
+
+/// Reasoning text with Markdown or HTML links, as the AI writes it.
+public enum SourceText {
+    public struct Part: Equatable, Sendable {
+        public let text: String
+        public let isLink: Bool
+        /// Nil for a link that is not safe to open.
+        public let url: URL?
+    }
+
+    public static func parts(of text: String) -> [Part] {
+        // A Markdown address may contain one level of parentheses.
+        let link = /\[([^\]]+)\]\(((?:[^()]|\([^)]*\))*)\)|<a\s+href=["']([^"']+)["'][^>]*>([^<]+)<\/a>/.ignoresCase()
+        var parts: [Part] = [], end = text.startIndex
+        func addText(upTo index: String.Index) {
+            if end < index { parts.append(Part(text: String(text[end..<index]), isLink: false, url: nil)) }
+        }
+        for match in text.matches(of: link) {
+            addText(upTo: match.range.lowerBound)
+            let url = (match.2 ?? match.3).flatMap { URL(string: String($0)) }
+            parts.append(Part(text: String(match.1 ?? match.4 ?? ""), isLink: true, url: url?.scheme?.lowercased() == "https" ? url : nil))
+            end = match.range.upperBound
+        }
+        addText(upTo: text.endIndex)
+        return parts
+    }
+
+    public static func label(for url: URL) -> String {
+        let host = (url.host() ?? "").lowercased()
+        let names = [
+            ("fdc.nal.usda.gov", "USDA FDC"), ("usda.gov", "USDA"), ("mcdonalds.com", "McDonald's"), ("starbucks.com", "Starbucks"),
+            ("openfoodfacts.org", "Open Food Facts"), ("fatsecret.com", "Powered by fatsecret Platform API"), ("food-guide.canada.ca", "CNF"),
+        ]
+        if let name = names.first(where: { host == $0.0 || host.hasSuffix("." + $0.0) })?.1 { return name }
+        guard let site = host.split(separator: ".").dropLast().last else { return host }
+        return site.prefix(1).uppercased() + site.dropFirst()
+    }
+}

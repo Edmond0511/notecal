@@ -51,32 +51,3 @@ struct MealBuilderDonut: View {
         .padding(.vertical, 4)
     }
 }
-
-struct MealBuilderFacts: View {
-    @Environment(\.dismiss) private var dismiss
-    let facts: MealFacts
-
-    var body: some View {
-        NavigationStack {
-            List {
-                Section {
-                    LabeledContent("Calories", value: NumberFormat.jsString(NumberFormat.jsRound(facts.kcal))).font(.title2.bold())
-                    lines { $0 != .vitamin }
-                }
-                Section { lines { $0 == .vitamin } }
-            }
-            .foregroundStyle(.primary)
-            .navigationTitle("Nutrition Facts")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close", systemImage: "xmark") { dismiss() } } }
-        }
-    }
-
-    private func lines(where isShown: (MealFacts.Line.Level) -> Bool) -> some View {
-        ForEach(facts.lines.filter { isShown($0.level) }, id: \.name) { line in
-            LabeledContent(line.name, value: line.amount)
-                .fontWeight(line.level == .main ? .semibold : .regular)
-                .padding(.leading, line.level == .detail ? 16 : 0)
-        }
-    }
-}

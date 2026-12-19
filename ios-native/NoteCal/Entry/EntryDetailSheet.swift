@@ -11,6 +11,7 @@ struct EntryDetailSheet: View {
     @Query private var savedEntries: [SavedEntryRecord]
     @State private var savedID: String?
     @State private var editor: EntryDetailEditor?
+    @State private var showsPaywall = false
     @State private var errorMessage: String?
 
     init(entryID: String) {
@@ -39,6 +40,7 @@ struct EntryDetailSheet: View {
         }
         .onChange(of: savedEntries.map(\.id), initial: true) { findSaved() }
         .sheet(item: $editor, content: editorSheet)
+        .fullScreenCover(isPresented: $showsPaywall) { PaywallView { showsPaywall = false } }
         .weightErrorAlert($errorMessage)
     }
 
@@ -47,7 +49,7 @@ struct EntryDetailSheet: View {
         return List {
             Section { header(entry) }.listRowBackground(Color.clear).listRowInsets(EdgeInsets())
             ForEach(entry.items.filter { !ItemMath.isWater($0) }, id: \.id) { item in
-                EntryDetailItem(item: item, micros: micros) { editor = $0 } onRevert: {
+                EntryDetailItem(item: item, micros: micros) { edit($0) } onRevert: {
                     update { try await $0.revertAll(entryID: entryID, itemID: item.id) }
                 }
             }
@@ -113,6 +115,11 @@ struct EntryDetailSheet: View {
                 try await ItemStore(session: session)?.correctItem(entryID: entryID, itemID: item.id, feedback: feedback)
             }
         }
+    }
+
+    private func edit(_ editor: EntryDetailEditor) {
+        if case .correction = editor, session.subscriptions?.isPro != true { return showsPaywall = true }
+        self.editor = editor
     }
 
     private func findSaved() {

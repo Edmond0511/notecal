@@ -56,7 +56,7 @@ struct SearchDetailView: View {
             }
             Button("Cancel", role: .cancel) {}
         }
-        .sheet(isPresented: $showsFacts) { MealBuilderFacts(facts: MealFacts(items: [pick.mealItem])) }
+        .sheet(isPresented: $showsFacts) { NutritionFactsView(items: [pick.mealItem]) }
         .sensoryFeedback(.impact(weight: .light), trigger: pick.amount.servingId)
     }
 

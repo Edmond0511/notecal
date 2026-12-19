@@ -59,6 +59,32 @@ struct ItemMathTests {
         #expect(ItemMath.setting(.fatSecret(1, servingID: "9"), in: start) == start)
     }
 
+    @Test(arguments: [
+        (182, "g", nil, .g, "182"), (181.6, "g", nil, .g, "182"), (100, "grams", 1.5, .g, "150"), (1.333, "oz", 3, .oz, "4.00"),
+        (182, "g", nil, .oz, "6.42"), (182, "g", 2, .servings, "2"), (1, "cup", nil, .servings, "1"), (1, "cup", nil, .g, nil),
+    ] as [(Double, String, Double?, QuantityUnits.QuantityUnit, String?)])
+    func amountTextShowsTheCurrentAmount(qty: Double, unit: String, servings: Double?, chosen: QuantityUnits.QuantityUnit, expected: String?) {
+        #expect(ItemMath.amountText(of: item(qty: qty, unit: unit, servings: servings), in: chosen) == expected)
+    }
+
+    @Test(arguments: [
+        (182, "g", nil, .g), (181.6, "g", nil, .g), (100, "grams", 1.5, .g), (1.333, "oz", 3, .oz), (182, "g", 2, .servings),
+        (100, "g", 1.333, .servings), (1, "cup", nil, .servings),
+    ] as [(Double, String, Double?, QuantityUnits.QuantityUnit)])
+    func savingTheShownAmountChangesNothing(qty: Double, unit: String, servings: Double?, chosen: QuantityUnits.QuantityUnit) throws {
+        var edited = ItemMath.setting(.protein, to: 9, in: item(qty: qty, unit: unit, servings: servings))
+        edited.macros.kcal = 95.4
+        let text = try #require(ItemMath.amountText(of: edited, in: chosen))
+        let quantity = try #require(ItemMath.quantity(from: text, in: chosen, of: edited))
+        #expect(ItemMath.setting(quantity, in: edited) == edited)
+    }
+
+    @Test func typedAmountsAreUsedAsTyped() {
+        #expect(ItemMath.quantity(from: "50", in: .g, of: item()) == .weight(50, .g))
+        #expect(ItemMath.quantity(from: "1.5", in: .servings, of: item()) == .servings(1.5))
+        for text in ["", "0", "."] { #expect(ItemMath.quantity(from: text, in: .g, of: item()) == nil) }
+    }
+
     @Test(arguments: [0, -1, .nan, .infinity]) func ignoresInvalidQuantities(amount: Double) {
         #expect(ItemMath.setting(.servings(amount), in: item()) == item())
         #expect(ItemMath.setting(.weight(amount, .g), in: item()) == item())

@@ -69,6 +69,7 @@ import Testing
     @Test func nothingIsMarkedWithoutAChange() async throws {
         let (session, store) = try await launch()
         try await store.revertAll(entryID: "e", itemID: "a")
+        try await store.setQuantity(.weight(100, .g), entryID: "e", itemID: "a")
         try await store.setQuantity(.servings(2), entryID: "e", itemID: "missing")
         try await store.setQuantity(.servings(2), entryID: "missing", itemID: "a")
         #expect(try marks() == [[], []] && entry(session).updatedAt == .distantPast)

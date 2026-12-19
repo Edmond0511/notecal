@@ -4,9 +4,12 @@ import SwiftUI
 struct OnboardingView: View {
     @Environment(AppSession.self) private var session
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.showSignIn) private var showSignIn
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var flow = OnboardingFlow()
     @State private var isForward = true
+    @State private var isSaving = false
+    @State private var saveFailed = false
 
     private var isSignedIn: Bool { session.user != nil }
 
@@ -25,6 +28,7 @@ struct OnboardingView: View {
         .navigationBarBackButtonHidden()
         .toolbar(.hidden, for: .navigationBar)
         .onAppear(perform: loadUnits)
+        .alert("Could not save your goals", isPresented: $saveFailed) {} message: { Text("Please try again.") }
     }
 
     private var header: some View {
@@ -69,21 +73,25 @@ struct OnboardingView: View {
         case .weightTarget: WeightTargetStep(data: $flow.data)
         case .macros: MacrosStep(data: $flow.data)
         case .health: HealthConnectStep()
-        default: EmptyView()
+        case .ready: ReadyStep()
+        case .generating: if let goals { GeneratingStep(goals: goals) { advance(from: .generating) } }
+        case .targets: if let goals { TargetsStep(goals: goals, data: flow.data) }
         }
     }
+
+    private var goals: UserGoals? { flow.data.goalsInput.map { GoalsCalculator.calculateGoals($0, now: .now) } }
 
     private var continueButton: some View {
         Button {
             UIImpactFeedbackGenerator(style: .light).impactOccurred()
-            advance(from: flow.step)
+            if flow.step == .targets { finish() } else { advance(from: flow.step) }
         } label: {
             Text(flow.step.buttonTitle).font(.headline).frame(maxWidth: .infinity, minHeight: 34)
         }
         .buttonStyle(.borderedProminent)
         .buttonBorderShape(.capsule)
         .controlSize(.large)
-        .disabled(!flow.canAdvance)
+        .disabled(!flow.canAdvance || isSaving)
         .padding(.horizontal, 24)
         .padding(.vertical, 12)
         .background(Color(.systemGroupedBackground))
@@ -106,6 +114,21 @@ struct OnboardingView: View {
         Task {
             guard flow.step == step else { return }
             withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.28)) { change(&flow) }
+        }
+    }
+
+    private func finish() {
+        isSaving = true
+        Task {
+            defer { isSaving = false }
+            do {
+                guard let store = OnboardingStore(session: session) else { return saveFailed = true }
+                let needsSignIn = try await store.finish(flow.data)
+                UINotificationFeedbackGenerator().notificationOccurred(.success)
+                if needsSignIn { showSignIn() }
+            } catch {
+                saveFailed = true
+            }
         }
     }
 

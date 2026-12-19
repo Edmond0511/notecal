@@ -37,7 +37,7 @@ import SwiftData
         try await update(entryID, itemID) { ItemMath.setting(quantity, in: $0) }
     }
 
-    /// Only the server checks for Pro: without it this throws `NutritionAPIError.entitlementRequired`.
+    /// Check for Pro before calling this: without it the server refuses and this throws `NutritionAPIError.entitlementRequired`.
     public func correctItem(entryID: String, itemID: String, feedback: String) async throws {
         guard let item = try record(entryID)?.items.first(where: { $0.id == itemID }) else { return }
         let response = try await correct(item, feedback)

@@ -76,6 +76,10 @@ public enum ItemMath {
         guard quantity.amount.isFinite, quantity.amount > 0, servings > 0 else { return item }
         let grams = gramsPerServing(item)
         switch quantity {
+        // Scaling by 1 would still round the macros and drop the values to revert to.
+        case .servings(servings): return item
+        case .weight(let amount, let unit) where unit == QuantityUnits.normalizeUnit(item.unit) && amount == currentAmount(of: item, in: unit):
+            return item
         case .servings(let count):
             return scaled(item, by: count / servings, servings: count)
         case .portions(let count, let portion):
@@ -99,6 +103,25 @@ public enum ItemMath {
     public static func gramsPerServing(_ item: FoodItem) -> Double? {
         guard let unit = QuantityUnits.normalizeUnit(item.unit), let grams = QuantityUnits.toGrams(item.qty, unit), grams > 0 else { return nil }
         return grams
+    }
+
+    /// The amount of all servings, rounded for an edit field. Nil when it is not known in this unit.
+    public static func amountText(of item: FoodItem, in unit: QuantityUnits.QuantityUnit) -> String? {
+        currentAmount(of: item, in: unit).map(QuantityUnits.formatQtyValue)
+    }
+
+    /// Text that still matches `amountText` stands for the exact amount. Nil unless the amount is positive.
+    public static func quantity(from text: String, in unit: QuantityUnits.QuantityUnit, of item: FoodItem) -> Quantity? {
+        let exact = text == amountText(of: item, in: unit) ? currentAmount(of: item, in: unit) : nil
+        guard let amount = exact ?? Double(text), amount > 0 else { return nil }
+        return unit == .servings ? .servings(amount) : .weight(amount, unit)
+    }
+
+    private static func currentAmount(of item: FoodItem, in unit: QuantityUnits.QuantityUnit) -> Double? {
+        let servings = item.servings ?? 1
+        if unit == .servings { return servings }
+        if unit == QuantityUnits.normalizeUnit(item.unit) { return item.qty * servings }
+        return gramsPerServing(item).flatMap { QuantityUnits.fromGrams($0 * servings, unit) }
     }
 
     /// "×1.5", or the weight of a single serving such as "182g".

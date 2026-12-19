@@ -18,8 +18,7 @@ struct EntryDetailQuantityEditor: View {
         (self.item, self.onSave) = (item, onSave)
         let unit = ItemMath.gramsPerServing(item) == nil ? .servings : QuantityUnits.normalizeUnit(item.unit) ?? .servings
         _choice = State(initialValue: .unit(unit))
-        let isWeighed = unit == .oz || unit == .lbs
-        _text = State(initialValue: isWeighed ? QuantityUnits.formatQtyValue(item.qty * (item.servings ?? 1)) : Self.defaultText(unit, item))
+        _text = State(initialValue: ItemMath.amountText(of: item, in: unit) ?? "")
     }
 
     var body: some View {
@@ -38,7 +37,7 @@ struct EntryDetailQuantityEditor: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) { Button("Save", action: save).disabled(!(Double(text) ?? 0 > 0)) }
+                ToolbarItem(placement: .confirmationAction) { Button("Save", action: save).disabled(quantity == nil) }
             }
         }
         .sensoryFeedback(.selection, trigger: choice)
@@ -61,7 +60,7 @@ struct EntryDetailQuantityEditor: View {
             if case .unit(let unit) = choice { unit } else { nil }
         } set: { unit in
             guard let unit else { return }
-            (choice, text) = (.unit(unit), Self.defaultText(unit, item))
+            (choice, text) = (.unit(unit), ItemMath.amountText(of: item, in: unit) ?? "")
         }) {
             ForEach(QuantityUnits.weightUnits, id: \.self) { Text($0.rawValue).tag(Optional($0)) }
         }
@@ -90,22 +89,19 @@ struct EntryDetailQuantityEditor: View {
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
-    private static func defaultText(_ unit: QuantityUnits.QuantityUnit, _ item: FoodItem) -> String {
-        switch unit {
-        case .servings: QuantityUnits.formatQtyValue(item.servings ?? 1)
-        case .g: "100"
-        default: "1"
+    private var quantity: ItemMath.Quantity? {
+        if case .unit(let unit) = choice { return ItemMath.quantity(from: text, in: unit, of: item) }
+        guard let amount = Double(text), amount > 0 else { return nil }
+        return switch choice {
+        case .unit: nil
+        case .portion(let portion): .portions(amount, portion)
+        case .serving(let serving): .fatSecret(amount, servingID: serving.servingId)
         }
     }
 
     private func save() {
-        guard let amount = Double(text) else { return }
-        switch choice {
-        case .unit(.servings): onSave(.servings(amount))
-        case .unit(let unit): onSave(.weight(amount, unit))
-        case .portion(let portion): onSave(.portions(amount, portion))
-        case .serving(let serving): onSave(.fatSecret(amount, servingID: serving.servingId))
-        }
+        guard let quantity else { return }
+        onSave(quantity)
         dismiss()
     }
 }

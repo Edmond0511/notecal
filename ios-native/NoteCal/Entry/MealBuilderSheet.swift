@@ -107,7 +107,7 @@ struct MealBuilderSheet: View {
         switch sheet {
         case .search: SearchSheet(date: date).environment(\.addMealIngredient) { items.append($0) }
         case .barcode: BarcodeSheet(date: date).environment(\.addMealIngredient) { items.append($0) }
-        case .facts: MealBuilderFacts(facts: MealFacts(items: items))
+        case .facts: NutritionFactsView(items: items)
         case .ingredient(let item):
             MealBuilderIngredient(item: item) { changed in
                 guard let index = items.firstIndex(where: { $0.id == item.id }) else { return }

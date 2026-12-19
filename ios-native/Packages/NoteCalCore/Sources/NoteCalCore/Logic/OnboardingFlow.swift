@@ -6,36 +6,43 @@ public struct OnboardingFlow: Equatable, Sendable {
     public var data: OnboardingData
     public private(set) var step = OnboardingStep.sex
     private var hasGenerated = false
+    private let skipped: Set<OnboardingStep>
 
-    public init(data: OnboardingData = OnboardingData()) { self.data = data }
+    public init(data: OnboardingData = OnboardingData(), skipping skipped: Set<OnboardingStep> = []) {
+        (self.data, self.skipped) = (data, skipped)
+    }
 
     public var canAdvance: Bool { Onboarding.canAdvance(step: step.rawValue, data: data) }
-    public var visibleCount: Int { OnboardingStep.allCases.count - (skipsWeightTarget ? 1 : 0) }
-    public var visibleIndex: Int { step.rawValue - (skipsWeightTarget && step.rawValue > OnboardingStep.weightTarget.rawValue ? 1 : 0) }
-    private var skipsWeightTarget: Bool { data.goal == .maintain }
+    public var visibleCount: Int { steps.count }
+    public var visibleIndex: Int { steps.firstIndex(of: step) ?? 0 }
+    private var steps: [OnboardingStep] {
+        OnboardingStep.allCases.filter { !skipped.contains($0) && !($0 == .weightTarget && data.goal == .maintain) }
+    }
 
     public mutating func advance() {
-        guard canAdvance, let next = OnboardingStep(rawValue: step.rawValue + 1) else { return }
-        switch step {
-        case .goal where skipsWeightTarget: step = .macros
-        case .health where hasGenerated: step = .targets
-        default: step = next
-        }
+        let next = steps.first { $0.rawValue > step.rawValue && !(hasGenerated && Self.playOnce.contains($0)) }
+        guard canAdvance, let next else { return }
+        step = next
         if step == .weightTarget { data.seedWeightTarget() }
         if step == .targets { hasGenerated = true }
     }
 
     public mutating func goBack() {
-        guard step != .generating, let previous = OnboardingStep(rawValue: step.rawValue - 1) else { return }
-        switch step {
-        case .macros where skipsWeightTarget: step = .goal
-        case .targets: step = .health
-        default: step = previous
-        }
+        let previous = steps.last { $0.rawValue < step.rawValue && !(step == .targets && Self.playOnce.contains($0)) }
+        guard step != .generating, let previous else { return }
+        step = previous
     }
+
+    private static let playOnce: Set<OnboardingStep> = [.ready, .generating]
 }
 
 extension OnboardingData {
+    public init(goals: UserGoals, units: UnitSystem) {
+        self.init(sex: goals.sex, age: Int(goals.age), heightCm: goals.heightCm, weightKg: goals.weightKg, heightUnit: units, weightUnit: units,
+                  activity: goals.activityLevel, goal: goals.goalType, targetWeightKg: goals.targetWeightKg, timelineWeeks: goals.timelineWeeks,
+                  proteinPreference: goals.proteinPreference ?? .standard, carbPreference: goals.carbPreference ?? .standard)
+    }
+
     /// Nil until every required answer is given.
     public var goalsInput: UserGoalsInput? {
         guard let sex, let age, let heightCm, let weightKg, let activity, let goal else { return nil }

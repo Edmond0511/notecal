@@ -55,6 +55,23 @@ private func walk(_ flow: inout OnboardingFlow) -> [OnboardingStep] {
         #expect(flow.step == .generating)
     }
 
+    @Test func goalsSetupSkipsStepsInBothDirections() {
+        var flow = OnboardingFlow(data: filled(.maintain), skipping: [.health, .ready])
+        #expect(walk(&flow) == [.sex, .age, .body, .activity, .goal, .macros, .generating, .targets])
+        #expect((flow.visibleIndex, flow.visibleCount) == (7, 8))
+        flow.goBack()
+        #expect(flow.step == .macros)
+        flow.advance()
+        #expect(flow.step == .targets)
+    }
+
+    @Test func startsFromExistingGoals() throws {
+        let input = try #require(filled().goalsInput)
+        let data = OnboardingData(goals: GoalsCalculator.calculateGoals(input, now: .now), units: .imperial)
+        #expect(data.goalsInput == input)
+        #expect(data.heightUnit == .imperial && data.weightUnit == .imperial)
+    }
+
     @Test func seedsTheWeightTargetOnArrival() {
         var flow = OnboardingFlow(data: filled())
         flow.data.targetWeightKg = nil
@@ -93,6 +110,17 @@ private func walk(_ flow: inout OnboardingFlow) -> [OnboardingStep] {
         data.goal = .gain
         data.seedWeightTarget()
         #expect(data.targetWeightKg == 85)
+    }
+
+    @Test(arguments: [(GoalType.lose, 75.1, false), (.lose, 75, true), (.lose, 74, true), (.gain, 74, false), (.gain, 76, true), (.maintain, 70, false)])
+    func noticesAReachedTarget(goal: GoalType, weightKg: Double, expected: Bool) {
+        var data = filled(goal)
+        data.weightKg = weightKg
+        #expect(data.hasReachedWeightTarget == expected)
+        data.seedWeightTarget()
+        #expect(!data.hasReachedWeightTarget)
+        data.targetWeightKg = nil
+        #expect(!data.hasReachedWeightTarget)
     }
 
     @Test func weeklyRateFollowsTheUnit() {

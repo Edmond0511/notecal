@@ -96,6 +96,15 @@ private let past = Date(timeIntervalSince1970: 1_768_465_800)
         #expect(saved.updatedAt > past)
     }
 
+    @Test func updateProfileCanMoveTheWeightTarget() async throws {
+        let fixture = await AppSessionFixture(), store = try await store(fixture)
+        try await store.setGoals(goals())
+        try await store.updateProfile(sex: .male, age: 30, heightCm: 180, weightKg: 74, weightTarget: (kg: 70, weeks: 13))
+        let saved = try #require(try store.current())
+        #expect(saved.weightKg == 74 && saved.targetWeightKg == 70 && saved.timelineWeeks == 13)
+        #expect(saved.targetKcal < saved.tdee)
+    }
+
     @Test func updateProfileWithoutARealChangeWritesNothing() async throws {
         let fixture = await AppSessionFixture(), store = try await store(fixture)
         try await store.updateProfile(sex: .male, age: 30, heightCm: 180, weightKg: 80)

@@ -33,13 +33,16 @@ import SwiftData
         try await services.pusher.pushDelete(table: .userGoals, id: SyncPusher.goalsID)
     }
 
-    public func updateProfile(sex: Sex, age: Double, heightCm: Double, weightKg: Double, activityLevel: ActivityLevel? = nil) async throws {
+    /// Keeps the weight target when `weightTarget` is nil.
+    public func updateProfile(sex: Sex, age: Double, heightCm: Double, weightKg: Double, activityLevel: ActivityLevel? = nil,
+                              weightTarget: (kg: Double, weeks: Double)? = nil) async throws {
         guard let goals = try current() else { return }
         var input = goals.input
         (input.sex, input.age, input.activityLevel) = (sex, age, activityLevel ?? goals.activityLevel)
         // Smaller differences come from showing the stored value in other units.
         if abs(heightCm - goals.heightCm) > 0.1 { input.heightCm = NumberFormat.jsRound(heightCm * 10) / 10 }
         if abs(weightKg - goals.weightKg) > 0.05 { input.weightKg = NumberFormat.jsRound(weightKg * 10000) / 10000 }
+        if let weightTarget { (input.targetWeightKg, input.timelineWeeks) = (weightTarget.kg, weightTarget.weeks) }
         guard input != goals.input else { return }
         var updated = GoalsCalculator.calculateGoals(input, now: .now)
         (updated.manualTargets, updated.createdAt) = (goals.manualTargets, goals.createdAt)

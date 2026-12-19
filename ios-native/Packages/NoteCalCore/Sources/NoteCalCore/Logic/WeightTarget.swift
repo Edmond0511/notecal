@@ -33,6 +33,16 @@ extension OnboardingData {
         targetWeight = goal == .lose ? max(range.upperBound - 4, range.lowerBound) : range.lowerBound + 4
     }
 
+    /// Calories would then be adjusted in the wrong direction, or not at all.
+    public var hasReachedWeightTarget: Bool {
+        guard let weightKg, let targetWeightKg else { return false }
+        switch goal {
+        case .lose: return weightKg <= targetWeightKg
+        case .gain: return weightKg >= targetWeightKg
+        default: return false
+        }
+    }
+
     public var weeklyRate: String? {
         guard let weightKg, let targetWeightKg, let timelineWeeks, timelineWeeks > 0 else { return nil }
         let kg = abs((targetWeightKg - weightKg) / timelineWeeks)

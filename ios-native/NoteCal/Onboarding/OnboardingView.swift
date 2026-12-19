@@ -1,3 +1,138 @@
+import NoteCalKit
 import SwiftUI
 
-struct OnboardingView: View { var body: some View { Text("Onboarding") } }
+struct OnboardingView: View {
+    @Environment(AppSession.self) private var session
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var flow = OnboardingFlow()
+    @State private var isForward = true
+
+    private var isSignedIn: Bool { session.user != nil }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            header
+            ZStack {
+                page.id(flow.step).transition(slide)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .clipped()
+        }
+        .safeAreaInset(edge: .bottom) { if flow.step != .generating { continueButton } }
+        .background(Color(.systemGroupedBackground))
+        .tint(.onboardingAccent)
+        .navigationBarBackButtonHidden()
+        .toolbar(.hidden, for: .navigationBar)
+        .onAppear(perform: loadUnits)
+    }
+
+    private var header: some View {
+        OnboardingProgress(index: flow.visibleIndex, count: flow.visibleCount)
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .overlay(alignment: .leading) {
+                if flow.step != .generating, flow.step != .sex || !isSignedIn {
+                    Button("Back", systemImage: "chevron.backward", action: goBack)
+                        .labelStyle(.iconOnly)
+                        .font(.title3.weight(.semibold))
+                        .foregroundStyle(.primary)
+                        .frame(width: 44, height: 44)
+                }
+            }
+            .padding(.horizontal)
+    }
+
+    private var page: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 24) {
+                if let heading = flow.step.heading {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(heading.title).font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
+                        Text(heading.subtitle).foregroundStyle(.secondary)
+                    }
+                }
+                stepContent
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(24)
+        }
+        .scrollDismissesKeyboard(.interactively)
+    }
+
+    @ViewBuilder private var stepContent: some View {
+        switch flow.step {
+        case .sex: SexStep(sex: $flow.data.sex)
+        case .age: AgeStep(age: $flow.data.age)
+        case .body: BodyStep(data: $flow.data)
+        case .activity: ActivityStep(activity: $flow.data.activity)
+        case .goal: GoalStep(goal: $flow.data.goal)
+        default: EmptyView()
+        }
+    }
+
+    private var continueButton: some View {
+        Button {
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            advance(from: flow.step)
+        } label: {
+            Text(flow.step.buttonTitle).font(.headline).frame(maxWidth: .infinity, minHeight: 34)
+        }
+        .buttonStyle(.borderedProminent)
+        .buttonBorderShape(.capsule)
+        .controlSize(.large)
+        .disabled(!flow.canAdvance)
+        .padding(.horizontal, 24)
+        .padding(.vertical, 12)
+        .background(Color(.systemGroupedBackground))
+    }
+
+    private var slide: AnyTransition {
+        reduceMotion ? .identity : .asymmetric(insertion: .move(edge: isForward ? .trailing : .leading),
+                                               removal: .move(edge: isForward ? .leading : .trailing))
+    }
+
+    private func advance(from step: OnboardingStep) { move(from: step, forward: true) { $0.advance() } }
+
+    private func goBack() {
+        if flow.step == .sex { dismiss() } else { move(from: flow.step, forward: false) { $0.goBack() } }
+    }
+
+    private func move(from step: OnboardingStep, forward: Bool, _ change: @escaping (inout OnboardingFlow) -> Void) {
+        isForward = forward
+        // The outgoing page must render with the new direction before it is removed.
+        Task {
+            guard flow.step == step else { return }
+            withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.28)) { change(&flow) }
+        }
+    }
+
+    private func loadUnits() {
+        guard flow == OnboardingFlow(), let units = try? SettingsStore(session: session)?.current().preferredUnits else { return }
+        (flow.data.heightUnit, flow.data.weightUnit) = (units, units)
+    }
+}
+
+private extension OnboardingStep {
+    var heading: (title: String, subtitle: String)? {
+        switch self {
+        case .sex: ("Choose your gender", "Used to estimate calories")
+        case .age: ("Enter your age", "Helps tune your daily target")
+        case .body: ("Enter your height and weight", "Use the units you prefer")
+        case .activity: ("How active are you?", "Helps us estimate your daily calorie burn")
+        case .goal: ("What's your goal?", "We'll set a sustainable deficit/surplus")
+        case .weightTarget: ("Pick your target weight", "And when you want to reach it")
+        case .macros: ("Macro preferences", "Tune your protein and carb split")
+        case .health: ("Connect to Apple Health", "Sync meals and weight with the Health app")
+        case .ready, .generating: nil
+        case .targets: ("Your daily targets", "Personalized to your body and goal")
+        }
+    }
+
+    var buttonTitle: String {
+        switch self {
+        case .macros: "See my targets"
+        case .targets: "Start tracking"
+        default: "Continue"
+        }
+    }
+}

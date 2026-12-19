@@ -86,6 +86,16 @@ import SwiftData
         try await entriesChanged(ids)
     }
 
+    /// For entries built by `EntryBuilders`: no lookup, and the line goes into the note so the next reconcile keeps it.
+    public func addResolved(_ entry: Entry) async throws {
+        let content = try document(entry.date)?.content ?? ""
+        try setDocument(date: entry.date, content: content.isEmpty ? entry.rawText : "\(content)\n\(entry.rawText)")
+        context.insert(FoodEntryRecord(entry))
+        try context.save()
+        try await services.pusher.markDirty(table: .documents, id: entry.date)
+        try await entriesChanged([entry.id])
+    }
+
     private func entryMode() throws -> EntryMode { try AppSettings.load(from: services.defaults).entryMode }
 
     private func document(_ date: DayKey) throws -> DocumentRecord? {

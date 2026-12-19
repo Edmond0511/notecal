@@ -105,4 +105,18 @@ private let day = "20260115"
         #expect(water.status == .ok && water.items.first?.macros.water == 250)
         #expect(try healthState().writes.food_entries.contains(water.id) && fixture.state(userA).dirty.food_entries.contains(water.id))
     }
+
+    @Test func resolvedEntriesAreKeptByTheNextReconcileAndNeverLookedUp() async throws {
+        let (session, store) = try await launch(mode: .dash)
+        try await store.applyDocument(date: day, content: "- egg")
+        let item = EntryParsing.waterItem(entryId: "built", amountMl: 1)
+        let built = Entry(id: "built", date: day, rawText: "\u{2014} Oats", inlineKcal: 150, status: .ok, items: [item],
+                          createdAt: .now, updatedAt: .now)
+        try await store.addResolved(built)
+        #expect(try documents(in: #require(session.container)) == ["- egg\n\u{2014} Oats"])
+        try await store.applyDocument(date: day, content: "- egg\n\u{2014} Oats")
+        #expect(try entries(session).map(\.id).contains("built") && entries(session).count == 2)
+        #expect(await !(try #require(session.services)).queue.contains(entryId: "built"))
+        #expect(try healthState().writes.food_entries.contains("built") && fixture.state(userA).dirty.food_entries.contains("built"))
+    }
 }

@@ -26,7 +26,10 @@
 //   * Sign out and purge MMKV.
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import {
+  createClient,
+  type SupabaseClient,
+} from "https://esm.sh/@supabase/supabase-js@2";
 
 const ALLOWED_ORIGINS = new Set([
   "https://notecal.app",
@@ -42,6 +45,31 @@ function buildCors(req: Request) {
       "authorization, x-client-info, apikey, content-type",
     "Vary": "Origin",
   };
+}
+
+const STORAGE_PAGE_SIZE = 1000;
+
+type Bucket = ReturnType<SupabaseClient["storage"]["from"]>;
+
+async function listFiles(bucket: Bucket, folder: string): Promise<string[]> {
+  const paths: string[] = [];
+  for (let offset = 0; ; offset += STORAGE_PAGE_SIZE) {
+    const { data, error } = await bucket.list(folder, {
+      limit: STORAGE_PAGE_SIZE,
+      offset,
+    });
+    if (error) {
+      console.error(`[account-delete] list ${folder} failed:`, error);
+      return paths;
+    }
+    for (const item of data) {
+      const path = `${folder}/${item.name}`;
+      // Storage returns subfolders as entries with a null id.
+      if (item.id === null) paths.push(...await listFiles(bucket, path));
+      else paths.push(path);
+    }
+    if (data.length < STORAGE_PAGE_SIZE) return paths;
+  }
 }
 
 serve(async (req) => {
@@ -94,16 +122,12 @@ serve(async (req) => {
     // Storage objects live outside Postgres so CASCADE doesn't reach them.
     // Best-effort: log errors but don't abort — leaving a few orphan blobs is
     // better than failing the delete and leaving the user half-stuck.
-    const { data: photoObjects, error: listError } = await adminClient.storage
-      .from("weight-photos")
-      .list(userId, { limit: 1000 });
-    if (listError) {
-      console.error("[account-delete] list weight-photos failed:", listError);
-    } else if (photoObjects && photoObjects.length > 0) {
-      const paths = photoObjects.map((obj) => `${userId}/${obj.name}`);
-      const { error: removeError } = await adminClient.storage
-        .from("weight-photos")
-        .remove(paths);
+    const photos = adminClient.storage.from("weight-photos");
+    const paths = await listFiles(photos, userId);
+    for (let i = 0; i < paths.length; i += STORAGE_PAGE_SIZE) {
+      const { error: removeError } = await photos.remove(
+        paths.slice(i, i + STORAGE_PAGE_SIZE),
+      );
       if (removeError) {
         console.error(
           "[account-delete] remove weight-photos failed:",

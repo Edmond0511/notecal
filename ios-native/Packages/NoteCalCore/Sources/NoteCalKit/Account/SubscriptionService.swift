@@ -10,6 +10,7 @@ public enum SubscriptionError: Error, Equatable {
 @MainActor @Observable public final class SubscriptionService {
     public private(set) var isPro = false
     public private(set) var offering: [ProPackage]?
+    /// Also true when there is no key or no current offering to show.
     public private(set) var offeringError = false
     /// Nil means unknown: do not promise a trial.
     public private(set) var yearlyTrialEligible: Bool?
@@ -49,6 +50,7 @@ public enum SubscriptionError: Error, Equatable {
         guard !isConfigured else { return }
         guard !apiKey.isEmpty else {
             logger.error("RevenueCat key missing, the paywall will not load")
+            offeringError = true
             return
         }
         client.configure(apiKey: apiKey)
@@ -123,9 +125,9 @@ public enum SubscriptionError: Error, Equatable {
         do {
             let latest = try await client.currentOffering()
             guard request == offeringRequest else { return }
-            offeringError = false
-            guard let latest else { return }
-            offering = latest
+            if let latest { offering = latest }
+            offeringError = offering == nil
+            guard latest != nil else { return }
         } catch {
             guard request == offeringRequest else { return }
             logger.error("offerings failed: \(error)")

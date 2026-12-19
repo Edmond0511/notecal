@@ -1,17 +1,17 @@
 import AVFoundation
 import NoteCalKit
-import os
 import PhotosUI
 import SwiftUI
 
 struct FoodPhotoSheet: View {
     @Environment(AppSession.self) private var session
     @Environment(\.dismiss) private var dismiss
-    let date: DayKey
+    /// Gets a loader, because a library photo may still have to download. The sheet is closing by then.
+    let onPhoto: (@escaping () async throws -> UIImage?) -> Void
 
     var body: some View {
         if session.subscriptions?.isPro == true {
-            FoodPhotoView(date: date)
+            FoodPhotoView(onPhoto: onPhoto)
         } else {
             PaywallView { dismiss() }
         }
@@ -19,107 +19,61 @@ struct FoodPhotoSheet: View {
 }
 
 private struct FoodPhotoView: View {
-    private static let logger = Logger(subsystem: "NoteCal", category: "photo")
-
-    @Environment(AppSession.self) private var session
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
-    let date: DayKey
-    @State private var photo: UIImage?
-    @State private var toast: PhotoToastState?
-    @State private var analysis: Task<Void, Never>?
+    let onPhoto: (@escaping () async throws -> UIImage?) -> Void
+    @State private var access = AVCaptureDevice.authorizationStatus(for: .video)
     @State private var pickedItem: PhotosPickerItem?
-    @State private var showsCamera = false
-    @State private var showsCameraDenied = false
+    private let hasCamera = UIImagePickerController.isSourceTypeAvailable(.camera)
 
     var body: some View {
         NavigationStack {
-            ZStack {
-                if let photo { Image(uiImage: photo).resizable().scaledToFit() } else { start }
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .overlay(alignment: .bottom) {
-                if let toast {
-                    PhotoToast(state: toast, onDismiss: closeToast).padding(.bottom, 32).transition(.move(edge: .bottom).combined(with: .opacity))
+            content
+                .navigationTitle("Snap Food")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) { Button("Close", systemImage: "xmark") { dismiss() } }
+                    if hasCamera {
+                        ToolbarItem(placement: .primaryAction) {
+                            PhotosPicker(selection: $pickedItem, matching: .images) { Label("Choose from Library", systemImage: "photo.on.rectangle") }
+                        }
+                    }
                 }
-            }
-            .animation(.easeInOut(duration: 0.25), value: toast)
-            .navigationTitle("Snap Food")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close", systemImage: "xmark") { dismiss() } } }
         }
-        .fullScreenCover(isPresented: $showsCamera) { FoodPhotoCamera { image in analyze { image } }.ignoresSafeArea() }
         .onChange(of: pickedItem) { _, item in
             guard let item else { return }
-            pickedItem = nil
-            analyze { try await item.loadTransferable(type: Data.self).flatMap(UIImage.init) }
+            finish { try await item.loadTransferable(type: Data.self).flatMap(UIImage.init) }
         }
-        .alert("Camera Access", isPresented: $showsCameraDenied) {
-            Button("Cancel", role: .cancel) {}
-            Button("Open Settings") { if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) } }
-        } message: { Text("Camera access is disabled. Enable it in Settings to photograph food.") }
-        .onDisappear { analysis?.cancel() }
+        .task {
+            guard hasCamera, access == .notDetermined else { return }
+            _ = await AVCaptureDevice.requestAccess(for: .video)
+            access = AVCaptureDevice.authorizationStatus(for: .video)
+        }
     }
 
-    private var start: some View {
-        ContentUnavailableView {
-            Label("Take a photo of your food", systemImage: "camera")
-        } actions: {
-            if UIImagePickerController.isSourceTypeAvailable(.camera) {
-                Button("Take Photo", action: openCamera).buttonStyle(.borderedProminent)
-            }
+    @ViewBuilder private var content: some View {
+        if !hasCamera {
             PhotosPicker("Choose from Library", selection: $pickedItem, matching: .images)
-        }
-    }
-
-    private func openCamera() {
-        Task { if await AVCaptureDevice.requestAccess(for: .video) { showsCamera = true } else { showsCameraDenied = true } }
-    }
-
-    private func closeToast() {
-        if case .added = toast { return dismiss() }
-        analysis?.cancel()
-        (toast, photo) = (nil, nil)
-    }
-
-    private func analyze(_ load: @escaping () async throws -> UIImage?) {
-        analysis?.cancel()
-        toast = .analyzing
-        analysis = Task {
-            let result: PhotoToastState
-            do {
-                guard let image = try await load() else { throw CocoaError(.fileReadCorruptFile) }
-                try Task.checkCancellation()
-                photo = image
-                result = try await log(image)
-            } catch {
-                Self.logger.error("Could not analyze a photo: \(String(describing: error))")
-                result = .failed(Self.message(for: error))
+                .photosPickerStyle(.inline)
+                .photosPickerDisabledCapabilities(.selectionActions)
+                .ignoresSafeArea(edges: .bottom)
+        } else if access == .authorized {
+            FoodPhotoCamera { image in finish { image } }.ignoresSafeArea(edges: .bottom)
+        } else if access == .notDetermined {
+            Color.black.ignoresSafeArea(edges: .bottom)
+        } else {
+            ContentUnavailableView {
+                Label("Camera Access", systemImage: "camera")
+            } description: {
+                Text("Camera access is disabled. Enable it in Settings to photograph food.")
+            } actions: {
+                Button("Open Settings") { if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) } }.buttonStyle(.borderedProminent)
             }
-            if !Task.isCancelled { toast = result }
         }
     }
 
-    private func log(_ image: UIImage) async throws -> PhotoToastState {
-        guard let client = session.backend?.client, let store = EntryStore(session: session), let jpeg = await image.foodPhotoJPEG()
-        else { throw CocoaError(.featureUnsupported) }
-        let response = try await NutritionAPI(client: client).resolvePhoto(base64: jpeg.base64EncodedString(), mimeType: "image/jpeg")
-        // Items that come with errors are zeroed placeholders.
-        guard response.errors?.isEmpty != false else { throw NutritionAPIError.invalidResponse }
-        guard !response.resolved.isEmpty else { throw NutritionAPIError.notFood }
-        try Task.checkCancellation()
-        let mode = try SettingsStore(session: session)?.current().entryMode ?? .freeform
-        try await store.addResolved(EntryBuilders.entry(
-            fromPhoto: response.resolved, totals: response.totals, entryId: RecordIDs.shared.next(), date: date, mode: mode, now: .now))
-        return .added(response.resolved.count)
-    }
-
-    private static func message(for error: any Error) -> String {
-        switch error as? NutritionAPIError {
-        case .notFood: "No food items identified"
-        case .rateLimit(.minuteLimit, _, _, _, _, _): "Slow down. Try again in a minute"
-        case .rateLimit: "Daily AI limit reached. Try again tomorrow."
-        default: "Failed to analyze photo"
-        }
+    private func finish(_ load: @escaping () async throws -> UIImage?) {
+        onPhoto(load)
+        dismiss()
     }
 }

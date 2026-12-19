@@ -23,7 +23,13 @@ struct HomeView: View {
                 .ignoresSafeArea(.keyboard)
                 HomeToolbar(home: home, isOnline: session.isOnline, isPro: session.subscriptions?.isPro == true)
                     .onGeometryChange(for: Double.self) { $0.size.height } action: { home.toolbarHeight = $0 }
+                if let toast = home.photoAnalysis.toast {
+                    PhotoToast(state: toast, onDismiss: home.photoAnalysis.dismiss)
+                        .padding(.bottom, home.toolbarHeight + 8)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
             }
+            .animation(.easeInOut(duration: 0.25), value: home.photoAnalysis.toast)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .principal) { dayNavigation }

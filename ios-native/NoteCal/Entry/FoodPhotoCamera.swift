@@ -3,6 +3,7 @@ import SwiftUI
 /// The system camera. Unlike `CameraPicker`, it keeps the whole photo, so no food is cropped away.
 struct FoodPhotoCamera: UIViewControllerRepresentable {
     @Environment(\.dismiss) private var dismiss
+    /// Has to close the camera too.
     let onPhoto: (UIImage) -> Void
 
     func makeUIViewController(context: Context) -> UIImagePickerController {
@@ -21,8 +22,7 @@ struct FoodPhotoCamera: UIViewControllerRepresentable {
         init(parent: FoodPhotoCamera) { self.parent = parent }
 
         func imagePickerController(_: UIImagePickerController, didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey: Any]) {
-            if let image = info[.originalImage] as? UIImage { parent.onPhoto(image) }
-            parent.dismiss()
+            if let image = info[.originalImage] as? UIImage { parent.onPhoto(image) } else { parent.dismiss() }
         }
 
         func imagePickerControllerDidCancel(_: UIImagePickerController) { parent.dismiss() }

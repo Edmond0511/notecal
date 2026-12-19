@@ -57,14 +57,15 @@ private actor FakeHealthStore: HealthStore {
         HealthSample(quantity: quantity, value: value, date: date, externalID: id)
     }
 
-    @Test func sumsItemsWithServingsAndConvertsMilligrams() {
+    /// The macros already include the servings, so servings must not multiply them again.
+    @Test func sumsScaledItemsAndConvertsMilligrams() {
         let samples = HealthClient.samples(for: entry([
             (Macros(kcal: 100, protein: 10, fat: 4, carbs: 20, fiber: 2, sugar: 3, sodium: 500, potassium: 250, water: 100), servings: 2),
             (Macros(kcal: 50, protein: 1, fat: 1, carbs: 5, sodium: 1000), servings: nil),
         ]))
         #expect(samples == [
-            sample(.energy, 250), sample(.protein, 21), sample(.fat, 9), sample(.carbs, 45), sample(.fiber, 4),
-            sample(.sugar, 6), sample(.sodium, 2), sample(.potassium, 0.5), sample(.water, 200),
+            sample(.energy, 150), sample(.protein, 11), sample(.fat, 5), sample(.carbs, 25), sample(.fiber, 2),
+            sample(.sugar, 3), sample(.sodium, 1.5), sample(.potassium, 0.25), sample(.water, 100),
         ])
     }
 

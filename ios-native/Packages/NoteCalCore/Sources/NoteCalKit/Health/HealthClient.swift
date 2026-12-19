@@ -92,7 +92,8 @@ public struct HealthClient: Sendable {
 
     static func samples(for entry: Entry) -> [HealthSample] {
         HealthQuantity.nutrition.compactMap { quantity in
-            let total = entry.items.reduce(0) { $0 + amount(of: quantity, in: $1.macros) * ($1.servings ?? 1) }
+            // Item macros are already scaled by servings (RN multiplied again).
+            let total = entry.items.reduce(0) { $0 + amount(of: quantity, in: $1.macros) }
             // HealthKit rejects non-positive values.
             guard total > 0 else { return nil }
             return HealthSample(quantity: quantity, value: total, date: entry.createdAt, externalID: entry.id)

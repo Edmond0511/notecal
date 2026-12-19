@@ -48,6 +48,10 @@ private let pro = ProCustomer(pro: ProEntitlement()), free = ProCustomer()
         return service
     }
 
+    private func phase(of service: SubscriptionService) -> PaywallPlans.Phase {
+        PaywallPlans(offering: service.offering, offeringError: service.offeringError, trialEligible: nil).phase
+    }
+
     private func eventually(_ condition: () -> Bool) async {
         for _ in 0..<10_000 where !condition() { await Task.yield() }
         #expect(condition())
@@ -157,9 +161,24 @@ private let pro = ProCustomer(pro: ProEntitlement()), free = ProCustomer()
         #expect(client.calls == ["info"])
     }
 
+    @Test func noCurrentOfferingIsAnErrorUntilOneLoads() async {
+        client.offering = nil
+        let service = await makeService()
+        #expect(phase(of: service) == .unavailable)
+        client.offering = [yearly]
+        await service.refreshOffering()
+        #expect(phase(of: service) == .ready)
+        client.offering = nil
+        await service.refreshOffering()
+        #expect(phase(of: service) == .ready && service.offering == [yearly])
+    }
+
     @Test func missingKeyLeavesTheClientUntouched() async throws {
         let service = SubscriptionService(client: client, reconcile: {})
         service.configure(apiKey: "")
+        #expect(phase(of: service) == .unavailable)
+        await service.refreshOffering()
+        #expect(phase(of: service) == .unavailable)
         await service.syncAuth(userID: "a")
         #expect(try await !service.restore() && client.calls.isEmpty)
         await #expect(throws: SubscriptionError.notConfigured) { try await service.purchase(yearly) }

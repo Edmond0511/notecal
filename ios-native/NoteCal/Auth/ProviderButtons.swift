@@ -67,12 +67,13 @@ struct ProviderButtons: View {
         guard let root = windows.first?.rootViewController else {
             throw AuthServiceError.failed(message: "Failed to sign in with Google")
         }
+        let nonce = AppleNonce()
         let result: GIDSignInResult
-        do { result = try await google.signIn(withPresenting: root) } catch GIDSignInError.canceled { throw CancellationError() }
+        do { result = try await google.signIn(withPresenting: root, hint: nil, additionalScopes: nil, nonce: nonce.sha256) } catch GIDSignInError.canceled { throw CancellationError() }
         guard let token = result.user.idToken?.tokenString else {
             throw AuthServiceError.failed(message: "No identity token received from Google")
         }
-        try await session.backend?.authService?.signInWithGoogle(idToken: token)
+        try await session.backend?.authService?.signInWithGoogle(idToken: token, rawNonce: nonce.raw)
     }
 }
 

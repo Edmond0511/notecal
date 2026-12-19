@@ -44,7 +44,8 @@ targets:
         NSPhotoLibraryAddUsageDescription: "NoteCal saves photos you take inside the app to your photo library."
         NSHealthShareUsageDescription: "NoteCal reads your body weight from Apple Health so you can see your full weight history without re-entering it."
         NSHealthUpdateUsageDescription: "NoteCal writes your logged meals (calories, macros, water) and weight entries to Apple Health so they appear alongside your other health data."
-        UILaunchScreen: {}
+        UILaunchScreen:
+          UIImageName: SplashLogo
         UIUserInterfaceStyle: Light
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
     entitlements:
@@ -60,3 +61,5 @@ targets:
         DEVELOPMENT_TEAM: L6M742B8MJ
         TARGETED_DEVICE_FAMILY: "1"
         SWIFT_VERSION: "6.0"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor

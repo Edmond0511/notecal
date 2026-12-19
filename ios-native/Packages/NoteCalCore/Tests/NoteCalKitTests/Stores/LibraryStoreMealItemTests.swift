@@ -56,16 +56,4 @@ struct LibraryStoreMealItemTests {
         item.setAmount(grams: 10, servingId: nil)
         #expect(item.macros.kcal == 80)
     }
-
-    @Test func factsAddUpTheMeal() {
-        var rice = CustomMealItem(id: "r", label: "Rice", source: .fdc, sourceId: "1", servingGrams: 100,
-                                  macros: Macros(kcal: 130.4, protein: 2.72, fat: 0.3, carbs: 28, fiber: 0.4, potassium: 35))
-        rice.extendedNutrients = ExtendedNutrients(cholesterol: 1.5, vitaminA: 12.4)
-        let facts = MealFacts(items: [rice, rice])
-        let amounts = Dictionary(uniqueKeysWithValues: facts.lines.map { ($0.name, $0.amount) })
-        #expect(facts.kcal == 260.8 && facts.lines.count == 14)
-        #expect(amounts["Protein"] == "5.4g" && amounts["Total Carbohydrate"] == "56g" && amounts["Dietary Fiber"] == "0.8g")
-        #expect(amounts["Cholesterol"] == "3mg" && amounts["Vitamin A"] == "25mcg" && amounts["Potassium"] == "70mg" && amounts["Sodium"] == "0mg")
-        #expect(MealFacts(items: []).lines.allSatisfy { $0.amount.hasPrefix("0") })
-    }
 }

@@ -53,6 +53,16 @@ private let pro = ProCustomer(pro: ProEntitlement()), free = ProCustomer()
         #expect(condition())
     }
 
+    @Test func onlyRenewingProductsCountAsAnActiveSubscription() async {
+        let service = await makeService()
+        client.logInResult = pro
+        await service.syncAuth(userID: "a")
+        #expect(service.isPro && !service.hasActiveSubscription)
+        client.logInResult = ProCustomer(pro: ProEntitlement(), hasActiveSubscription: true)
+        await service.syncAuth(userID: "b")
+        #expect(service.hasActiveSubscription)
+    }
+
     @Test func syncAuthReconcilesLastAndSkipsRestoreForPro() async {
         let service = await makeService()
         client.logInResult = pro

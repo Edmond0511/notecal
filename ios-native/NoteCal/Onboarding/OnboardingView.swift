@@ -66,6 +66,9 @@ struct OnboardingView: View {
         case .body: BodyStep(data: $flow.data)
         case .activity: ActivityStep(activity: $flow.data.activity)
         case .goal: GoalStep(goal: $flow.data.goal)
+        case .weightTarget: WeightTargetStep(data: $flow.data)
+        case .macros: MacrosStep(data: $flow.data)
+        case .health: HealthConnectStep()
         default: EmptyView()
         }
     }

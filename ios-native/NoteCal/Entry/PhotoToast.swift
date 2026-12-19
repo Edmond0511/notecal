@@ -31,13 +31,8 @@ struct PhotoToast: View {
         .gesture(DragGesture(minimumDistance: 10).onEnded { if $0.translation.height > 30 { onDismiss() } })
         .task(id: state) {
             guard state != .analyzing else { return }
-            // The sheet stays open behind a success, so it gets out of the way sooner.
-            var seconds = 3.0
-            if case .added = state {
-                UINotificationFeedbackGenerator().notificationOccurred(.success)
-                seconds = 1.5
-            }
-            do { try await Task.sleep(for: .seconds(seconds)) } catch { return }
+            if case .added = state { UINotificationFeedbackGenerator().notificationOccurred(.success) }
+            do { try await Task.sleep(for: .seconds(3)) } catch { return }
             onDismiss()
         }
     }

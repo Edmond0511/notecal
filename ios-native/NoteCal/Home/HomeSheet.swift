@@ -9,6 +9,7 @@ enum HomeSheet: Hashable, Identifiable {
 }
 
 struct HomeSheetView: View {
+    @Environment(AppSession.self) private var session
     let sheet: HomeSheet
     @Bindable var home: HomeState
 
@@ -18,7 +19,7 @@ struct HomeSheetView: View {
         case .calendar: CalendarSheet(selection: $home.day)
         case .goals: GoalsPopupView(date: home.day)
         case .barcode: BarcodeSheet(date: home.day)
-        case .photo: FoodPhotoSheet(date: home.day)
+        case .photo: FoodPhotoSheet { home.photoAnalysis.start(session: session, date: home.day, load: $0) }
         case .search: SearchSheet(date: home.day)
         case .water: WaterSheet(date: home.day)
         case .weight: WeightView(openToLog: true)

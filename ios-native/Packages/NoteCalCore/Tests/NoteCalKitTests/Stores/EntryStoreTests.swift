@@ -1,0 +1,106 @@
+import Foundation
+import NoteCalCore
+import SwiftData
+import Testing
+@testable import NoteCalKit
+
+private let day = "20260115"
+
+@MainActor @Suite(.stopsSessions) struct EntryStoreTests {
+    private let fixture: AppSessionFixture
+
+    init() async { fixture = await AppSessionFixture() }
+
+    private func launch(mode: EntryMode = .freeform, isPro: Bool = true) async throws -> (AppSession, EntryStore) {
+        fixture.proUserID = isPro ? userA : nil
+        let session = try await fixture.launch(as: userA)
+        try await eventually { session.subscriptions?.isPro == isPro }
+        let defaults = fixture.stores.defaults(for: userA)
+        var settings = try AppSettings.load(from: defaults)
+        settings.entryMode = mode
+        try settings.save(to: defaults)
+        return (session, try #require(EntryStore(session: session)))
+    }
+
+    private func entries(_ session: AppSession) throws -> [Entry] {
+        try ModelContext(#require(session.container)).fetch(FetchDescriptor<FoodEntryRecord>(sortBy: [SortDescriptor(\.createdAt)])).map(\.value)
+    }
+
+    private func healthState() throws -> HealthDirtyState { try HealthDirtyStore(defaults: fixture.stores.defaults(for: userA)).load() }
+
+    @Test func needsAnOpenUserStore() {
+        #expect(EntryStore(session: fixture.makeSession()) == nil)
+    }
+
+    @Test func saveDocumentUpsertsWithoutTouchingEntries() async throws {
+        let (session, store) = try await launch()
+        try await store.saveDocument(date: day, content: "eg")
+        try await store.saveDocument(date: day, content: "egg")
+        #expect(try documents(in: #require(session.container)) == ["egg"])
+        #expect(try fixture.state(userA).dirty.documents == [day])
+        #expect(try entries(session).isEmpty)
+    }
+
+    @Test func applyDocumentAddsResolvesAndRemovesEntries() async throws {
+        let (session, store) = try await launch(mode: .dash)
+        try await store.applyDocument(date: day, content: "Lunch\n- egg\n- 1l water\n-")
+        var stored = try entries(session)
+        #expect(stored.map(\.rawText) == ["- egg", "- 1l water"] && stored.map(\.status) == [.pending, .ok])
+        #expect(stored[1].items == [EntryParsing.waterItem(entryId: stored[1].id, amountMl: 1000)] && stored[1].inlineKcal == 0)
+        #expect(try fixture.state(userA).dirty.food_entries == stored.map(\.id) && fixture.state(userA).dirty.documents == [day])
+        #expect(try healthState().writes.food_entries == stored.map(\.id))
+
+        await fixture.resolver.open()
+        try await eventually { try entries(session).allSatisfy { $0.status == .ok } }
+        #expect(await fixture.resolver.texts == ["egg"])
+
+        let egg = stored[0].id
+        try await store.applyDocument(date: day, content: "- 1l water")
+        stored = try entries(session)
+        #expect(stored.map(\.rawText) == ["- 1l water"])
+        #expect(await fixture.remote.tombstones == [.foodEntries: ["id": egg]])
+        #expect(try healthState().deletes.food_entries == [egg])
+        #expect(try !fixture.state(userA).dirty.food_entries.contains(egg))
+    }
+
+    @Test func applyDocumentOnlyTouchesItsDayAndKeepsEntriesOfAnEmptyNote() async throws {
+        let (session, store) = try await launch()
+        try await store.applyDocument(date: "20260114", content: "rice")
+        try await store.applyDocument(date: day, content: "egg")
+        try await store.applyDocument(date: day, content: "")
+        #expect(try entries(session).map(\.rawText) == ["rice", "egg"])
+    }
+
+    @Test func overlappingAppliesDoNotDuplicateEntries() async throws {
+        let (session, store) = try await launch()
+        async let first: Void = store.applyDocument(date: day, content: "egg")
+        async let second: Void = store.applyDocument(date: day, content: "egg\ntoast")
+        _ = try await (first, second)
+        #expect(try entries(session).map(\.rawText).sorted() == ["egg", "toast"])
+    }
+
+    @Test func deletingCancelsTheRequest() async throws {
+        let (session, store) = try await launch()
+        try await store.applyDocument(date: day, content: "egg")
+        let id = try #require(try entries(session).first).id, queue = try #require(session.services).queue
+        #expect(await queue.contains(entryId: id))
+        try await store.deleteEntries(ids: [id, "unknown"])
+        #expect(await !queue.contains(entryId: id))
+        #expect(try entries(session).isEmpty && healthState().deletes.food_entries == [id])
+    }
+
+    @Test(arguments: [(EntryMode.dash, "- egg\n- 250ml water"), (.freeform, "- egg\n250ml water")])
+    func loggedWaterSurvivesTheNextReconcile(mode: EntryMode, note: String) async throws {
+        let (session, store) = try await launch(mode: mode)
+        try await store.applyDocument(date: day, content: "- egg")
+        try await store.logWater(ml: 249.6, date: day)
+        try await store.logWater(ml: 0.4, date: day)
+        #expect(try documents(in: #require(session.container)) == [note])
+        let before = try entries(session)
+        try await store.applyDocument(date: day, content: note)
+        #expect(try entries(session) == before && before.count == 2)
+        let water = try #require(before.last)
+        #expect(water.status == .ok && water.items.first?.macros.water == 250)
+        #expect(try healthState().writes.food_entries.contains(water.id) && fixture.state(userA).dirty.food_entries.contains(water.id))
+    }
+}

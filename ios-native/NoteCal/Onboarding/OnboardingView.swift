@@ -138,7 +138,7 @@ struct OnboardingView: View {
     }
 }
 
-private extension OnboardingStep {
+extension OnboardingStep {
     var heading: (title: String, subtitle: String)? {
         switch self {
         case .sex: ("Choose your gender", "Used to estimate calories")

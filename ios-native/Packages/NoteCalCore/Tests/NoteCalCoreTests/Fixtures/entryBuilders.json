@@ -1,0 +1,3511 @@
+[
+ {
+  "name": "default serving",
+  "fn": "barcode",
+  "mode": "dash",
+  "source": {
+   "barcode": "0123",
+   "foodId": "42",
+   "name": "Mac & Cheese (hot) é/ü!*'",
+   "brand": "Acme",
+   "servings": [
+    {
+     "servingId": "cup",
+     "description": "1 cup",
+     "macros": {
+      "kcal": 212.5,
+      "protein": 7.25,
+      "fat": 3.15,
+      "carbs": 38.05,
+      "fiber": 4
+     }
+    },
+    {
+     "servingId": "bar",
+     "description": "1 bar (45 g)",
+     "metricAmount": 45,
+     "metricUnit": "g",
+     "macros": {
+      "kcal": 190,
+      "protein": 10.5,
+      "fat": 7.2,
+      "carbs": 21,
+      "sugar": 5.5,
+      "sodium": 140
+     }
+    },
+    {
+     "servingId": "100g",
+     "description": "100 g",
+     "metricAmount": 100,
+     "metricUnit": "g",
+     "macros": {
+      "kcal": 422,
+      "protein": 23.3,
+      "fat": 16,
+      "carbs": 46.7
+     },
+     "extendedNutrients": {
+      "iron": 2.5
+     }
+    }
+   ]
+  },
+  "out": {
+   "id": "1768465800000",
+   "date": "20260115",
+   "rawText": "— Mac & Cheese (hot) é/ü!*'",
+   "inlineKcal": 190,
+   "status": "ok",
+   "items": [
+    {
+     "id": "1768465800000-barcode-0",
+     "entryId": "1768465800000",
+     "label": "Mac & Cheese (hot) é/ü!*'",
+     "brand": "Acme",
+     "qty": 45,
+     "unit": "g",
+     "source": "FS",
+     "sourceId": "42",
+     "macros": {
+      "kcal": 190,
+      "protein": 10.5,
+      "fat": 7.2,
+      "carbs": 21,
+      "sugar": 5.5,
+      "sodium": 140
+     },
+     "originalMacros": {
+      "kcal": 190,
+      "protein": 10.5,
+      "fat": 7.2,
+      "carbs": 21,
+      "sugar": 5.5,
+      "sodium": 140
+     },
+     "confidence": 0.95,
+     "citations": [
+      {
+       "provider": "FatSecret",
+       "url": "https://www.fatsecret.com/calories-nutrition/search?q=Mac%20%26%20Cheese%20(hot)%20%C3%A9%2F%C3%BC!*'"
+      }
+     ],
+     "reasoning": {
+      "interpretation": "Scanned barcode 0123 (Acme)\n• Nutrition data from FatSecret database\n• Serving: 1 bar (45 g)",
+      "assumptions": [],
+      "dataSource": "[Powered by fatsecret Platform API](https://platform.fatsecret.com)"
+     },
+     "barcode": "0123",
+     "fsServings": [
+      {
+       "servingId": "cup",
+       "description": "1 cup",
+       "macros": {
+        "kcal": 212.5,
+        "protein": 7.25,
+        "fat": 3.15,
+        "carbs": 38.05,
+        "fiber": 4
+       }
+      },
+      {
+       "servingId": "bar",
+       "description": "1 bar (45 g)",
+       "metricAmount": 45,
+       "metricUnit": "g",
+       "macros": {
+        "kcal": 190,
+        "protein": 10.5,
+        "fat": 7.2,
+        "carbs": 21,
+        "sugar": 5.5,
+        "sodium": 140
+       }
+      },
+      {
+       "servingId": "100g",
+       "description": "100 g",
+       "metricAmount": 100,
+       "metricUnit": "g",
+       "macros": {
+        "kcal": 422,
+        "protein": 23.3,
+        "fat": 16,
+        "carbs": 46.7
+       },
+       "extendedNutrients": {
+        "iron": 2.5
+       }
+      }
+     ],
+     "fsSelectedServingId": "bar"
+    }
+   ],
+   "createdAt": "2026-01-15T08:30:00.000Z",
+   "updatedAt": "2026-01-15T08:30:00.000Z"
+  }
+ },
+ {
+  "name": "- two eggs",
+  "fn": "saved",
+  "mode": "dash",
+  "source": {
+   "id": "s1",
+   "rawText": "- two eggs",
+   "items": [
+    {
+     "id": "a",
+     "entryId": "",
+     "label": "Egg",
+     "qty": 2,
+     "unit": "large",
+     "source": "ai",
+     "sourceId": "",
+     "macros": {
+      "kcal": 143,
+      "protein": 12.6,
+      "fat": 9.5,
+      "carbs": 0.7
+     },
+     "confidence": 0.9,
+     "citations": [],
+     "servings": 2
+    },
+    {
+     "id": "b",
+     "entryId": "",
+     "label": "Egg",
+     "qty": 2,
+     "unit": "large",
+     "source": "ai",
+     "sourceId": "",
+     "macros": {
+      "kcal": 143,
+      "protein": 12.6,
+      "fat": 9.5,
+      "carbs": 0.7
+     },
+     "confidence": 0.9,
+     "citations": []
+    }
+   ],
+   "totalKcal": 286,
+   "createdAt": "1970-01-01T00:00:00.000Z",
+   "lastUsedAt": "1970-01-01T00:00:00.000Z",
+   "usageCount": 3
+  },
+  "out": {
+   "id": "1768465800000",
+   "date": "20260115",
+   "rawText": "- two eggs",
+   "inlineKcal": 286,
+   "status": "ok",
+   "items": [
+    {
+     "id": "1768465800000-a",
+     "entryId": "1768465800000",
+     "label": "Egg",
+     "qty": 2,
+     "unit": "large",
+     "source": "ai",
+     "sourceId": "",
+     "macros": {
+      "kcal": 143,
+      "protein": 12.6,
+      "fat": 9.5,
+      "carbs": 0.7
+     },
+     "confidence": 0.9,
+     "citations": [],
+     "servings": 2
+    },
+    {
+     "id": "1768465800000-b",
+     "entryId": "1768465800000",
+     "label": "Egg",
+     "qty": 2,
+     "unit": "large",
+     "source": "ai",
+     "sourceId": "",
+     "macros": {
+      "kcal": 143,
+      "protein": 12.6,
+      "fat": 9.5,
+      "carbs": 0.7
+     },
+     "confidence": 0.9,
+     "citations": []
+    }
+   ],
+   "createdAt": "2026-01-15T08:30:00.000Z",
+   "updatedAt": "2026-01-15T08:30:00.000Z"
+  }
+ },
+ {
+  "name": "—two eggs",
+  "fn": "saved",
+  "mode": "dash",
+  "source": {
+   "id": "s1",
+   "rawText": "—two eggs",
+   "items": [
+    {
+     "id": "a",
+     "entryId": "",
+     "label": "Egg",
+     "qty": 2,
+     "unit": "large",
+     "source": "ai",
+     "sourceId": "",
+     "macros": {
+      "kcal": 143,
+      "protein": 12.6,
+      "fat": 9.5,
+      "carbs": 0.7
+     },
+     "confidence": 0.9,
+     "citations": [],
+     "servings": 2
+    },
+    {
+     "id": "b",
+     "entryId": "",
+     "label": "Egg",
+     "qty": 2,
+     "unit": "large",
+     "source": "ai",
+     "sourceId": "",
+     "macros": {
+      "kcal": 143,
+      "protein": 12.6,
+      "fat": 9.5,
+      "carbs": 0.7
+     },
+     "confidence": 0.9,
+     "citations": []
+    }
+   ],
+   "totalKcal": 286,
+   "createdAt": "1970-01-01T00:00:00.000Z",
+   "lastUsedAt": "1970-01-01T00:00:00.000Z",
+   "usageCount": 3
+  },
+  "out": {
+   "id": "1768465800000",
+   "date": "20260115",
+   "rawText": "—two eggs",
+   "inlineKcal": 286,
+   "status": "ok",
+   "items": [
+    {
+     "id": "1768465800000-a",
+     "entryId": "1768465800000",
+     "label": "Egg",
+     "qty": 2,
+     "unit": "large",
+     "source": "ai",
+     "sourceId": "",
+     "macros": {
+      "kcal": 143,
+      "protein": 12.6,
+      "fat": 9.5,
+      "carbs": 0.7
+     },
+     "confidence": 0.9,
+     "citations": [],
+     "servings": 2
+    },
+    {
+     "id": "1768465800000-b",
+     "entryId": "1768465800000",
+     "label": "Egg",
+     "qty": 2,
+     "unit": "large",
+     "source": "ai",
+     "sourceId": "",
+     "macros": {
+      "kcal": 143,
+      "protein": 12.6,
+      "fat": 9.5,
+      "carbs": 0.7
+     },
+     "confidence": 0.9,
+     "citations": []
+    }
+   ],
+   "createdAt": "2026-01-15T08:30:00.000Z",
+   "updatedAt": "2026-01-15T08:30:00.000Z"
+  }
+ },
+ {
+  "name": "two - eggs",
+  "fn": "saved",
+  "mode": "dash",
+  "source": {
+   "id": "s1",
+   "rawText": "two - eggs",
+   "items": [
+    {
+     "id": "a",
+     "entryId": "",
+     "label": "Egg",
+     "qty": 2,
+     "unit": "large",
+     "source": "ai",
+     "sourceId": "",
+     "macros": {
+      "kcal": 143,
+      "protein": 12.6,
+      "fat": 9.5,
+      "carbs": 0.7
+     },
+     "confidence": 0.9,
+     "citations": [],
+     "servings": 2
+    },
+    {
+     "id": "b",
+     "entryId": "",
+     "label": "Egg",
+     "qty": 2,
+     "unit": "large",
+     "source": "ai",
+     "sourceId": "",
+     "macros": {
+      "kcal": 143,
+      "protein": 12.6,
+      "fat": 9.5,
+      "carbs": 0.7
+     },
+     "confidence": 0.9,
+     "citations": []
+    }
+   ],
+   "totalKcal": 286,
+   "createdAt": "1970-01-01T00:00:00.000Z",
+   "lastUsedAt": "1970-01-01T00:00:00.000Z",
+   "usageCount": 3
+  },
+  "out": {
+   "id": "1768465800000",
+   "date": "20260115",
+   "rawText": "two - eggs",
+   "inlineKcal": 286,
+   "status": "ok",
+   "items": [
+    {
+     "id": "1768465800000-a",
+     "entryId": "1768465800000",
+     "label": "Egg",
+     "qty": 2,
+     "unit": "large",
+     "source": "ai",
+     "sourceId": "",
+     "macros": {
+      "kcal": 143,
+      "protein": 12.6,
+      "fat": 9.5,
+      "carbs": 0.7
+     },
+     "confidence": 0.9,
+     "citations": [],
+     "servings": 2
+    },
+    {
+     "id": "1768465800000-b",
+     "entryId": "1768465800000",
+     "label": "Egg",
+     "qty": 2,
+     "unit": "large",
+     "source": "ai",
+     "sourceId": "",
+     "macros": {
+      "kcal": 143,
+      "protein": 12.6,
+      "fat": 9.5,
+      "carbs": 0.7
+     },
+     "confidence": 0.9,
+     "citations": []
+    }
+   ],
+   "createdAt": "2026-01-15T08:30:00.000Z",
+   "updatedAt": "2026-01-15T08:30:00.000Z"
+  }
+ },
+ {
+  "name": "every source",
+  "fn": "meal",
+  "mode": "dash",
+  "source": {
+   "id": "m1",
+   "name": "Breakfast bowl",
+   "totalMacros": {
+    "kcal": 760.5,
+    "protein": 42,
+    "fat": 28.8,
+    "carbs": 84
+   },
+   "createdAt": "1970-01-01T00:00:00.000Z",
+   "updatedAt": "1970-01-01T00:00:00.000Z",
+   "lastUsedAt": "1970-01-01T00:00:00.000Z",
+   "usageCount": 1,
+   "items": [
+    {
+     "id": "i",
+     "label": "Oats & milk",
+     "sourceId": "42",
+     "servingGrams": 45.5,
+     "macros": {
+      "kcal": 190,
+      "protein": 10.5,
+      "fat": 7.2,
+      "carbs": 21
+     },
+     "source": "FS",
+     "brand": "Acme",
+     "fsServings": [
+      {
+       "servingId": "cup",
+       "description": "1 cup",
+       "macros": {
+        "kcal": 212.5,
+        "protein": 7.25,
+        "fat": 3.15,
+        "carbs": 38.05,
+        "fiber": 4
+       }
+      },
+      {
+       "servingId": "bar",
+       "description": "1 bar (45 g)",
+       "metricAmount": 45,
+       "metricUnit": "g",
+       "macros": {
+        "kcal": 190,
+        "protein": 10.5,
+        "fat": 7.2,
+        "carbs": 21,
+        "sugar": 5.5,
+        "sodium": 140
+       }
+      }
+     ],
+     "fsSelectedServingId": "bar"
+    },
+    {
+     "id": "i",
+     "label": "Oats & milk",
+     "sourceId": "42",
+     "servingGrams": 45.5,
+     "macros": {
+      "kcal": 190,
+      "protein": 10.5,
+      "fat": 7.2,
+      "carbs": 21
+     },
+     "source": "FS",
+     "fsServings": [
+      {
+       "servingId": "cup",
+       "description": "1 cup",
+       "macros": {
+        "kcal": 212.5,
+        "protein": 7.25,
+        "fat": 3.15,
+        "carbs": 38.05,
+        "fiber": 4
+       }
+      },
+      {
+       "servingId": "bar",
+       "description": "1 bar (45 g)",
+       "metricAmount": 45,
+       "metricUnit": "g",
+       "macros": {
+        "kcal": 190,
+        "protein": 10.5,
+        "fat": 7.2,
+        "carbs": 21,
+        "sugar": 5.5,
+        "sodium": 140
+       }
+      }
+     ],
+     "fsSelectedServingId": "gone"
+    },
+    {
+     "id": "i",
+     "label": "Oats & milk",
+     "sourceId": "42",
+     "servingGrams": 44.4,
+     "macros": {
+      "kcal": 190,
+      "protein": 10.5,
+      "fat": 7.2,
+      "carbs": 21
+     },
+     "source": "FS",
+     "fsServings": []
+    },
+    {
+     "id": "i",
+     "label": "Oats & milk",
+     "sourceId": "171688",
+     "servingGrams": 45.5,
+     "macros": {
+      "kcal": 190,
+      "protein": 10.5,
+      "fat": 7.2,
+      "carbs": 21
+     },
+     "source": "FDC"
+    },
+    {
+     "id": "i",
+     "label": "Oats & milk",
+     "sourceId": "737628",
+     "servingGrams": 45.5,
+     "macros": {
+      "kcal": 190,
+      "protein": 10.5,
+      "fat": 7.2,
+      "carbs": 21
+     },
+     "source": "OFF"
+    }
+   ]
+  },
+  "out": {
+   "id": "1768465800000",
+   "date": "20260115",
+   "rawText": "— Breakfast bowl",
+   "inlineKcal": 760.5,
+   "status": "ok",
+   "items": [
+    {
+     "id": "1768465800000-meal-0",
+     "entryId": "1768465800000",
+     "label": "Oats & milk",
+     "brand": "Acme",
+     "qty": 45.5,
+     "unit": "g",
+     "source": "FS",
+     "sourceId": "42",
+     "macros": {
+      "kcal": 190,
+      "protein": 10.5,
+      "fat": 7.2,
+      "carbs": 21
+     },
+     "confidence": 0.95,
+     "citations": [
+      {
+       "provider": "FatSecret",
+       "url": "https://www.fatsecret.com/calories-nutrition/search?q=Oats%20%26%20milk"
+      }
+     ],
+     "reasoning": {
+      "interpretation": "Oats & milk\n• Nutrition data from FatSecret database\n• Serving: 1 bar (45 g)",
+      "assumptions": [],
+      "dataSource": "[Powered by fatsecret Platform API](https://platform.fatsecret.com)"
+     },
+     "fsServings": [
+      {
+       "servingId": "cup",
+       "description": "1 cup",
+       "macros": {
+        "kcal": 212.5,
+        "protein": 7.25,
+        "fat": 3.15,
+        "carbs": 38.05,
+        "fiber": 4
+       }
+      },
+      {
+       "servingId": "bar",
+       "description": "1 bar (45 g)",
+       "metricAmount": 45,
+       "metricUnit": "g",
+       "macros": {
+        "kcal": 190,
+        "protein": 10.5,
+        "fat": 7.2,
+        "carbs": 21,
+        "sugar": 5.5,
+        "sodium": 140
+       }
+      }
+     ],
+     "fsSelectedServingId": "bar"
+    },
+    {
+     "id": "1768465800000-meal-1",
+     "entryId": "1768465800000",
+     "label": "Oats & milk",
+     "qty": 45.5,
+     "unit": "g",
+     "source": "FS",
+     "sourceId": "42",
+     "macros": {
+      "kcal": 190,
+      "protein": 10.5,
+      "fat": 7.2,
+      "carbs": 21
+     },
+     "confidence": 0.95,
+     "citations": [
+      {
+       "provider": "FatSecret",
+       "url": "https://www.fatsecret.com/calories-nutrition/search?q=Oats%20%26%20milk"
+      }
+     ],
+     "reasoning": {
+      "interpretation": "Oats & milk\n• Nutrition data from FatSecret database\n• Serving: 1 cup",
+      "assumptions": [],
+      "dataSource": "[Powered by fatsecret Platform API](https://platform.fatsecret.com)"
+     },
+     "fsServings": [
+      {
+       "servingId": "cup",
+       "description": "1 cup",
+       "macros": {
+        "kcal": 212.5,
+        "protein": 7.25,
+        "fat": 3.15,
+        "carbs": 38.05,
+        "fiber": 4
+       }
+      },
+      {
+       "servingId": "bar",
+       "description": "1 bar (45 g)",
+       "metricAmount": 45,
+       "metricUnit": "g",
+       "macros": {
+        "kcal": 190,
+        "protein": 10.5,
+        "fat": 7.2,
+        "carbs": 21,
+        "sugar": 5.5,
+        "sodium": 140
+       }
+      }
+     ],
+     "fsSelectedServingId": "gone"
+    },
+    {
+     "id": "1768465800000-meal-2",
+     "entryId": "1768465800000",
+     "label": "Oats & milk",
+     "qty": 44.4,
+     "unit": "g",
+     "source": "FS",
+     "sourceId": "42",
+     "macros": {
+      "kcal": 190,
+      "protein": 10.5,
+      "fat": 7.2,
+      "carbs": 21
+     },
+     "confidence": 0.95,
+     "citations": [
+      {
+       "provider": "FatSecret",
+       "url": "https://www.fatsecret.com/calories-nutrition/search?q=Oats%20%26%20milk"
+      }
+     ],
+     "reasoning": {
+      "interpretation": "Oats & milk\n• Nutrition data from FatSecret database\n• Serving size: 44g",
+      "assumptions": [],
+      "dataSource": "[Powered by fatsecret Platform API](https://platform.fatsecret.com)"
+     },
+     "fsServings": []
+    },
+    {
+     "id": "1768465800000-meal-3",
+     "entryId": "1768465800000",
+     "label": "Oats & milk",
+     "qty": 45.5,
+     "unit": "g",
+     "source": "FDC",
+     "sourceId": "171688",
+     "macros": {
+      "kcal": 190,
+      "protein": 10.5,
+      "fat": 7.2,
+      "carbs": 21
+     },
+     "confidence": 0.95,
+     "citations": [
+      {
+       "provider": "USDA FoodData Central",
+       "url": "https://fdc.nal.usda.gov/fdc-app.html#/food-details/171688/nutrients"
+      }
+     ],
+     "reasoning": {
+      "interpretation": "Oats & milk\n• Nutrition data from USDA FoodData Central\n• Serving size: 46g",
+      "assumptions": [],
+      "dataSource": "USDA FoodData Central (FDC)"
+     }
+    },
+    {
+     "id": "1768465800000-meal-4",
+     "entryId": "1768465800000",
+     "label": "Oats & milk",
+     "qty": 45.5,
+     "unit": "g",
+     "source": "OFF",
+     "sourceId": "737628",
+     "macros": {
+      "kcal": 190,
+      "protein": 10.5,
+      "fat": 7.2,
+      "carbs": 21
+     },
+     "confidence": 0.95,
+     "citations": [
+      {
+       "provider": "Open Food Facts",
+       "url": "https://world.openfoodfacts.org/product/737628"
+      }
+     ],
+     "reasoning": {
+      "interpretation": "Oats & milk\n• Nutrition data from Open Food Facts\n• Serving size: 46g",
+      "assumptions": [],
+      "dataSource": "Open Food Facts (OFF)"
+     }
+    }
+   ],
+   "createdAt": "2026-01-15T08:30:00.000Z",
+   "updatedAt": "2026-01-15T08:30:00.000Z"
+  }
+ },
+ {
+  "name": "two items",
+  "fn": "photo",
+  "mode": "dash",
+  "source": {
+   "resolved": [
+    {
+     "id": "",
+     "entryId": "old",
+     "label": "Egg",
+     "qty": 2,
+     "unit": "large",
+     "source": "ai",
+     "sourceId": "",
+     "macros": {
+      "kcal": 143,
+      "protein": 12.6,
+      "fat": 9.5,
+      "carbs": 0.7
+     },
+     "confidence": 0.9,
+     "citations": []
+    },
+    {
+     "id": "api",
+     "entryId": "old",
+     "label": "Toast",
+     "qty": 2,
+     "unit": "large",
+     "source": "FDC",
+     "sourceId": "",
+     "macros": {
+      "kcal": 143,
+      "protein": 12.6,
+      "fat": 9.5,
+      "carbs": 0.7
+     },
+     "confidence": 0.9,
+     "citations": []
+    }
+   ],
+   "totals": {
+    "kcal": 286,
+    "protein": 25.2,
+    "fat": 19,
+    "carbs": 1.4
+   }
+  },
+  "out": {
+   "id": "1768465800000",
+   "date": "20260115",
+   "rawText": "— Egg, Toast",
+   "inlineKcal": 286,
+   "status": "ok",
+   "items": [
+    {
+     "id": "1768465800000-photo-0",
+     "entryId": "1768465800000",
+     "label": "Egg",
+     "qty": 2,
+     "unit": "large",
+     "source": "ai",
+     "sourceId": "",
+     "macros": {
+      "kcal": 143,
+      "protein": 12.6,
+      "fat": 9.5,
+      "carbs": 0.7
+     },
+     "confidence": 0.9,
+     "citations": []
+    },
+    {
+     "id": "1768465800000-photo-1",
+     "entryId": "1768465800000",
+     "label": "Toast",
+     "qty": 2,
+     "unit": "large",
+     "source": "FDC",
+     "sourceId": "",
+     "macros": {
+      "kcal": 143,
+      "protein": 12.6,
+      "fat": 9.5,
+      "carbs": 0.7
+     },
+     "confidence": 0.9,
+     "citations": []
+    }
+   ],
+   "createdAt": "2026-01-15T08:30:00.000Z",
+   "updatedAt": "2026-01-15T08:30:00.000Z"
+  }
+ },
+ {
+  "name": "fatsecret",
+  "fn": "search",
+  "mode": "dash",
+  "source": {
+   "source": "FS",
+   "foodId": "42",
+   "name": "Bar, 50%",
+   "brand": "Acme",
+   "fsServings": [
+    {
+     "servingId": "cup",
+     "description": "1 cup",
+     "macros": {
+      "kcal": 212.5,
+      "protein": 7.25,
+      "fat": 3.15,
+      "carbs": 38.05,
+      "fiber": 4
+     }
+    },
+    {
+     "servingId": "bar",
+     "description": "1 bar (45 g)",
+     "metricAmount": 45,
+     "metricUnit": "g",
+     "macros": {
+      "kcal": 190,
+      "protein": 10.5,
+      "fat": 7.2,
+      "carbs": 21,
+      "sugar": 5.5,
+      "sodium": 140
+     }
+    },
+    {
+     "servingId": "100g",
+     "description": "100 g",
+     "metricAmount": 100,
+     "metricUnit": "g",
+     "macros": {
+      "kcal": 422,
+      "protein": 23.3,
+      "fat": 16,
+      "carbs": 46.7
+     },
+     "extendedNutrients": {
+      "iron": 2.5
+     }
+    }
+   ]
+  },
+  "grams": 250,
+  "out": {
+   "id": "1768465800000",
+   "date": "20260115",
+   "rawText": "— Bar, 50%",
+   "inlineKcal": 190,
+   "status": "ok",
+   "items": [
+    {
+     "id": "1768465800000-dbsearch-0",
+     "entryId": "1768465800000",
+     "label": "Bar, 50%",
+     "brand": "Acme",
+     "qty": 45,
+     "unit": "g",
+     "source": "FS",
+     "sourceId": "42",
+     "macros": {
+      "kcal": 190,
+      "protein": 10.5,
+      "fat": 7.2,
+      "carbs": 21,
+      "sugar": 5.5,
+      "sodium": 140
+     },
+     "originalMacros": {
+      "kcal": 190,
+      "protein": 10.5,
+      "fat": 7.2,
+      "carbs": 21,
+      "sugar": 5.5,
+      "sodium": 140
+     },
+     "confidence": 0.95,
+     "citations": [
+      {
+       "provider": "FatSecret",
+       "url": "https://www.fatsecret.com/calories-nutrition/search?q=Bar%2C%2050%25"
+      }
+     ],
+     "reasoning": {
+      "interpretation": "• Nutrition data from FatSecret database\n• Serving: 1 bar (45 g)",
+      "assumptions": [],
+      "dataSource": "[Powered by fatsecret Platform API](https://platform.fatsecret.com)"
+     },
+     "fsServings": [
+      {
+       "servingId": "cup",
+       "description": "1 cup",
+       "macros": {
+        "kcal": 212.5,
+        "protein": 7.25,
+        "fat": 3.15,
+        "carbs": 38.05,
+        "fiber": 4
+       }
+      },
+      {
+       "servingId": "bar",
+       "description": "1 bar (45 g)",
+       "metricAmount": 45,
+       "metricUnit": "g",
+       "macros": {
+        "kcal": 190,
+        "protein": 10.5,
+        "fat": 7.2,
+        "carbs": 21,
+        "sugar": 5.5,
+        "sodium": 140
+       }
+      },
+      {
+       "servingId": "100g",
+       "description": "100 g",
+       "metricAmount": 100,
+       "metricUnit": "g",
+       "macros": {
+        "kcal": 422,
+        "protein": 23.3,
+        "fat": 16,
+        "carbs": 46.7
+       },
+       "extendedNutrients": {
+        "iron": 2.5
+       }
+      }
+     ],
+     "fsSelectedServingId": "bar"
+    }
+   ],
+   "createdAt": "2026-01-15T08:30:00.000Z",
+   "updatedAt": "2026-01-15T08:30:00.000Z"
+  }
+ },
+ {
+  "name": "default serving",
+  "fn": "barcode",
+  "mode": "freeform",
+  "source": {
+   "barcode": "0123",
+   "foodId": "42",
+   "name": "Mac & Cheese (hot) é/ü!*'",
+   "brand": "Acme",
+   "servings": [
+    {
+     "servingId": "cup",
+     "description": "1 cup",
+     "macros": {
+      "kcal": 212.5,
+      "protein": 7.25,
+      "fat": 3.15,
+      "carbs": 38.05,
+      "fiber": 4
+     }
+    },
+    {
+     "servingId": "bar",
+     "description": "1 bar (45 g)",
+     "metricAmount": 45,
+     "metricUnit": "g",
+     "macros": {
+      "kcal": 190,
+      "protein": 10.5,
+      "fat": 7.2,
+      "carbs": 21,
+      "sugar": 5.5,
+      "sodium": 140
+     }
+    },
+    {
+     "servingId": "100g",
+     "description": "100 g",
+     "metricAmount": 100,
+     "metricUnit": "g",
+     "macros": {
+      "kcal": 422,
+      "protein": 23.3,
+      "fat": 16,
+      "carbs": 46.7
+     },
+     "extendedNutrients": {
+      "iron": 2.5
+     }
+    }
+   ]
+  },
+  "out": {
+   "id": "1768465800000",
+   "date": "20260115",
+   "rawText": "Mac & Cheese (hot) é/ü!*'",
+   "inlineKcal": 190,
+   "status": "ok",
+   "items": [
+    {
+     "id": "1768465800000-barcode-0",
+     "entryId": "1768465800000",
+     "label": "Mac & Cheese (hot) é/ü!*'",
+     "brand": "Acme",
+     "qty": 45,
+     "unit": "g",
+     "source": "FS",
+     "sourceId": "42",
+     "macros": {
+      "kcal": 190,
+      "protein": 10.5,
+      "fat": 7.2,
+      "carbs": 21,
+      "sugar": 5.5,
+      "sodium": 140
+     },
+     "originalMacros": {
+      "kcal": 190,
+      "protein": 10.5,
+      "fat": 7.2,
+      "carbs": 21,
+      "sugar": 5.5,
+      "sodium": 140
+     },
+     "confidence": 0.95,
+     "citations": [
+      {
+       "provider": "FatSecret",
+       "url": "https://www.fatsecret.com/calories-nutrition/search?q=Mac%20%26%20Cheese%20(hot)%20%C3%A9%2F%C3%BC!*'"
+      }
+     ],
+     "reasoning": {
+      "interpretation": "Scanned barcode 0123 (Acme)\n• Nutrition data from FatSecret database\n• Serving: 1 bar (45 g)",
+      "assumptions": [],
+      "dataSource": "[Powered by fatsecret Platform API](https://platform.fatsecret.com)"
+     },
+     "barcode": "0123",
+     "fsServings": [
+      {
+       "servingId": "cup",
+       "description": "1 cup",
+       "macros": {
+        "kcal": 212.5,
+        "protein": 7.25,
+        "fat": 3.15,
+        "carbs": 38.05,
+        "fiber": 4
+       }
+      },
+      {
+       "servingId": "bar",
+       "description": "1 bar (45 g)",
+       "metricAmount": 45,
+       "metricUnit": "g",
+       "macros": {
+        "kcal": 190,
+        "protein": 10.5,
+        "fat": 7.2,
+        "carbs": 21,
+        "sugar": 5.5,
+        "sodium": 140
+       }
+      },
+      {
+       "servingId": "100g",
+       "description": "100 g",
+       "metricAmount": 100,
+       "metricUnit": "g",
+       "macros": {
+        "kcal": 422,
+        "protein": 23.3,
+        "fat": 16,
+        "carbs": 46.7
+       },
+       "extendedNutrients": {
+        "iron": 2.5
+       }
+      }
+     ],
+     "fsSelectedServingId": "bar"
+    }
+   ],
+   "createdAt": "2026-01-15T08:30:00.000Z",
+   "updatedAt": "2026-01-15T08:30:00.000Z"
+  }
+ },
+ {
+  "name": "- two eggs",
+  "fn": "saved",
+  "mode": "freeform",
+  "source": {
+   "id": "s1",
+   "rawText": "- two eggs",
+   "items": [
+    {
+     "id": "a",
+     "entryId": "",
+     "label": "Egg",
+     "qty": 2,
+     "unit": "large",
+     "source": "ai",
+     "sourceId": "",
+     "macros": {
+      "kcal": 143,
+      "protein": 12.6,
+      "fat": 9.5,
+      "carbs": 0.7
+     },
+     "confidence": 0.9,
+     "citations": [],
+     "servings": 2
+    },
+    {
+     "id": "b",
+     "entryId": "",
+     "label": "Egg",
+     "qty": 2,
+     "unit": "large",
+     "source": "ai",
+     "sourceId": "",
+     "macros": {
+      "kcal": 143,
+      "protein": 12.6,
+      "fat": 9.5,
+      "carbs": 0.7
+     },
+     "confidence": 0.9,
+     "citations": []
+    }
+   ],
+   "totalKcal": 286,
+   "createdAt": "1970-01-01T00:00:00.000Z",
+   "lastUsedAt": "1970-01-01T00:00:00.000Z",
+   "usageCount": 3
+  },
+  "out": {
+   "id": "1768465800000",
+   "date": "20260115",
+   "rawText": "two eggs",
+   "inlineKcal": 286,
+   "status": "ok",
+   "items": [
+    {
+     "id": "1768465800000-a",
+     "entryId": "1768465800000",
+     "label": "Egg",
+     "qty": 2,
+     "unit": "large",
+     "source": "ai",
+     "sourceId": "",
+     "macros": {
+      "kcal": 143,
+      "protein": 12.6,
+      "fat": 9.5,
+      "carbs": 0.7
+     },
+     "confidence": 0.9,
+     "citations": [],
+     "servings": 2
+    },
+    {
+     "id": "1768465800000-b",
+     "entryId": "1768465800000",
+     "label": "Egg",
+     "qty": 2,
+     "unit": "large",
+     "source": "ai",
+     "sourceId": "",
+     "macros": {
+      "kcal": 143,
+      "protein": 12.6,
+      "fat": 9.5,
+      "carbs": 0.7
+     },
+     "confidence": 0.9,
+     "citations": []
+    }
+   ],
+   "createdAt": "2026-01-15T08:30:00.000Z",
+   "updatedAt": "2026-01-15T08:30:00.000Z"
+  }
+ },
+ {
+  "name": "—two eggs",
+  "fn": "saved",
+  "mode": "freeform",
+  "source": {
+   "id": "s1",
+   "rawText": "—two eggs",
+   "items": [
+    {
+     "id": "a",
+     "entryId": "",
+     "label": "Egg",
+     "qty": 2,
+     "unit": "large",
+     "source": "ai",
+     "sourceId": "",
+     "macros": {
+      "kcal": 143,
+      "protein": 12.6,
+      "fat": 9.5,
+      "carbs": 0.7
+     },
+     "confidence": 0.9,
+     "citations": [],
+     "servings": 2
+    },
+    {
+     "id": "b",
+     "entryId": "",
+     "label": "Egg",
+     "qty": 2,
+     "unit": "large",
+     "source": "ai",
+     "sourceId": "",
+     "macros": {
+      "kcal": 143,
+      "protein": 12.6,
+      "fat": 9.5,
+      "carbs": 0.7
+     },
+     "confidence": 0.9,
+     "citations": []
+    }
+   ],
+   "totalKcal": 286,
+   "createdAt": "1970-01-01T00:00:00.000Z",
+   "lastUsedAt": "1970-01-01T00:00:00.000Z",
+   "usageCount": 3
+  },
+  "out": {
+   "id": "1768465800000",
+   "date": "20260115",
+   "rawText": "two eggs",
+   "inlineKcal": 286,
+   "status": "ok",
+   "items": [
+    {
+     "id": "1768465800000-a",
+     "entryId": "1768465800000",
+     "label": "Egg",
+     "qty": 2,
+     "unit": "large",
+     "source": "ai",
+     "sourceId": "",
+     "macros": {
+      "kcal": 143,
+      "protein": 12.6,
+      "fat": 9.5,
+      "carbs": 0.7
+     },
+     "confidence": 0.9,
+     "citations": [],
+     "servings": 2
+    },
+    {
+     "id": "1768465800000-b",
+     "entryId": "1768465800000",
+     "label": "Egg",
+     "qty": 2,
+     "unit": "large",
+     "source": "ai",
+     "sourceId": "",
+     "macros": {
+      "kcal": 143,
+      "protein": 12.6,
+      "fat": 9.5,
+      "carbs": 0.7
+     },
+     "confidence": 0.9,
+     "citations": []
+    }
+   ],
+   "createdAt": "2026-01-15T08:30:00.000Z",
+   "updatedAt": "2026-01-15T08:30:00.000Z"
+  }
+ },
+ {
+  "name": "two - eggs",
+  "fn": "saved",
+  "mode": "freeform",
+  "source": {
+   "id": "s1",
+   "rawText": "two - eggs",
+   "items": [
+    {
+     "id": "a",
+     "entryId": "",
+     "label": "Egg",
+     "qty": 2,
+     "unit": "large",
+     "source": "ai",
+     "sourceId": "",
+     "macros": {
+      "kcal": 143,
+      "protein": 12.6,
+      "fat": 9.5,
+      "carbs": 0.7
+     },
+     "confidence": 0.9,
+     "citations": [],
+     "servings": 2
+    },
+    {
+     "id": "b",
+     "entryId": "",
+     "label": "Egg",
+     "qty": 2,
+     "unit": "large",
+     "source": "ai",
+     "sourceId": "",
+     "macros": {
+      "kcal": 143,
+      "protein": 12.6,
+      "fat": 9.5,
+      "carbs": 0.7
+     },
+     "confidence": 0.9,
+     "citations": []
+    }
+   ],
+   "totalKcal": 286,
+   "createdAt": "1970-01-01T00:00:00.000Z",
+   "lastUsedAt": "1970-01-01T00:00:00.000Z",
+   "usageCount": 3
+  },
+  "out": {
+   "id": "1768465800000",
+   "date": "20260115",
+   "rawText": "two - eggs",
+   "inlineKcal": 286,
+   "status": "ok",
+   "items": [
+    {
+     "id": "1768465800000-a",
+     "entryId": "1768465800000",
+     "label": "Egg",
+     "qty": 2,
+     "unit": "large",
+     "source": "ai",
+     "sourceId": "",
+     "macros": {
+      "kcal": 143,
+      "protein": 12.6,
+      "fat": 9.5,
+      "carbs": 0.7
+     },
+     "confidence": 0.9,
+     "citations": [],
+     "servings": 2
+    },
+    {
+     "id": "1768465800000-b",
+     "entryId": "1768465800000",
+     "label": "Egg",
+     "qty": 2,
+     "unit": "large",
+     "source": "ai",
+     "sourceId": "",
+     "macros": {
+      "kcal": 143,
+      "protein": 12.6,
+      "fat": 9.5,
+      "carbs": 0.7
+     },
+     "confidence": 0.9,
+     "citations": []
+    }
+   ],
+   "createdAt": "2026-01-15T08:30:00.000Z",
+   "updatedAt": "2026-01-15T08:30:00.000Z"
+  }
+ },
+ {
+  "name": "every source",
+  "fn": "meal",
+  "mode": "freeform",
+  "source": {
+   "id": "m1",
+   "name": "Breakfast bowl",
+   "totalMacros": {
+    "kcal": 760.5,
+    "protein": 42,
+    "fat": 28.8,
+    "carbs": 84
+   },
+   "createdAt": "1970-01-01T00:00:00.000Z",
+   "updatedAt": "1970-01-01T00:00:00.000Z",
+   "lastUsedAt": "1970-01-01T00:00:00.000Z",
+   "usageCount": 1,
+   "items": [
+    {
+     "id": "i",
+     "label": "Oats & milk",
+     "sourceId": "42",
+     "servingGrams": 45.5,
+     "macros": {
+      "kcal": 190,
+      "protein": 10.5,
+      "fat": 7.2,
+      "carbs": 21
+     },
+     "source": "FS",
+     "brand": "Acme",
+     "fsServings": [
+      {
+       "servingId": "cup",
+       "description": "1 cup",
+       "macros": {
+        "kcal": 212.5,
+        "protein": 7.25,
+        "fat": 3.15,
+        "carbs": 38.05,
+        "fiber": 4
+       }
+      },
+      {
+       "servingId": "bar",
+       "description": "1 bar (45 g)",
+       "metricAmount": 45,
+       "metricUnit": "g",
+       "macros": {
+        "kcal": 190,
+        "protein": 10.5,
+        "fat": 7.2,
+        "carbs": 21,
+        "sugar": 5.5,
+        "sodium": 140
+       }
+      }
+     ],
+     "fsSelectedServingId": "bar"
+    },
+    {
+     "id": "i",
+     "label": "Oats & milk",
+     "sourceId": "42",
+     "servingGrams": 45.5,
+     "macros": {
+      "kcal": 190,
+      "protein": 10.5,
+      "fat": 7.2,
+      "carbs": 21
+     },
+     "source": "FS",
+     "fsServings": [
+      {
+       "servingId": "cup",
+       "description": "1 cup",
+       "macros": {
+        "kcal": 212.5,
+        "protein": 7.25,
+        "fat": 3.15,
+        "carbs": 38.05,
+        "fiber": 4
+       }
+      },
+      {
+       "servingId": "bar",
+       "description": "1 bar (45 g)",
+       "metricAmount": 45,
+       "metricUnit": "g",
+       "macros": {
+        "kcal": 190,
+        "protein": 10.5,
+        "fat": 7.2,
+        "carbs": 21,
+        "sugar": 5.5,
+        "sodium": 140
+       }
+      }
+     ],
+     "fsSelectedServingId": "gone"
+    },
+    {
+     "id": "i",
+     "label": "Oats & milk",
+     "sourceId": "42",
+     "servingGrams": 44.4,
+     "macros": {
+      "kcal": 190,
+      "protein": 10.5,
+      "fat": 7.2,
+      "carbs": 21
+     },
+     "source": "FS",
+     "fsServings": []
+    },
+    {
+     "id": "i",
+     "label": "Oats & milk",
+     "sourceId": "171688",
+     "servingGrams": 45.5,
+     "macros": {
+      "kcal": 190,
+      "protein": 10.5,
+      "fat": 7.2,
+      "carbs": 21
+     },
+     "source": "FDC"
+    },
+    {
+     "id": "i",
+     "label": "Oats & milk",
+     "sourceId": "737628",
+     "servingGrams": 45.5,
+     "macros": {
+      "kcal": 190,
+      "protein": 10.5,
+      "fat": 7.2,
+      "carbs": 21
+     },
+     "source": "OFF"
+    }
+   ]
+  },
+  "out": {
+   "id": "1768465800000",
+   "date": "20260115",
+   "rawText": "Breakfast bowl",
+   "inlineKcal": 760.5,
+   "status": "ok",
+   "items": [
+    {
+     "id": "1768465800000-meal-0",
+     "entryId": "1768465800000",
+     "label": "Oats & milk",
+     "brand": "Acme",
+     "qty": 45.5,
+     "unit": "g",
+     "source": "FS",
+     "sourceId": "42",
+     "macros": {
+      "kcal": 190,
+      "protein": 10.5,
+      "fat": 7.2,
+      "carbs": 21
+     },
+     "confidence": 0.95,
+     "citations": [
+      {
+       "provider": "FatSecret",
+       "url": "https://www.fatsecret.com/calories-nutrition/search?q=Oats%20%26%20milk"
+      }
+     ],
+     "reasoning": {
+      "interpretation": "Oats & milk\n• Nutrition data from FatSecret database\n• Serving: 1 bar (45 g)",
+      "assumptions": [],
+      "dataSource": "[Powered by fatsecret Platform API](https://platform.fatsecret.com)"
+     },
+     "fsServings": [
+      {
+       "servingId": "cup",
+       "description": "1 cup",
+       "macros": {
+        "kcal": 212.5,
+        "protein": 7.25,
+        "fat": 3.15,
+        "carbs": 38.05,
+        "fiber": 4
+       }
+      },
+      {
+       "servingId": "bar",
+       "description": "1 bar (45 g)",
+       "metricAmount": 45,
+       "metricUnit": "g",
+       "macros": {
+        "kcal": 190,
+        "protein": 10.5,
+        "fat": 7.2,
+        "carbs": 21,
+        "sugar": 5.5,
+        "sodium": 140
+       }
+      }
+     ],
+     "fsSelectedServingId": "bar"
+    },
+    {
+     "id": "1768465800000-meal-1",
+     "entryId": "1768465800000",
+     "label": "Oats & milk",
+     "qty": 45.5,
+     "unit": "g",
+     "source": "FS",
+     "sourceId": "42",
+     "macros": {
+      "kcal": 190,
+      "protein": 10.5,
+      "fat": 7.2,
+      "carbs": 21
+     },
+     "confidence": 0.95,
+     "citations": [
+      {
+       "provider": "FatSecret",
+       "url": "https://www.fatsecret.com/calories-nutrition/search?q=Oats%20%26%20milk"
+      }
+     ],
+     "reasoning": {
+      "interpretation": "Oats & milk\n• Nutrition data from FatSecret database\n• Serving: 1 cup",
+      "assumptions": [],
+      "dataSource": "[Powered by fatsecret Platform API](https://platform.fatsecret.com)"
+     },
+     "fsServings": [
+      {
+       "servingId": "cup",
+       "description": "1 cup",
+       "macros": {
+        "kcal": 212.5,
+        "protein": 7.25,
+        "fat": 3.15,
+        "carbs": 38.05,
+        "fiber": 4
+       }
+      },
+      {
+       "servingId": "bar",
+       "description": "1 bar (45 g)",
+       "metricAmount": 45,
+       "metricUnit": "g",
+       "macros": {
+        "kcal": 190,
+        "protein": 10.5,
+        "fat": 7.2,
+        "carbs": 21,
+        "sugar": 5.5,
+        "sodium": 140
+       }
+      }
+     ],
+     "fsSelectedServingId": "gone"
+    },
+    {
+     "id": "1768465800000-meal-2",
+     "entryId": "1768465800000",
+     "label": "Oats & milk",
+     "qty": 44.4,
+     "unit": "g",
+     "source": "FS",
+     "sourceId": "42",
+     "macros": {
+      "kcal": 190,
+      "protein": 10.5,
+      "fat": 7.2,
+      "carbs": 21
+     },
+     "confidence": 0.95,
+     "citations": [
+      {
+       "provider": "FatSecret",
+       "url": "https://www.fatsecret.com/calories-nutrition/search?q=Oats%20%26%20milk"
+      }
+     ],
+     "reasoning": {
+      "interpretation": "Oats & milk\n• Nutrition data from FatSecret database\n• Serving size: 44g",
+      "assumptions": [],
+      "dataSource": "[Powered by fatsecret Platform API](https://platform.fatsecret.com)"
+     },
+     "fsServings": []
+    },
+    {
+     "id": "1768465800000-meal-3",
+     "entryId": "1768465800000",
+     "label": "Oats & milk",
+     "qty": 45.5,
+     "unit": "g",
+     "source": "FDC",
+     "sourceId": "171688",
+     "macros": {
+      "kcal": 190,
+      "protein": 10.5,
+      "fat": 7.2,
+      "carbs": 21
+     },
+     "confidence": 0.95,
+     "citations": [
+      {
+       "provider": "USDA FoodData Central",
+       "url": "https://fdc.nal.usda.gov/fdc-app.html#/food-details/171688/nutrients"
+      }
+     ],
+     "reasoning": {
+      "interpretation": "Oats & milk\n• Nutrition data from USDA FoodData Central\n• Serving size: 46g",
+      "assumptions": [],
+      "dataSource": "USDA FoodData Central (FDC)"
+     }
+    },
+    {
+     "id": "1768465800000-meal-4",
+     "entryId": "1768465800000",
+     "label": "Oats & milk",
+     "qty": 45.5,
+     "unit": "g",
+     "source": "OFF",
+     "sourceId": "737628",
+     "macros": {
+      "kcal": 190,
+      "protein": 10.5,
+      "fat": 7.2,
+      "carbs": 21
+     },
+     "confidence": 0.95,
+     "citations": [
+      {
+       "provider": "Open Food Facts",
+       "url": "https://world.openfoodfacts.org/product/737628"
+      }
+     ],
+     "reasoning": {
+      "interpretation": "Oats & milk\n• Nutrition data from Open Food Facts\n• Serving size: 46g",
+      "assumptions": [],
+      "dataSource": "Open Food Facts (OFF)"
+     }
+    }
+   ],
+   "createdAt": "2026-01-15T08:30:00.000Z",
+   "updatedAt": "2026-01-15T08:30:00.000Z"
+  }
+ },
+ {
+  "name": "two items",
+  "fn": "photo",
+  "mode": "freeform",
+  "source": {
+   "resolved": [
+    {
+     "id": "",
+     "entryId": "old",
+     "label": "Egg",
+     "qty": 2,
+     "unit": "large",
+     "source": "ai",
+     "sourceId": "",
+     "macros": {
+      "kcal": 143,
+      "protein": 12.6,
+      "fat": 9.5,
+      "carbs": 0.7
+     },
+     "confidence": 0.9,
+     "citations": []
+    },
+    {
+     "id": "api",
+     "entryId": "old",
+     "label": "Toast",
+     "qty": 2,
+     "unit": "large",
+     "source": "FDC",
+     "sourceId": "",
+     "macros": {
+      "kcal": 143,
+      "protein": 12.6,
+      "fat": 9.5,
+      "carbs": 0.7
+     },
+     "confidence": 0.9,
+     "citations": []
+    }
+   ],
+   "totals": {
+    "kcal": 286,
+    "protein": 25.2,
+    "fat": 19,
+    "carbs": 1.4
+   }
+  },
+  "out": {
+   "id": "1768465800000",
+   "date": "20260115",
+   "rawText": "Egg, Toast",
+   "inlineKcal": 286,
+   "status": "ok",
+   "items": [
+    {
+     "id": "1768465800000-photo-0",
+     "entryId": "1768465800000",
+     "label": "Egg",
+     "qty": 2,
+     "unit": "large",
+     "source": "ai",
+     "sourceId": "",
+     "macros": {
+      "kcal": 143,
+      "protein": 12.6,
+      "fat": 9.5,
+      "carbs": 0.7
+     },
+     "confidence": 0.9,
+     "citations": []
+    },
+    {
+     "id": "1768465800000-photo-1",
+     "entryId": "1768465800000",
+     "label": "Toast",
+     "qty": 2,
+     "unit": "large",
+     "source": "FDC",
+     "sourceId": "",
+     "macros": {
+      "kcal": 143,
+      "protein": 12.6,
+      "fat": 9.5,
+      "carbs": 0.7
+     },
+     "confidence": 0.9,
+     "citations": []
+    }
+   ],
+   "createdAt": "2026-01-15T08:30:00.000Z",
+   "updatedAt": "2026-01-15T08:30:00.000Z"
+  }
+ },
+ {
+  "name": "fatsecret",
+  "fn": "search",
+  "mode": "freeform",
+  "source": {
+   "source": "FS",
+   "foodId": "42",
+   "name": "Bar, 50%",
+   "brand": "Acme",
+   "fsServings": [
+    {
+     "servingId": "cup",
+     "description": "1 cup",
+     "macros": {
+      "kcal": 212.5,
+      "protein": 7.25,
+      "fat": 3.15,
+      "carbs": 38.05,
+      "fiber": 4
+     }
+    },
+    {
+     "servingId": "bar",
+     "description": "1 bar (45 g)",
+     "metricAmount": 45,
+     "metricUnit": "g",
+     "macros": {
+      "kcal": 190,
+      "protein": 10.5,
+      "fat": 7.2,
+      "carbs": 21,
+      "sugar": 5.5,
+      "sodium": 140
+     }
+    },
+    {
+     "servingId": "100g",
+     "description": "100 g",
+     "metricAmount": 100,
+     "metricUnit": "g",
+     "macros": {
+      "kcal": 422,
+      "protein": 23.3,
+      "fat": 16,
+      "carbs": 46.7
+     },
+     "extendedNutrients": {
+      "iron": 2.5
+     }
+    }
+   ]
+  },
+  "grams": 250,
+  "out": {
+   "id": "1768465800000",
+   "date": "20260115",
+   "rawText": "Bar, 50%",
+   "inlineKcal": 190,
+   "status": "ok",
+   "items": [
+    {
+     "id": "1768465800000-dbsearch-0",
+     "entryId": "1768465800000",
+     "label": "Bar, 50%",
+     "brand": "Acme",
+     "qty": 45,
+     "unit": "g",
+     "source": "FS",
+     "sourceId": "42",
+     "macros": {
+      "kcal": 190,
+      "protein": 10.5,
+      "fat": 7.2,
+      "carbs": 21,
+      "sugar": 5.5,
+      "sodium": 140
+     },
+     "originalMacros": {
+      "kcal": 190,
+      "protein": 10.5,
+      "fat": 7.2,
+      "carbs": 21,
+      "sugar": 5.5,
+      "sodium": 140
+     },
+     "confidence": 0.95,
+     "citations": [
+      {
+       "provider": "FatSecret",
+       "url": "https://www.fatsecret.com/calories-nutrition/search?q=Bar%2C%2050%25"
+      }
+     ],
+     "reasoning": {
+      "interpretation": "• Nutrition data from FatSecret database\n• Serving: 1 bar (45 g)",
+      "assumptions": [],
+      "dataSource": "[Powered by fatsecret Platform API](https://platform.fatsecret.com)"
+     },
+     "fsServings": [
+      {
+       "servingId": "cup",
+       "description": "1 cup",
+       "macros": {
+        "kcal": 212.5,
+        "protein": 7.25,
+        "fat": 3.15,
+        "carbs": 38.05,
+        "fiber": 4
+       }
+      },
+      {
+       "servingId": "bar",
+       "description": "1 bar (45 g)",
+       "metricAmount": 45,
+       "metricUnit": "g",
+       "macros": {
+        "kcal": 190,
+        "protein": 10.5,
+        "fat": 7.2,
+        "carbs": 21,
+        "sugar": 5.5,
+        "sodium": 140
+       }
+      },
+      {
+       "servingId": "100g",
+       "description": "100 g",
+       "metricAmount": 100,
+       "metricUnit": "g",
+       "macros": {
+        "kcal": 422,
+        "protein": 23.3,
+        "fat": 16,
+        "carbs": 46.7
+       },
+       "extendedNutrients": {
+        "iron": 2.5
+       }
+      }
+     ],
+     "fsSelectedServingId": "bar"
+    }
+   ],
+   "createdAt": "2026-01-15T08:30:00.000Z",
+   "updatedAt": "2026-01-15T08:30:00.000Z"
+  }
+ },
+ {
+  "name": "cup",
+  "fn": "barcode",
+  "mode": "dash",
+  "source": {
+   "barcode": "0123",
+   "foodId": "42",
+   "name": "Mac & Cheese (hot) é/ü!*'",
+   "brand": "Acme",
+   "servings": [
+    {
+     "servingId": "cup",
+     "description": "1 cup",
+     "macros": {
+      "kcal": 212.5,
+      "protein": 7.25,
+      "fat": 3.15,
+      "carbs": 38.05,
+      "fiber": 4
+     }
+    },
+    {
+     "servingId": "bar",
+     "description": "1 bar (45 g)",
+     "metricAmount": 45,
+     "metricUnit": "g",
+     "macros": {
+      "kcal": 190,
+      "protein": 10.5,
+      "fat": 7.2,
+      "carbs": 21,
+      "sugar": 5.5,
+      "sodium": 140
+     }
+    },
+    {
+     "servingId": "100g",
+     "description": "100 g",
+     "metricAmount": 100,
+     "metricUnit": "g",
+     "macros": {
+      "kcal": 422,
+      "protein": 23.3,
+      "fat": 16,
+      "carbs": 46.7
+     },
+     "extendedNutrients": {
+      "iron": 2.5
+     }
+    }
+   ]
+  },
+  "servingId": "cup",
+  "out": {
+   "id": "1768465800000",
+   "date": "20260115",
+   "rawText": "— Mac & Cheese (hot) é/ü!*'",
+   "inlineKcal": 212.5,
+   "status": "ok",
+   "items": [
+    {
+     "id": "1768465800000-barcode-0",
+     "entryId": "1768465800000",
+     "label": "Mac & Cheese (hot) é/ü!*'",
+     "brand": "Acme",
+     "qty": 0,
+     "unit": "serving",
+     "source": "FS",
+     "sourceId": "42",
+     "macros": {
+      "kcal": 212.5,
+      "protein": 7.25,
+      "fat": 3.15,
+      "carbs": 38.05,
+      "fiber": 4
+     },
+     "originalMacros": {
+      "kcal": 212.5,
+      "protein": 7.25,
+      "fat": 3.15,
+      "carbs": 38.05,
+      "fiber": 4
+     },
+     "confidence": 0.95,
+     "citations": [
+      {
+       "provider": "FatSecret",
+       "url": "https://www.fatsecret.com/calories-nutrition/search?q=Mac%20%26%20Cheese%20(hot)%20%C3%A9%2F%C3%BC!*'"
+      }
+     ],
+     "reasoning": {
+      "interpretation": "Scanned barcode 0123 (Acme)\n• Nutrition data from FatSecret database\n• Serving: 1 cup",
+      "assumptions": [],
+      "dataSource": "[Powered by fatsecret Platform API](https://platform.fatsecret.com)"
+     },
+     "barcode": "0123",
+     "fsServings": [
+      {
+       "servingId": "cup",
+       "description": "1 cup",
+       "macros": {
+        "kcal": 212.5,
+        "protein": 7.25,
+        "fat": 3.15,
+        "carbs": 38.05,
+        "fiber": 4
+       }
+      },
+      {
+       "servingId": "bar",
+       "description": "1 bar (45 g)",
+       "metricAmount": 45,
+       "metricUnit": "g",
+       "macros": {
+        "kcal": 190,
+        "protein": 10.5,
+        "fat": 7.2,
+        "carbs": 21,
+        "sugar": 5.5,
+        "sodium": 140
+       }
+      },
+      {
+       "servingId": "100g",
+       "description": "100 g",
+       "metricAmount": 100,
+       "metricUnit": "g",
+       "macros": {
+        "kcal": 422,
+        "protein": 23.3,
+        "fat": 16,
+        "carbs": 46.7
+       },
+       "extendedNutrients": {
+        "iron": 2.5
+       }
+      }
+     ],
+     "fsSelectedServingId": "cup"
+    }
+   ],
+   "createdAt": "2026-01-15T08:30:00.000Z",
+   "updatedAt": "2026-01-15T08:30:00.000Z"
+  }
+ },
+ {
+  "name": "100g",
+  "fn": "barcode",
+  "mode": "dash",
+  "source": {
+   "barcode": "0123",
+   "foodId": "42",
+   "name": "Mac & Cheese (hot) é/ü!*'",
+   "brand": "Acme",
+   "servings": [
+    {
+     "servingId": "cup",
+     "description": "1 cup",
+     "macros": {
+      "kcal": 212.5,
+      "protein": 7.25,
+      "fat": 3.15,
+      "carbs": 38.05,
+      "fiber": 4
+     }
+    },
+    {
+     "servingId": "bar",
+     "description": "1 bar (45 g)",
+     "metricAmount": 45,
+     "metricUnit": "g",
+     "macros": {
+      "kcal": 190,
+      "protein": 10.5,
+      "fat": 7.2,
+      "carbs": 21,
+      "sugar": 5.5,
+      "sodium": 140
+     }
+    },
+    {
+     "servingId": "100g",
+     "description": "100 g",
+     "metricAmount": 100,
+     "metricUnit": "g",
+     "macros": {
+      "kcal": 422,
+      "protein": 23.3,
+      "fat": 16,
+      "carbs": 46.7
+     },
+     "extendedNutrients": {
+      "iron": 2.5
+     }
+    }
+   ]
+  },
+  "servingId": "100g",
+  "out": {
+   "id": "1768465800000",
+   "date": "20260115",
+   "rawText": "— Mac & Cheese (hot) é/ü!*'",
+   "inlineKcal": 422,
+   "status": "ok",
+   "items": [
+    {
+     "id": "1768465800000-barcode-0",
+     "entryId": "1768465800000",
+     "label": "Mac & Cheese (hot) é/ü!*'",
+     "brand": "Acme",
+     "qty": 100,
+     "unit": "g",
+     "source": "FS",
+     "sourceId": "42",
+     "macros": {
+      "kcal": 422,
+      "protein": 23.3,
+      "fat": 16,
+      "carbs": 46.7
+     },
+     "originalMacros": {
+      "kcal": 422,
+      "protein": 23.3,
+      "fat": 16,
+      "carbs": 46.7
+     },
+     "confidence": 0.95,
+     "citations": [
+      {
+       "provider": "FatSecret",
+       "url": "https://www.fatsecret.com/calories-nutrition/search?q=Mac%20%26%20Cheese%20(hot)%20%C3%A9%2F%C3%BC!*'"
+      }
+     ],
+     "reasoning": {
+      "interpretation": "Scanned barcode 0123 (Acme)\n• Nutrition data from FatSecret database\n• Serving: 100 g",
+      "assumptions": [],
+      "dataSource": "[Powered by fatsecret Platform API](https://platform.fatsecret.com)"
+     },
+     "barcode": "0123",
+     "fsServings": [
+      {
+       "servingId": "cup",
+       "description": "1 cup",
+       "macros": {
+        "kcal": 212.5,
+        "protein": 7.25,
+        "fat": 3.15,
+        "carbs": 38.05,
+        "fiber": 4
+       }
+      },
+      {
+       "servingId": "bar",
+       "description": "1 bar (45 g)",
+       "metricAmount": 45,
+       "metricUnit": "g",
+       "macros": {
+        "kcal": 190,
+        "protein": 10.5,
+        "fat": 7.2,
+        "carbs": 21,
+        "sugar": 5.5,
+        "sodium": 140
+       }
+      },
+      {
+       "servingId": "100g",
+       "description": "100 g",
+       "metricAmount": 100,
+       "metricUnit": "g",
+       "macros": {
+        "kcal": 422,
+        "protein": 23.3,
+        "fat": 16,
+        "carbs": 46.7
+       },
+       "extendedNutrients": {
+        "iron": 2.5
+       }
+      }
+     ],
+     "fsSelectedServingId": "100g"
+    }
+   ],
+   "createdAt": "2026-01-15T08:30:00.000Z",
+   "updatedAt": "2026-01-15T08:30:00.000Z"
+  }
+ },
+ {
+  "name": "unknown",
+  "fn": "barcode",
+  "mode": "dash",
+  "source": {
+   "barcode": "0123",
+   "foodId": "42",
+   "name": "Mac & Cheese (hot) é/ü!*'",
+   "brand": "Acme",
+   "servings": [
+    {
+     "servingId": "cup",
+     "description": "1 cup",
+     "macros": {
+      "kcal": 212.5,
+      "protein": 7.25,
+      "fat": 3.15,
+      "carbs": 38.05,
+      "fiber": 4
+     }
+    },
+    {
+     "servingId": "bar",
+     "description": "1 bar (45 g)",
+     "metricAmount": 45,
+     "metricUnit": "g",
+     "macros": {
+      "kcal": 190,
+      "protein": 10.5,
+      "fat": 7.2,
+      "carbs": 21,
+      "sugar": 5.5,
+      "sodium": 140
+     }
+    },
+    {
+     "servingId": "100g",
+     "description": "100 g",
+     "metricAmount": 100,
+     "metricUnit": "g",
+     "macros": {
+      "kcal": 422,
+      "protein": 23.3,
+      "fat": 16,
+      "carbs": 46.7
+     },
+     "extendedNutrients": {
+      "iron": 2.5
+     }
+    }
+   ]
+  },
+  "servingId": "unknown",
+  "out": {
+   "id": "1768465800000",
+   "date": "20260115",
+   "rawText": "— Mac & Cheese (hot) é/ü!*'",
+   "inlineKcal": 212.5,
+   "status": "ok",
+   "items": [
+    {
+     "id": "1768465800000-barcode-0",
+     "entryId": "1768465800000",
+     "label": "Mac & Cheese (hot) é/ü!*'",
+     "brand": "Acme",
+     "qty": 0,
+     "unit": "serving",
+     "source": "FS",
+     "sourceId": "42",
+     "macros": {
+      "kcal": 212.5,
+      "protein": 7.25,
+      "fat": 3.15,
+      "carbs": 38.05,
+      "fiber": 4
+     },
+     "originalMacros": {
+      "kcal": 212.5,
+      "protein": 7.25,
+      "fat": 3.15,
+      "carbs": 38.05,
+      "fiber": 4
+     },
+     "confidence": 0.95,
+     "citations": [
+      {
+       "provider": "FatSecret",
+       "url": "https://www.fatsecret.com/calories-nutrition/search?q=Mac%20%26%20Cheese%20(hot)%20%C3%A9%2F%C3%BC!*'"
+      }
+     ],
+     "reasoning": {
+      "interpretation": "Scanned barcode 0123 (Acme)\n• Nutrition data from FatSecret database\n• Serving: 1 cup",
+      "assumptions": [],
+      "dataSource": "[Powered by fatsecret Platform API](https://platform.fatsecret.com)"
+     },
+     "barcode": "0123",
+     "fsServings": [
+      {
+       "servingId": "cup",
+       "description": "1 cup",
+       "macros": {
+        "kcal": 212.5,
+        "protein": 7.25,
+        "fat": 3.15,
+        "carbs": 38.05,
+        "fiber": 4
+       }
+      },
+      {
+       "servingId": "bar",
+       "description": "1 bar (45 g)",
+       "metricAmount": 45,
+       "metricUnit": "g",
+       "macros": {
+        "kcal": 190,
+        "protein": 10.5,
+        "fat": 7.2,
+        "carbs": 21,
+        "sugar": 5.5,
+        "sodium": 140
+       }
+      },
+      {
+       "servingId": "100g",
+       "description": "100 g",
+       "metricAmount": 100,
+       "metricUnit": "g",
+       "macros": {
+        "kcal": 422,
+        "protein": 23.3,
+        "fat": 16,
+        "carbs": 46.7
+       },
+       "extendedNutrients": {
+        "iron": 2.5
+       }
+      }
+     ],
+     "fsSelectedServingId": "cup"
+    }
+   ],
+   "createdAt": "2026-01-15T08:30:00.000Z",
+   "updatedAt": "2026-01-15T08:30:00.000Z"
+  }
+ },
+ {
+  "name": "no brand, no grams",
+  "fn": "barcode",
+  "mode": "dash",
+  "source": {
+   "barcode": "0123",
+   "foodId": "42",
+   "name": "Mac & Cheese (hot) é/ü!*'",
+   "servings": [
+    {
+     "servingId": "cup",
+     "description": "1 cup",
+     "macros": {
+      "kcal": 212.5,
+      "protein": 7.25,
+      "fat": 3.15,
+      "carbs": 38.05,
+      "fiber": 4
+     }
+    }
+   ]
+  },
+  "out": {
+   "id": "1768465800000",
+   "date": "20260115",
+   "rawText": "— Mac & Cheese (hot) é/ü!*'",
+   "inlineKcal": 212.5,
+   "status": "ok",
+   "items": [
+    {
+     "id": "1768465800000-barcode-0",
+     "entryId": "1768465800000",
+     "label": "Mac & Cheese (hot) é/ü!*'",
+     "qty": 0,
+     "unit": "serving",
+     "source": "FS",
+     "sourceId": "42",
+     "macros": {
+      "kcal": 212.5,
+      "protein": 7.25,
+      "fat": 3.15,
+      "carbs": 38.05,
+      "fiber": 4
+     },
+     "originalMacros": {
+      "kcal": 212.5,
+      "protein": 7.25,
+      "fat": 3.15,
+      "carbs": 38.05,
+      "fiber": 4
+     },
+     "confidence": 0.95,
+     "citations": [
+      {
+       "provider": "FatSecret",
+       "url": "https://www.fatsecret.com/calories-nutrition/search?q=Mac%20%26%20Cheese%20(hot)%20%C3%A9%2F%C3%BC!*'"
+      }
+     ],
+     "reasoning": {
+      "interpretation": "Scanned barcode 0123\n• Nutrition data from FatSecret database\n• Serving: 1 cup",
+      "assumptions": [],
+      "dataSource": "[Powered by fatsecret Platform API](https://platform.fatsecret.com)"
+     },
+     "barcode": "0123",
+     "fsServings": [
+      {
+       "servingId": "cup",
+       "description": "1 cup",
+       "macros": {
+        "kcal": 212.5,
+        "protein": 7.25,
+        "fat": 3.15,
+        "carbs": 38.05,
+        "fiber": 4
+       }
+      }
+     ],
+     "fsSelectedServingId": "cup"
+    }
+   ],
+   "createdAt": "2026-01-15T08:30:00.000Z",
+   "updatedAt": "2026-01-15T08:30:00.000Z"
+  }
+ },
+ {
+  "name": "fatsecret overrides",
+  "fn": "search",
+  "mode": "dash",
+  "source": {
+   "source": "FS",
+   "foodId": "42",
+   "name": "Bar, 50%",
+   "brand": "Acme",
+   "fsServings": [
+    {
+     "servingId": "cup",
+     "description": "1 cup",
+     "macros": {
+      "kcal": 212.5,
+      "protein": 7.25,
+      "fat": 3.15,
+      "carbs": 38.05,
+      "fiber": 4
+     }
+    },
+    {
+     "servingId": "bar",
+     "description": "1 bar (45 g)",
+     "metricAmount": 45,
+     "metricUnit": "g",
+     "macros": {
+      "kcal": 190,
+      "protein": 10.5,
+      "fat": 7.2,
+      "carbs": 21,
+      "sugar": 5.5,
+      "sodium": 140
+     }
+    },
+    {
+     "servingId": "100g",
+     "description": "100 g",
+     "metricAmount": 100,
+     "metricUnit": "g",
+     "macros": {
+      "kcal": 422,
+      "protein": 23.3,
+      "fat": 16,
+      "carbs": 46.7
+     },
+     "extendedNutrients": {
+      "iron": 2.5
+     }
+    }
+   ]
+  },
+  "grams": 45,
+  "overrides": {
+   "kcal": 200,
+   "fiber": 3
+  },
+  "out": {
+   "id": "1768465800000",
+   "date": "20260115",
+   "rawText": "— Bar, 50%",
+   "inlineKcal": 200,
+   "status": "ok",
+   "items": [
+    {
+     "id": "1768465800000-dbsearch-0",
+     "entryId": "1768465800000",
+     "label": "Bar, 50%",
+     "brand": "Acme",
+     "qty": 45,
+     "unit": "g",
+     "source": "FS",
+     "sourceId": "42",
+     "macros": {
+      "kcal": 200,
+      "protein": 10.5,
+      "fat": 7.2,
+      "carbs": 21,
+      "sugar": 5.5,
+      "sodium": 140,
+      "fiber": 3
+     },
+     "originalMacros": {
+      "kcal": 190,
+      "protein": 10.5,
+      "fat": 7.2,
+      "carbs": 21,
+      "sugar": 5.5,
+      "sodium": 140
+     },
+     "confidence": 0.95,
+     "citations": [
+      {
+       "provider": "FatSecret",
+       "url": "https://www.fatsecret.com/calories-nutrition/search?q=Bar%2C%2050%25"
+      }
+     ],
+     "reasoning": {
+      "interpretation": "• Nutrition data from FatSecret database\n• Serving: 1 bar (45 g)",
+      "assumptions": [],
+      "dataSource": "[Powered by fatsecret Platform API](https://platform.fatsecret.com)"
+     },
+     "fsServings": [
+      {
+       "servingId": "cup",
+       "description": "1 cup",
+       "macros": {
+        "kcal": 212.5,
+        "protein": 7.25,
+        "fat": 3.15,
+        "carbs": 38.05,
+        "fiber": 4
+       }
+      },
+      {
+       "servingId": "bar",
+       "description": "1 bar (45 g)",
+       "metricAmount": 45,
+       "metricUnit": "g",
+       "macros": {
+        "kcal": 190,
+        "protein": 10.5,
+        "fat": 7.2,
+        "carbs": 21,
+        "sugar": 5.5,
+        "sodium": 140
+       }
+      },
+      {
+       "servingId": "100g",
+       "description": "100 g",
+       "metricAmount": 100,
+       "metricUnit": "g",
+       "macros": {
+        "kcal": 422,
+        "protein": 23.3,
+        "fat": 16,
+        "carbs": 46.7
+       },
+       "extendedNutrients": {
+        "iron": 2.5
+       }
+      }
+     ],
+     "fsSelectedServingId": "bar"
+    }
+   ],
+   "createdAt": "2026-01-15T08:30:00.000Z",
+   "updatedAt": "2026-01-15T08:30:00.000Z"
+  }
+ },
+ {
+  "name": "fatsecret without servings",
+  "fn": "search",
+  "mode": "dash",
+  "source": {
+   "source": "FS",
+   "foodId": "42",
+   "name": "Bar, 50%",
+   "brand": "Acme",
+   "fsServings": []
+  },
+  "grams": 100,
+  "out": {
+   "id": "1768465800000",
+   "date": "20260115",
+   "rawText": "— Bar, 50%",
+   "inlineKcal": 0,
+   "status": "ok",
+   "items": [
+    {
+     "id": "1768465800000-dbsearch-0",
+     "entryId": "1768465800000",
+     "label": "Bar, 50%",
+     "brand": "Acme",
+     "qty": 100,
+     "unit": "g",
+     "source": "FS",
+     "sourceId": "",
+     "macros": {
+      "kcal": 0,
+      "protein": 0,
+      "fat": 0,
+      "carbs": 0
+     },
+     "confidence": 0.95,
+     "citations": [
+      {
+       "provider": "Open Food Facts",
+       "url": "https://world.openfoodfacts.org/product/undefined"
+      }
+     ],
+     "reasoning": {
+      "interpretation": "Database search: Bar, 50%",
+      "assumptions": [
+       "Nutrition data from Open Food Facts database",
+       "Serving size: 100g",
+       "Values scaled from per-100g data"
+      ],
+      "dataSource": "Open Food Facts (OFF)"
+     }
+    }
+   ],
+   "createdAt": "2026-01-15T08:30:00.000Z",
+   "updatedAt": "2026-01-15T08:30:00.000Z"
+  }
+ },
+ {
+  "name": "fdc 182",
+  "fn": "search",
+  "mode": "dash",
+  "source": {
+   "source": "FDC",
+   "fdcId": 171688,
+   "name": "Apple, raw",
+   "macrosPer100g": {
+    "kcal": 52.5,
+    "protein": 0.25,
+    "fat": 0.17,
+    "carbs": 13.81,
+    "fiber": 2.4,
+    "sugar": 10.39,
+    "sodium": 1.5,
+    "potassium": 107,
+    "water": 85
+   },
+   "portions": [
+    {
+     "label": "1 medium",
+     "grams": 182
+    }
+   ],
+   "extendedNutrientsPer100g": {
+    "vitaminC": 4.6,
+    "iron": 0.12
+   }
+  },
+  "grams": 182,
+  "out": {
+   "id": "1768465800000",
+   "date": "20260115",
+   "rawText": "— Apple, raw",
+   "inlineKcal": 96,
+   "status": "ok",
+   "items": [
+    {
+     "id": "1768465800000-dbsearch-0",
+     "entryId": "1768465800000",
+     "label": "Apple, raw",
+     "qty": 182,
+     "unit": "g",
+     "source": "FDC",
+     "sourceId": "171688",
+     "macros": {
+      "kcal": 96,
+      "protein": 0.5,
+      "fat": 0.3,
+      "carbs": 25.1,
+      "fiber": 4.4,
+      "sugar": 18.9,
+      "sodium": 3,
+      "potassium": 195
+     },
+     "confidence": 0.95,
+     "citations": [
+      {
+       "provider": "USDA FoodData Central",
+       "url": "https://fdc.nal.usda.gov/fdc-app.html#/food-details/171688/nutrients"
+      }
+     ],
+     "reasoning": {
+      "interpretation": "Database search: Apple, raw",
+      "assumptions": [
+       "Nutrition data from USDA FoodData Central database",
+       "Serving size: 182g",
+       "Values scaled from per-100g data"
+      ],
+      "dataSource": "USDA FoodData Central (FDC)"
+     },
+     "commonPortions": [
+      {
+       "label": "1 medium",
+       "grams": 182
+      }
+     ],
+     "extendedNutrientsPer100g": {
+      "vitaminC": 4.6,
+      "iron": 0.12
+     }
+    }
+   ],
+   "createdAt": "2026-01-15T08:30:00.000Z",
+   "updatedAt": "2026-01-15T08:30:00.000Z"
+  }
+ },
+ {
+  "name": "fdc 33.3",
+  "fn": "search",
+  "mode": "dash",
+  "source": {
+   "source": "FDC",
+   "fdcId": 171688,
+   "name": "Apple, raw",
+   "macrosPer100g": {
+    "kcal": 52.5,
+    "protein": 0.25,
+    "fat": 0.17,
+    "carbs": 13.81,
+    "fiber": 2.4,
+    "sugar": 10.39,
+    "sodium": 1.5,
+    "potassium": 107,
+    "water": 85
+   },
+   "portions": [
+    {
+     "label": "1 medium",
+     "grams": 182
+    }
+   ],
+   "extendedNutrientsPer100g": {
+    "vitaminC": 4.6,
+    "iron": 0.12
+   }
+  },
+  "grams": 33.3,
+  "out": {
+   "id": "1768465800000",
+   "date": "20260115",
+   "rawText": "— Apple, raw",
+   "inlineKcal": 17,
+   "status": "ok",
+   "items": [
+    {
+     "id": "1768465800000-dbsearch-0",
+     "entryId": "1768465800000",
+     "label": "Apple, raw",
+     "qty": 33.3,
+     "unit": "g",
+     "source": "FDC",
+     "sourceId": "171688",
+     "macros": {
+      "kcal": 17,
+      "protein": 0.1,
+      "fat": 0.1,
+      "carbs": 4.6,
+      "fiber": 0.8,
+      "sugar": 3.5,
+      "sodium": 0,
+      "potassium": 36
+     },
+     "confidence": 0.95,
+     "citations": [
+      {
+       "provider": "USDA FoodData Central",
+       "url": "https://fdc.nal.usda.gov/fdc-app.html#/food-details/171688/nutrients"
+      }
+     ],
+     "reasoning": {
+      "interpretation": "Database search: Apple, raw",
+      "assumptions": [
+       "Nutrition data from USDA FoodData Central database",
+       "Serving size: 33.3g",
+       "Values scaled from per-100g data"
+      ],
+      "dataSource": "USDA FoodData Central (FDC)"
+     },
+     "commonPortions": [
+      {
+       "label": "1 medium",
+       "grams": 182
+      }
+     ],
+     "extendedNutrientsPer100g": {
+      "vitaminC": 4.6,
+      "iron": 0.12
+     }
+    }
+   ],
+   "createdAt": "2026-01-15T08:30:00.000Z",
+   "updatedAt": "2026-01-15T08:30:00.000Z"
+  }
+ },
+ {
+  "name": "fdc 0.1",
+  "fn": "search",
+  "mode": "dash",
+  "source": {
+   "source": "FDC",
+   "fdcId": 171688,
+   "name": "Apple, raw",
+   "macrosPer100g": {
+    "kcal": 52.5,
+    "protein": 0.25,
+    "fat": 0.17,
+    "carbs": 13.81,
+    "fiber": 2.4,
+    "sugar": 10.39,
+    "sodium": 1.5,
+    "potassium": 107,
+    "water": 85
+   },
+   "portions": [
+    {
+     "label": "1 medium",
+     "grams": 182
+    }
+   ],
+   "extendedNutrientsPer100g": {
+    "vitaminC": 4.6,
+    "iron": 0.12
+   }
+  },
+  "grams": 0.1,
+  "out": {
+   "id": "1768465800000",
+   "date": "20260115",
+   "rawText": "— Apple, raw",
+   "inlineKcal": 0,
+   "status": "ok",
+   "items": [
+    {
+     "id": "1768465800000-dbsearch-0",
+     "entryId": "1768465800000",
+     "label": "Apple, raw",
+     "qty": 0.1,
+     "unit": "g",
+     "source": "FDC",
+     "sourceId": "171688",
+     "macros": {
+      "kcal": 0,
+      "protein": 0,
+      "fat": 0,
+      "carbs": 0,
+      "fiber": 0,
+      "sugar": 0,
+      "sodium": 0,
+      "potassium": 0
+     },
+     "confidence": 0.95,
+     "citations": [
+      {
+       "provider": "USDA FoodData Central",
+       "url": "https://fdc.nal.usda.gov/fdc-app.html#/food-details/171688/nutrients"
+      }
+     ],
+     "reasoning": {
+      "interpretation": "Database search: Apple, raw",
+      "assumptions": [
+       "Nutrition data from USDA FoodData Central database",
+       "Serving size: 0.1g",
+       "Values scaled from per-100g data"
+      ],
+      "dataSource": "USDA FoodData Central (FDC)"
+     },
+     "commonPortions": [
+      {
+       "label": "1 medium",
+       "grams": 182
+      }
+     ],
+     "extendedNutrientsPer100g": {
+      "vitaminC": 4.6,
+      "iron": 0.12
+     }
+    }
+   ],
+   "createdAt": "2026-01-15T08:30:00.000Z",
+   "updatedAt": "2026-01-15T08:30:00.000Z"
+  }
+ },
+ {
+  "name": "fdc 100",
+  "fn": "search",
+  "mode": "dash",
+  "source": {
+   "source": "FDC",
+   "fdcId": 171688,
+   "name": "Apple, raw",
+   "macrosPer100g": {
+    "kcal": 52.5,
+    "protein": 0.25,
+    "fat": 0.17,
+    "carbs": 13.81,
+    "fiber": 2.4,
+    "sugar": 10.39,
+    "sodium": 1.5,
+    "potassium": 107,
+    "water": 85
+   },
+   "portions": [
+    {
+     "label": "1 medium",
+     "grams": 182
+    }
+   ],
+   "extendedNutrientsPer100g": {
+    "vitaminC": 4.6,
+    "iron": 0.12
+   }
+  },
+  "grams": 100,
+  "out": {
+   "id": "1768465800000",
+   "date": "20260115",
+   "rawText": "— Apple, raw",
+   "inlineKcal": 53,
+   "status": "ok",
+   "items": [
+    {
+     "id": "1768465800000-dbsearch-0",
+     "entryId": "1768465800000",
+     "label": "Apple, raw",
+     "qty": 100,
+     "unit": "g",
+     "source": "FDC",
+     "sourceId": "171688",
+     "macros": {
+      "kcal": 53,
+      "protein": 0.3,
+      "fat": 0.2,
+      "carbs": 13.8,
+      "fiber": 2.4,
+      "sugar": 10.4,
+      "sodium": 2,
+      "potassium": 107
+     },
+     "confidence": 0.95,
+     "citations": [
+      {
+       "provider": "USDA FoodData Central",
+       "url": "https://fdc.nal.usda.gov/fdc-app.html#/food-details/171688/nutrients"
+      }
+     ],
+     "reasoning": {
+      "interpretation": "Database search: Apple, raw",
+      "assumptions": [
+       "Nutrition data from USDA FoodData Central database",
+       "Serving size: 100g",
+       "Values scaled from per-100g data"
+      ],
+      "dataSource": "USDA FoodData Central (FDC)"
+     },
+     "commonPortions": [
+      {
+       "label": "1 medium",
+       "grams": 182
+      }
+     ],
+     "extendedNutrientsPer100g": {
+      "vitaminC": 4.6,
+      "iron": 0.12
+     }
+    }
+   ],
+   "createdAt": "2026-01-15T08:30:00.000Z",
+   "updatedAt": "2026-01-15T08:30:00.000Z"
+  }
+ },
+ {
+  "name": "fdc overrides",
+  "fn": "search",
+  "mode": "dash",
+  "source": {
+   "source": "FDC",
+   "fdcId": 171688,
+   "name": "Apple, raw",
+   "macrosPer100g": {
+    "kcal": 52.5,
+    "protein": 0.25,
+    "fat": 0.17,
+    "carbs": 13.81,
+    "fiber": 2.4,
+    "sugar": 10.39,
+    "sodium": 1.5,
+    "potassium": 107,
+    "water": 85
+   },
+   "portions": [
+    {
+     "label": "1 medium",
+     "grams": 182
+    }
+   ],
+   "extendedNutrientsPer100g": {
+    "vitaminC": 4.6,
+    "iron": 0.12
+   }
+  },
+  "grams": 150,
+  "overrides": {
+   "protein": 9.9
+  },
+  "out": {
+   "id": "1768465800000",
+   "date": "20260115",
+   "rawText": "— Apple, raw",
+   "inlineKcal": 79,
+   "status": "ok",
+   "items": [
+    {
+     "id": "1768465800000-dbsearch-0",
+     "entryId": "1768465800000",
+     "label": "Apple, raw",
+     "qty": 150,
+     "unit": "g",
+     "source": "FDC",
+     "sourceId": "171688",
+     "macros": {
+      "kcal": 79,
+      "protein": 9.9,
+      "fat": 0.3,
+      "carbs": 20.7,
+      "fiber": 3.6,
+      "sugar": 15.6,
+      "sodium": 2,
+      "potassium": 161
+     },
+     "confidence": 0.95,
+     "citations": [
+      {
+       "provider": "USDA FoodData Central",
+       "url": "https://fdc.nal.usda.gov/fdc-app.html#/food-details/171688/nutrients"
+      }
+     ],
+     "reasoning": {
+      "interpretation": "Database search: Apple, raw",
+      "assumptions": [
+       "Nutrition data from USDA FoodData Central database",
+       "Serving size: 150g",
+       "Values scaled from per-100g data"
+      ],
+      "dataSource": "USDA FoodData Central (FDC)"
+     },
+     "commonPortions": [
+      {
+       "label": "1 medium",
+       "grams": 182
+      }
+     ],
+     "extendedNutrientsPer100g": {
+      "vitaminC": 4.6,
+      "iron": 0.12
+     },
+     "originalMacros": {
+      "kcal": 79,
+      "protein": 0.4,
+      "fat": 0.3,
+      "carbs": 20.7,
+      "fiber": 3.6,
+      "sugar": 15.6,
+      "sodium": 2,
+      "potassium": 161
+     }
+    }
+   ],
+   "createdAt": "2026-01-15T08:30:00.000Z",
+   "updatedAt": "2026-01-15T08:30:00.000Z"
+  }
+ },
+ {
+  "name": "off",
+  "fn": "search",
+  "mode": "dash",
+  "source": {
+   "source": "OFF",
+   "offId": "737628",
+   "name": "Noodles",
+   "brand": "Thai",
+   "macrosPer100g": {
+    "kcal": 385,
+    "protein": 9.62,
+    "fat": 7.69,
+    "carbs": 71.15
+   },
+   "portions": []
+  },
+  "grams": 85,
+  "out": {
+   "id": "1768465800000",
+   "date": "20260115",
+   "rawText": "— Noodles",
+   "inlineKcal": 327,
+   "status": "ok",
+   "items": [
+    {
+     "id": "1768465800000-dbsearch-0",
+     "entryId": "1768465800000",
+     "label": "Noodles",
+     "brand": "Thai",
+     "qty": 85,
+     "unit": "g",
+     "source": "OFF",
+     "sourceId": "737628",
+     "macros": {
+      "kcal": 327,
+      "protein": 8.2,
+      "fat": 6.5,
+      "carbs": 60.5
+     },
+     "confidence": 0.95,
+     "citations": [
+      {
+       "provider": "Open Food Facts",
+       "url": "https://world.openfoodfacts.org/product/737628"
+      }
+     ],
+     "reasoning": {
+      "interpretation": "Database search: Noodles",
+      "assumptions": [
+       "Nutrition data from Open Food Facts database",
+       "Serving size: 85g",
+       "Values scaled from per-100g data"
+      ],
+      "dataSource": "Open Food Facts (OFF)"
+     }
+    }
+   ],
+   "createdAt": "2026-01-15T08:30:00.000Z",
+   "updatedAt": "2026-01-15T08:30:00.000Z"
+  }
+ },
+ {
+  "name": "no macros",
+  "fn": "search",
+  "mode": "dash",
+  "source": {
+   "source": "OFF",
+   "offId": "737628",
+   "name": "Noodles",
+   "brand": "Thai",
+   "portions": []
+  },
+  "grams": 85,
+  "out": {
+   "id": "1768465800000",
+   "date": "20260115",
+   "rawText": "— Noodles",
+   "inlineKcal": 0,
+   "status": "ok",
+   "items": [
+    {
+     "id": "1768465800000-dbsearch-0",
+     "entryId": "1768465800000",
+     "label": "Noodles",
+     "brand": "Thai",
+     "qty": 85,
+     "unit": "g",
+     "source": "OFF",
+     "sourceId": "737628",
+     "macros": {
+      "kcal": 0,
+      "protein": 0,
+      "fat": 0,
+      "carbs": 0
+     },
+     "confidence": 0.95,
+     "citations": [
+      {
+       "provider": "Open Food Facts",
+       "url": "https://world.openfoodfacts.org/product/737628"
+      }
+     ],
+     "reasoning": {
+      "interpretation": "Database search: Noodles",
+      "assumptions": [
+       "Nutrition data from Open Food Facts database",
+       "Serving size: 85g",
+       "Values scaled from per-100g data"
+      ],
+      "dataSource": "Open Food Facts (OFF)"
+     }
+    }
+   ],
+   "createdAt": "2026-01-15T08:30:00.000Z",
+   "updatedAt": "2026-01-15T08:30:00.000Z"
+  }
+ },
+ {
+  "name": "ok",
+  "fn": "save",
+  "mode": "dash",
+  "source": {
+   "id": "e",
+   "date": "20260114",
+   "rawText": "— Eggs",
+   "inlineKcal": 143,
+   "status": "ok",
+   "items": [
+    {
+     "id": "x",
+     "entryId": "old",
+     "label": "Egg",
+     "qty": 2,
+     "unit": "large",
+     "source": "ai",
+     "sourceId": "",
+     "macros": {
+      "kcal": 143,
+      "protein": 12.6,
+      "fat": 9.5,
+      "carbs": 0.7
+     },
+     "confidence": 0.9,
+     "citations": []
+    }
+   ],
+   "createdAt": "1970-01-01T00:00:00.000Z",
+   "updatedAt": "1970-01-01T00:00:00.000Z"
+  },
+  "out": {
+   "id": "1768465800000",
+   "rawText": "— Eggs",
+   "items": [
+    {
+     "id": "x",
+     "entryId": "",
+     "label": "Egg",
+     "qty": 2,
+     "unit": "large",
+     "source": "ai",
+     "sourceId": "",
+     "macros": {
+      "kcal": 143,
+      "protein": 12.6,
+      "fat": 9.5,
+      "carbs": 0.7
+     },
+     "confidence": 0.9,
+     "citations": []
+    }
+   ],
+   "totalKcal": 143,
+   "createdAt": "2026-01-15T08:30:00.000Z",
+   "lastUsedAt": "2026-01-15T08:30:00.000Z",
+   "usageCount": 1
+  }
+ },
+ {
+  "name": "no kcal",
+  "fn": "save",
+  "mode": "dash",
+  "source": {
+   "id": "e",
+   "date": "20260114",
+   "rawText": "— Eggs",
+   "inlineKcal": null,
+   "status": "ok",
+   "items": [
+    {
+     "id": "x",
+     "entryId": "old",
+     "label": "Egg",
+     "qty": 2,
+     "unit": "large",
+     "source": "ai",
+     "sourceId": "",
+     "macros": {
+      "kcal": 143,
+      "protein": 12.6,
+      "fat": 9.5,
+      "carbs": 0.7
+     },
+     "confidence": 0.9,
+     "citations": []
+    }
+   ],
+   "createdAt": "1970-01-01T00:00:00.000Z",
+   "updatedAt": "1970-01-01T00:00:00.000Z"
+  },
+  "out": {
+   "id": "1768465800000",
+   "rawText": "— Eggs",
+   "items": [
+    {
+     "id": "x",
+     "entryId": "",
+     "label": "Egg",
+     "qty": 2,
+     "unit": "large",
+     "source": "ai",
+     "sourceId": "",
+     "macros": {
+      "kcal": 143,
+      "protein": 12.6,
+      "fat": 9.5,
+      "carbs": 0.7
+     },
+     "confidence": 0.9,
+     "citations": []
+    }
+   ],
+   "totalKcal": 0,
+   "createdAt": "2026-01-15T08:30:00.000Z",
+   "lastUsedAt": "2026-01-15T08:30:00.000Z",
+   "usageCount": 1
+  }
+ },
+ {
+  "name": "pending",
+  "fn": "save",
+  "mode": "dash",
+  "source": {
+   "id": "e",
+   "date": "20260114",
+   "rawText": "— Eggs",
+   "inlineKcal": 143,
+   "status": "pending",
+   "items": [
+    {
+     "id": "x",
+     "entryId": "old",
+     "label": "Egg",
+     "qty": 2,
+     "unit": "large",
+     "source": "ai",
+     "sourceId": "",
+     "macros": {
+      "kcal": 143,
+      "protein": 12.6,
+      "fat": 9.5,
+      "carbs": 0.7
+     },
+     "confidence": 0.9,
+     "citations": []
+    }
+   ],
+   "createdAt": "1970-01-01T00:00:00.000Z",
+   "updatedAt": "1970-01-01T00:00:00.000Z"
+  },
+  "out": null
+ },
+ {
+  "name": "no items",
+  "fn": "save",
+  "mode": "dash",
+  "source": {
+   "id": "e",
+   "date": "20260114",
+   "rawText": "— Eggs",
+   "inlineKcal": 143,
+   "status": "ok",
+   "items": [],
+   "createdAt": "1970-01-01T00:00:00.000Z",
+   "updatedAt": "1970-01-01T00:00:00.000Z"
+  },
+  "out": null
+ }
+]

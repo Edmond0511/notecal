@@ -8,6 +8,8 @@ struct EntryDetailSheet: View {
     private let entryID: String
     @Query private var records: [FoodEntryRecord]
     @Query private var goals: [GoalsRecord]
+    @Query private var savedEntries: [SavedEntryRecord]
+    @State private var savedID: String?
     @State private var editor: EntryDetailEditor?
     @State private var errorMessage: String?
 
@@ -26,8 +28,16 @@ struct EntryDetailSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Close", systemImage: "xmark") { dismiss() } }
+                if let entry = records.first?.value, entry.status == .ok, !entry.items.isEmpty {
+                    ToolbarItem(placement: .primaryAction) {
+                        Button(savedID == nil ? "Save entry" : "Remove from saved", systemImage: savedID == nil ? "bookmark" : "bookmark.fill") {
+                            toggleSaved(entry)
+                        }
+                    }
+                }
             }
         }
+        .onChange(of: savedEntries.map(\.id), initial: true) { findSaved() }
         .sheet(item: $editor, content: editorSheet)
         .weightErrorAlert($errorMessage)
     }
@@ -102,6 +112,21 @@ struct EntryDetailSheet: View {
             EntryDetailCorrection { feedback in
                 try await ItemStore(session: session)?.correctItem(entryID: entryID, itemID: item.id, feedback: feedback)
             }
+        }
+    }
+
+    private func findSaved() {
+        guard let text = records.first?.rawText else { return }
+        do { savedID = try LibraryStore(session: session)?.savedEntry(matching: text)?.id } catch { errorMessage = error.localizedDescription }
+    }
+
+    private func toggleSaved(_ entry: Entry) {
+        guard let store = LibraryStore(session: session) else { return }
+        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+        Task {
+            do {
+                if let savedID { try await store.deleteSavedEntry(id: savedID) } else { try await store.saveEntry(entry) }
+            } catch { errorMessage = error.localizedDescription }
         }
     }
 

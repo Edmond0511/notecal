@@ -38,7 +38,7 @@ struct GoalsPopupView: View {
         }
         .presentationDetents([.medium, .large])
         .sensoryFeedback(.impact(weight: .light), trigger: showsSettings)
-        .sheet(isPresented: $showsSettings) { SettingsView() }
+        .sheet(isPresented: $showsSettings) { SettingsView(opening: goals.isEmpty ? .goalsSetup : .nutritionTargets) }
     }
 
     private func progress(_ totals: Macros, _ goals: UserGoals) -> some View {

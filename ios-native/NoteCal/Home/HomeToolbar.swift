@@ -1,7 +1,8 @@
 import NoteCalKit
+import SwiftData
 import SwiftUI
 
-/// Floats above the keyboard. The daily totals will replace the Goals button.
+/// Floats above the keyboard.
 struct HomeToolbar: View {
     let home: HomeState
     let isOnline: Bool
@@ -10,16 +11,14 @@ struct HomeToolbar: View {
     var body: some View {
         VStack(spacing: 8) {
             if !isOnline { OfflinePill().transition(.move(edge: .bottom).combined(with: .opacity)) }
-            HStack {
+            HStack(spacing: 12) {
                 addButton
                     .font(.title2.weight(.semibold))
                     .labelStyle(.iconOnly)
                     .buttonStyle(.borderedProminent)
                     .buttonBorderShape(.circle)
-                Spacer()
-                Button("Daily Progress", systemImage: "chart.bar.fill") { home.sheet = .goals }
-                    .buttonStyle(.bordered)
-                    .buttonBorderShape(.capsule)
+                // A new identity per day, so the digits only roll when the totals of the same day change.
+                TotalsBar(date: home.day) { home.sheet = .goals }.id(home.day)
             }
             .controlSize(.large)
         }
@@ -60,4 +59,4 @@ struct OfflinePill: View {
     }
 }
 
-#Preview { HomeToolbar(home: HomeState(), isOnline: false, isPro: true) }
+#Preview { HomeToolbar(home: HomeState(), isOnline: false, isPro: true).modelContainer(for: FoodEntryRecord.self, inMemory: true) }

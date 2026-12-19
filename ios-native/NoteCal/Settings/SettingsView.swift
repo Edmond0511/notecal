@@ -6,7 +6,6 @@ struct SettingsView: View {
 
     @Environment(AppSession.self) private var session
     @Environment(\.dismiss) private var dismiss
-    // Not `@Query`: it crashes when signing out closes the store under this sheet.
     @State private var goals: UserGoals?
     @State private var settings = AppSettings()
     @State private var lastSynced: Date?

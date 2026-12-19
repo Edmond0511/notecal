@@ -30,7 +30,7 @@ struct RootView: View {
     @ViewBuilder private var content: some View {
         if let services = session.services {
             if services.userID == nil {
-                SignedOutPlaceholder()
+                SignedOutView()
             } else {
                 SignedInView().modelContainer(services.container)
             }
@@ -59,9 +59,9 @@ private struct SignedInView: View {
 
     var body: some View {
         if !goals.isEmpty {
-            HomePlaceholder()
+            HomeView()
         } else if session.firstSyncDone {
-            OnboardingPlaceholder()
+            OnboardingView()
         } else {
             SplashPlaceholder()
         }

@@ -23,7 +23,7 @@ public enum AuthServiceError: LocalizedError, Equatable {
 
 public struct AppleNonce: Equatable, Sendable {
     public let raw: String
-    /// Goes on the Apple request; `raw` goes to Supabase.
+    /// Goes on the Apple or Google request; `raw` goes to Supabase.
     public let sha256: String
 
     public init(raw: String = UUID().uuidString.lowercased()) {
@@ -62,8 +62,9 @@ public struct AppleNonce: Equatable, Sendable {
         try await signIn(OpenIDConnectCredentials(provider: .apple, idToken: idToken, nonce: rawNonce))
     }
 
-    public func signInWithGoogle(idToken: String) async throws {
-        try await signIn(OpenIDConnectCredentials(provider: .google, idToken: idToken))
+    /// GoogleSignIn 10 always puts a nonce in the token, so Supabase needs the raw one to accept it.
+    public func signInWithGoogle(idToken: String, rawNonce: String) async throws {
+        try await signIn(OpenIDConnectCredentials(provider: .google, idToken: idToken, nonce: rawNonce))
     }
 
     public func signIn(email: String, password: String) async throws {

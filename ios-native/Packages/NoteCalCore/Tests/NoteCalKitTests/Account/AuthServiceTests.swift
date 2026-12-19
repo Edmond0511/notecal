@@ -59,16 +59,17 @@ import Testing
         await #expect(throws: expected) { try await service.signIn(email: "a@b.co", password: "password") }
     }
 
-    @Test func idTokenSignInSendsANonceOnlyForApple() async throws {
+    @Test func idTokenSignInSendsTheRawNonce() async throws {
         let service = service(["/auth/v1/token": (200, Self.session)])
         try await service.signInWithApple(idToken: "apple-token", rawNonce: "raw")
         let apple = try request("/auth/v1/token")
         #expect(apple.url.query() == "grant_type=id_token")
         #expect(apple.body["provider"] as? String == "apple" && apple.body["id_token"] as? String == "apple-token")
         #expect(apple.body["nonce"] as? String == "raw")
-        try await service.signInWithGoogle(idToken: "google-token")
+        try await service.signInWithGoogle(idToken: "google-token", rawNonce: "google-raw")
         let google = try request("/auth/v1/token").body
-        #expect(google["provider"] as? String == "google" && google["id_token"] as? String == "google-token" && google["nonce"] == nil)
+        #expect(google["provider"] as? String == "google" && google["id_token"] as? String == "google-token")
+        #expect(google["nonce"] as? String == "google-raw")
     }
 
     @Test func signUpSendsTheDisplayNameWhenPrecheckFailsOpen() async throws {

@@ -23,7 +23,10 @@ struct ProviderButtons: View {
                 }
             }
             if let showEmail {
-                Button(action: showEmail) { Label("Continue with email", systemImage: "envelope") }
+                Button {
+                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                    showEmail()
+                } label: { Label("Continue with email", systemImage: "envelope") }
             }
             if let error = signIn.error { AuthErrorLabel(message: error) }
         }

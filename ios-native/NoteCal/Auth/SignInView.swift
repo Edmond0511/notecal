@@ -20,7 +20,10 @@ struct SignInView: View {
         .navigationBarBackButtonHidden()
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
-                Button("Back", systemImage: "chevron.backward") { dismiss() }
+                Button("Back", systemImage: "chevron.backward") {
+                    UISelectionFeedbackGenerator().selectionChanged()
+                    dismiss()
+                }
             }
         }
     }

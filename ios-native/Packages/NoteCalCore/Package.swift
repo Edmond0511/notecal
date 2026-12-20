@@ -4,7 +4,7 @@ import PackageDescription
 // macOS is listed only so `swift test` runs without a simulator.
 let package = Package(
     name: "NoteCalCore",
-    platforms: [.iOS(.v17), .macOS(.v14)],
+    platforms: [.iOS("26.0"), .macOS(.v14)],
     products: [
         .library(name: "NoteCalCore", targets: ["NoteCalCore"]),
         .library(name: "NoteCalKit", targets: ["NoteCalKit"]),

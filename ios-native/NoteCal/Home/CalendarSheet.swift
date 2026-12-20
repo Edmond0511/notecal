@@ -126,10 +126,10 @@ private struct MonthGrid: View {
                 Text(String(Int(day.suffix(2)) ?? 0))
                     .font(.system(size: 16, weight: isSelected || isToday ? .semibold : .regular))
                     .monospacedDigit()
-                    .foregroundStyle(isSelected ? AnyShapeStyle(.white) : isInMonth || isToday ? AnyShapeStyle(.primary) : AnyShapeStyle(.tertiary))
+                    .foregroundStyle(isSelected ? AnyShapeStyle(.background) : isInMonth || isToday ? AnyShapeStyle(.primary) : AnyShapeStyle(.tertiary))
                     .frame(width: 34, height: 34)
-                    .background { if isSelected { Circle().fill(Color.onboardingAccent) } }
-                    .overlay { if isToday, !isSelected { Circle().strokeBorder(Color.onboardingAccent, lineWidth: 1.5) } }
+                    .background { if isSelected { Circle().fill(Color.primary) } }
+                    .overlay { if isToday, !isSelected { Circle().strokeBorder(Color.primary, lineWidth: 1.5) } }
                 Circle().fill(dot?.color ?? .clear).frame(width: 5, height: 5)
             }
             .frame(maxWidth: .infinity, minHeight: 44)

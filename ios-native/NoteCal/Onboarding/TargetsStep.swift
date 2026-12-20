@@ -36,12 +36,12 @@ struct TargetsStep: View {
     private func macro(_ title: String, _ grams: Double, _ symbol: String, _ color: Color) -> some View {
         VStack(spacing: 6) {
             Image(systemName: symbol).foregroundStyle(color)
-            Text("\(text(grams))g").font(.title3.bold()).monospacedDigit().foregroundStyle(color)
+            Text("\(text(grams))g").font(.title3.bold()).monospacedDigit()
             Text(title).font(.subheadline).foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical)
-        .background(color.opacity(0.14), in: .rect(cornerRadius: 16))
+        .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 16))
         .accessibilityElement(children: .combine)
     }
 
@@ -56,7 +56,7 @@ struct TargetsStep: View {
             }
             .padding(.top, 12)
         } label: {
-            Text("How is this calculated?").font(.headline).foregroundStyle(Color.primary)
+            Text("How is this calculated?").font(.headline)
         }
         .onboardingCard()
         .sensoryFeedback(.impact(weight: .light), trigger: showsBreakdown)
@@ -68,7 +68,7 @@ struct TargetsStep: View {
             HStack {
                 Button { self.explanation = explanation } label: {
                     HStack(spacing: 4) {
-                        Text(title).foregroundStyle(Color.primary)
+                        Text(title)
                         Image(systemName: "info.circle").font(.footnote).foregroundStyle(.secondary)
                     }
                 }
@@ -76,7 +76,6 @@ struct TargetsStep: View {
                 .accessibilityHint(explanation.title)
                 Spacer()
                 Text("\(text(value)) cal").fontWeight(.semibold).monospacedDigit()
-                    .foregroundStyle(explanation == .target ? Color.onboardingAccent : .primary)
             }
             Text(caption).font(.footnote).foregroundStyle(.secondary)
         }

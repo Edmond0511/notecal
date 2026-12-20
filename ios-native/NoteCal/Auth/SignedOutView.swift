@@ -24,7 +24,6 @@ struct SignedOutView: View {
                 path.append(.email)
             }
         }
-        .tint(.authAccent)
     }
 
     /// Only a drag or a tap outside gets here. Continue with email has its own haptic.

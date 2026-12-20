@@ -69,7 +69,7 @@ struct EntryDetailConfidence: View {
     @Environment(\.dismiss) private var dismiss
     let item: FoodItem
 
-    static func color(_ confidence: Double) -> Color { confidence >= 0.8 ? .green : confidence >= 0.5 ? .orange : .red }
+    static func color(_ confidence: Double) -> Color { confidence >= 0.8 ? .primary : confidence >= 0.5 ? .orange : .red }
     static func text(_ confidence: Double) -> String { "\(NumberFormat.jsString(NumberFormat.jsRound(confidence * 100)))%" }
 
     var body: some View {

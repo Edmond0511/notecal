@@ -75,7 +75,6 @@ struct EntryDetailNutrientEditor: View {
                 ToolbarItem(placement: .confirmationAction) { Button("Save", action: save).disabled(Double(text) == nil) }
             }
         }
-        .tint(nutrient.color)
         .presentationDetents([.medium])
     }
 

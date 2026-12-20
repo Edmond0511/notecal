@@ -1,75 +1,48 @@
 import NoteCalKit
 import SwiftUI
 
-/// Changes the amount of an ingredient, or removes it.
+/// Edits an ingredient, or removes it.
 struct MealBuilderIngredient: View {
     @Environment(\.dismiss) private var dismiss
-    private let original: CustomMealItem
+    let item: CustomMealItem
     /// Nil removes the ingredient.
-    private let onChange: (CustomMealItem?) -> Void
-    @State private var item: CustomMealItem
-    @State private var gramsText: String
+    let onChange: (CustomMealItem?) -> Void
+    @State private var pick: SearchPick
 
     init(item: CustomMealItem, onChange: @escaping (CustomMealItem?) -> Void) {
-        (original, self.onChange) = (item, onChange)
-        _item = State(initialValue: item)
-        _gramsText = State(initialValue: NumberFormat.jsString(item.servingGrams))
+        (self.item, self.onChange) = (item, onChange)
+        _pick = State(initialValue: SearchPick(ingredient: item))
     }
-
-    private var grams: Double? { WeightFormat.kg(from: gramsText, .metric) }
 
     var body: some View {
         NavigationStack {
-            Form {
-                Section {
-                    if let servings = item.fsServings, !servings.isEmpty {
-                        Picker("Serving", selection: Binding { item.fsSelectedServingId } set: { select($0, in: servings) }) {
-                            ForEach(servings, id: \.servingId) { Text($0.description).tag(Optional($0.servingId)) }
-                        }
-                    }
-                    LabeledContent("Amount") {
-                        HStack(spacing: 4) {
-                            TextField("0", text: $gramsText)
-                                .keyboardType(.decimalPad)
-                                .multilineTextAlignment(.trailing)
-                                .onChange(of: gramsText) { _, text in
-                                    gramsText = WeightFormat.cleanInput(text)
-                                    update()
-                                }
-                            Text("g")
-                        }
-                    }
-                }
-                Section("Nutrition") { MealBuilderDonut(macros: item.macros) }
-                Button("Remove from Meal", systemImage: "trash", role: .destructive) { finish(nil) }.foregroundStyle(.red)
-            }
-            .navigationTitle(item.label)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Close", systemImage: "xmark") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) { Button("Update") { finish(item) }.disabled(grams == nil) }
-            }
+            SearchDetailView(pick: pick, buttonTitle: "Update", onRemove: { finish(nil) }) { finish($0 == pick ? item : updated(with: $0)) }
+                .navigationTitle(item.label)
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close", systemImage: "xmark") { dismiss() } } }
         }
     }
 
-    private func select(_ id: String?, in servings: [FatSecretServing]) {
-        guard let serving = servings.first(where: { $0.servingId == id }) else { return }
-        item.fsSelectedServingId = id
-        gramsText = NumberFormat.jsString(serving.grams)
-        update()
-    }
-
-    /// Starts from the original every time, and returns to it, so typing neither adds rounding errors nor loses macros edited by hand.
-    private func update() {
-        guard let grams else { return }
-        let servingId = item.fsSelectedServingId
-        item = original
-        if grams != original.servingGrams || servingId != original.fsSelectedServingId { item.setAmount(grams: grams, servingId: servingId) }
+    /// Keeps the food data of the original, which `pick` may have scaled.
+    private func updated(with pick: SearchPick) -> CustomMealItem {
+        let picked = pick.mealItem
+        var item = item
+        item.setAmount(grams: picked.servingGrams, servingId: picked.fsSelectedServingId)
+        item.macros = picked.macros
+        return item
     }
 
     private func finish(_ item: CustomMealItem?) {
         onChange(item)
         dismiss()
+    }
+}
+
+private extension SearchPick {
+    init(ingredient item: CustomMealItem) {
+        let (food, amount) = item.editable
+        self.init(food)
+        self.amount = amount
     }
 }
 

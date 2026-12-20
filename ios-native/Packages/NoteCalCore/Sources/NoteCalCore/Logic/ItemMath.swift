@@ -91,11 +91,11 @@ public enum ItemMath {
             (item.qty, item.unit) = (amount, unit.rawValue)
             return item
         case .fatSecret(let count, let id):
-            guard let serving = item.fsServings?.first(where: { $0.servingId == id }) else { return item }
-            var item = item
-            (item.macros, item.originalMacros, item.servings) = (serving.macros, serving.macros, 1)
-            (item.qty, item.unit, item.fsSelectedServingId) = (serving.metricAmount ?? 0, serving.metricUnit ?? "serving", id)
-            return count == 1 ? item : scaled(item, by: count, servings: count)
+            guard let serving = item.fsServings?.first(where: { $0.servingId == id }), let amount = serving.metricAmount, amount > 0 else { return item }
+            // A drink can be measured in ml, which is not a weight but still compares with ml.
+            if item.qty > 0, item.unit == serving.metricUnit { return setting(.servings(count * amount / item.qty), in: item) }
+            let servingGrams = QuantityUnits.toGrams(amount, QuantityUnits.normalizeUnit(serving.metricUnit ?? "g") ?? .g) ?? amount
+            return setting(.servings(grams.map { count * servingGrams / $0 } ?? count), in: item)
         }
     }
 
@@ -152,6 +152,39 @@ public enum ItemMath {
                              potassium: old.potassium.map(whole), water: old.water.map(whole))
         (item.servings, item.originalMacros) = (servings, nil)
         return item
+    }
+}
+
+extension CustomMealItem {
+    /// This ingredient as a food to edit. When its macros are not the ones its food data gives, such as after an edit by hand,
+    /// the food data is scaled to match, so a new amount keeps the edit.
+    public var editable: (food: DatabaseSearchResult, amount: EntryBuilders.Amount) {
+        let grams = servingGrams > 0 ? servingGrams : 100
+        var food = DatabaseSearchResult(
+            foodId: source == .fs ? sourceId : nil, fdcId: source == .fdc ? Int(sourceId) : nil, offId: source == .off ? sourceId : nil,
+            source: source, name: label, brand: brand, macrosPer100g: macrosPer100g, extendedNutrientsPer100g: extendedNutrientsPer100g,
+            defaultServingG: grams, fsServings: fsServings)
+        var amount = EntryBuilders.Amount(servings: fsServings ?? [], grams: grams)
+        if let serving = fsServings?.first(where: { $0.servingId == fsSelectedServingId }), serving.metricAmount == grams { amount.select(serving) }
+
+        let calculated = EntryBuilders.entry(fromSearch: food, servingId: amount.servingId, servingGrams: amount.customGrams, entryId: "",
+                                             date: "", mode: .freeform, now: .distantPast).items[0].macros
+        let rounded = { (macros: Macros) in EntryBuilders.scaled(macros) { $0 } }
+        if rounded(calculated) != rounded(macros) {
+            food.macrosPer100g = unrounded(by: 100 / grams)
+            food.fsServings = fsServings?.map { serving in
+                var serving = serving
+                serving.macros = unrounded(by: serving.metricAmount.map { $0 > 0 ? $0 / grams : 1 } ?? 1)
+                return serving
+            }
+        }
+        return (food, amount)
+    }
+
+    private func unrounded(by scale: Double) -> Macros {
+        ItemMath.Nutrient.allCases.reduce(into: macros) { result, nutrient in
+            if let value = nutrient.value(in: macros) { nutrient.set(value * scale, in: &result) }
+        }
     }
 }
 

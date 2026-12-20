@@ -29,6 +29,7 @@ struct GetStartedView: View {
         }
         .padding(.horizontal, 28)
         .padding(.vertical, 24)
+        .readableWidth()
         .toolbar(.hidden, for: .navigationBar)
     }
 }

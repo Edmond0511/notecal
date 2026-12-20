@@ -44,6 +44,7 @@ struct OnboardingView: View {
                 }
             }
             .padding(.horizontal)
+            .readableWidth()
     }
 
     private var page: some View {
@@ -59,6 +60,7 @@ struct OnboardingView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(24)
+            .readableWidth()
         }
         .scrollDismissesKeyboard(.interactively)
     }
@@ -94,6 +96,7 @@ struct OnboardingView: View {
         .disabled(!flow.canAdvance || isSaving)
         .padding(.horizontal, 24)
         .padding(.vertical, 12)
+        .readableWidth()
         .background(Color(.systemGroupedBackground))
     }
 

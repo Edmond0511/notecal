@@ -22,7 +22,7 @@ struct OnboardingView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .clipped()
         }
-        .safeAreaInset(edge: .bottom) { if flow.step != .generating { continueButton } }
+        .safeAreaBar(edge: .bottom) { if flow.step != .generating { continueButton } }
         .background(Color(.systemGroupedBackground))
         .navigationBarBackButtonHidden()
         .toolbar(.hidden, for: .navigationBar)
@@ -89,14 +89,13 @@ struct OnboardingView: View {
         } label: {
             Text(flow.step.buttonTitle).font(.headline).frame(maxWidth: .infinity, minHeight: 34)
         }
-        .buttonStyle(.borderedProminent)
+        .buttonStyle(.glassProminent)
         .buttonBorderShape(.capsule)
         .controlSize(.large)
         .disabled(!flow.canAdvance || isSaving)
         .padding(.horizontal, 24)
         .padding(.vertical, 12)
         .readableWidth()
-        .background(Color(.systemGroupedBackground))
     }
 
     private var slide: AnyTransition {

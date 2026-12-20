@@ -48,7 +48,7 @@ struct ForgotPasswordView: View {
                 UISelectionFeedbackGenerator().selectionChanged()
                 dismiss()
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(.glassProminent)
         }
         .onAppear { UINotificationFeedbackGenerator().notificationOccurred(.success) }
     }

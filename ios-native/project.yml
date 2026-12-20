@@ -6,7 +6,7 @@ name: NoteCal
 options:
   bundleIdPrefix: com.edmond0511
   deploymentTarget:
-    iOS: "17.0"
+    iOS: "26.0"
 configFiles:
   Debug: Config/Secrets.xcconfig
   Release: Config/Secrets.xcconfig

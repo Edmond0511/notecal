@@ -36,7 +36,7 @@ actor FakeHealthSyncStore: HealthStore {
     private var onSave: (@Sendable () async -> Void)?
 
     func fail(_ failure: @escaping @Sendable (HealthQuantity, Bool) -> HealthError?) { self.failure = failure }
-    func setSharingDenied(_ isDenied: Bool) { sharingDenied.withLock { $0 = isDenied } }
+    nonisolated func setSharingDenied(_ isDenied: Bool) { sharingDenied.withLock { $0 = isDenied } }
     func failReads(_ error: HealthError?) { readFailure = error }
     func setSamples(_ samples: [HealthWeightSample]) { self.samples = samples }
     nonisolated func notifyWeightChange() { changes.continuation.yield() }

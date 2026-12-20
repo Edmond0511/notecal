@@ -14,6 +14,7 @@ private let day = "20260115"
     private func launch(mode: EntryMode = .freeform, isPro: Bool = true) async throws -> (AppSession, EntryStore) {
         fixture.proUserID = isPro ? userA : nil
         let session = try await fixture.launch(as: userA)
+        try await fixture.queueHealthMarks(for: userA)
         try await eventually { session.subscriptions?.isPro == isPro }
         let defaults = fixture.stores.defaults(for: userA)
         var settings = try AppSettings.load(from: defaults)

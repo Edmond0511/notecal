@@ -16,15 +16,21 @@ private let date = Date(timeIntervalSince1970: 1_768_465_800)
     try ModelContext(container).fetch(FetchDescriptor<DocumentRecord>()).map(\.content)
 }
 
+@MainActor final class FakeDate {
+    var now = Date.now
+    func advance(days: Double) { now += days * 24 * 60 * 60 }
+}
+
 /// Stores in a temporary directory, removed with their UserDefaults suites.
 @MainActor final class TemporaryStores {
     private let name = "AppSessionTests-\(UUID().uuidString)"
     let directory: URL
     let stores: UserStores
+    let clock = FakeDate()
 
     init() {
         directory = .temporaryDirectory.appending(path: name)
-        stores = UserStores(directory: directory, suitePrefix: name)
+        stores = UserStores(directory: directory, suitePrefix: name) { [clock] in clock.now }
     }
 
     deinit {

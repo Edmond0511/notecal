@@ -80,7 +80,7 @@ import Testing
     @Test func revokedAccessKeepsItemsUntilRestored() async throws {
         try fixture.save(healthEntry("1"), healthWeight("w"))
         await store.fail { _, _ in .notAuthorized }
-        await store.setSharingDenied(true)
+        store.setSharingDenied(true)
         try await service.markEntryChanged(id: "1")
         try await service.markWeightChanged(id: "w")
         try await service.markEntryDeleted(id: "old")
@@ -90,7 +90,7 @@ import Testing
         #expect(try fixture.state() == queued && queued.failures.isEmpty)
 
         await store.fail { _, _ in nil }
-        await store.setSharingDenied(false)
+        store.setSharingDenied(false)
         try await service.flush()
         #expect(await store.log == ["save 1", "save w"])
         #expect(try fixture.state() == HealthDirtyState())
@@ -113,12 +113,17 @@ import Testing
         try fixture.save(healthEntry("e"), healthWeight("w"))
         try fixture.updateSettings { $0.healthEnabled = false }
         try await service.markEntryChanged(id: "e")
-        try await service.markWeightChanged(id: "w")
+        try await service.markWeightDeleted(id: "w")
         #expect(await fixture.clock.requested.isEmpty)
-        try await service.flush()
-        #expect(await store.log.isEmpty)
+        #expect(try fixture.state() == HealthDirtyState())
 
         try fixture.updateSettings { ($0.healthEnabled, $0.pushNutritionEnabled) = (true, false) }
+        try await service.fullHealthSync()
+        #expect(await store.log.isEmpty, "changes made while off are not written on connect")
+        #expect(await store.deleted.isEmpty)
+
+        try await service.markEntryChanged(id: "e")
+        try await service.markWeightChanged(id: "w")
         try await service.flush()
         #expect(await store.log == ["save w"])
         #expect(try fixture.state().writes == HealthDirtySet(food_entries: ["e"]))

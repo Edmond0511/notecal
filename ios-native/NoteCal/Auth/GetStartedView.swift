@@ -46,7 +46,7 @@ struct Slide {
 
     private init(_ image: String, _ start: String, accent: String, _ end: String) {
         self.image = image
-        headline = Text(start) + Text(accent).foregroundStyle(Color.primary) + Text(end)
+        headline = Text(start + accent + end)
     }
 
     static let all = [

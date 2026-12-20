@@ -36,13 +36,12 @@ struct NutritionTargetsView: View {
         .scrollDismissesKeyboard(.interactively)
         .navigationTitle("Nutrition Targets")
         .navigationBarTitleDisplayMode(.inline)
-        .safeAreaInset(edge: .bottom) {
+        .safeAreaBar(edge: .bottom) {
             Button(action: save) { Text("Save Goals").frame(maxWidth: .infinity) }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.glassProminent)
                 .controlSize(.large)
                 .disabled(isSaving)
                 .padding()
-                .background(.bar)
         }
         .settingsErrorAlert($errorMessage)
     }

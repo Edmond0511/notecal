@@ -74,13 +74,12 @@ struct WeightForm: View {
                     }
                 }
             }
-            .safeAreaInset(edge: .bottom) {
+            .safeAreaBar(edge: .bottom) {
                 Button(action: save) { Label("Save Entry", systemImage: "checkmark").frame(maxWidth: .infinity) }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(.glassProminent)
                     .controlSize(.large)
                     .disabled(weight.isEmpty || isSaving)
                     .padding()
-                    .background(.bar)
             }
         }
         .confirmationDialog("Add Photo", isPresented: $showsPhotoOptions, titleVisibility: .visible) {

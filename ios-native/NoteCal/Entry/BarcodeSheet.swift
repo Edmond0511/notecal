@@ -30,13 +30,17 @@ struct BarcodeSheet: View {
                     }
                 }
         }
-        .sheet(isPresented: Binding { phase != .scanning } set: { if !$0 { scanAgain() } }) {
+        .sheet(isPresented: Binding { phase != .scanning } set: { if !$0 { closeResult() } }) {
             BarcodeResultView(phase: phase, date: date, onScanAgain: scanAgain) { dismiss() }
                 .presentationDetents(phase == .loading ? [.medium] : [.large])
                 .presentationDragIndicator(.visible)
         }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
             access = AVCaptureDevice.authorizationStatus(for: .video)
+        }
+        // The camera stops behind a result, which can switch the torch off.
+        .onReceive(NotificationCenter.default.publisher(for: AVCaptureSession.didStartRunningNotification).receive(on: DispatchQueue.main)) { _ in
+            if isTorchOn { isTorchOn = BarcodeScanner.setTorch(true) }
         }
     }
 
@@ -47,15 +51,8 @@ struct BarcodeSheet: View {
             ContentUnavailableView("Scanner Unavailable", systemImage: "barcode.viewfinder", description: Text("This device cannot scan barcodes."))
         } else if access == .authorized {
             BarcodeScanner(isScanning: phase == .scanning, onScan: scanned)
+                .overlay { BarcodeViewfinder() }
                 .ignoresSafeArea(edges: .bottom)
-                .overlay(alignment: .top) {
-                    Label("Point camera at a barcode", systemImage: "barcode")
-                        .font(.subheadline.weight(.medium))
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 10)
-                        .background(.regularMaterial, in: .capsule)
-                        .padding()
-                }
         } else {
             let canAsk = access == .notDetermined
             ContentUnavailableView {
@@ -78,11 +75,16 @@ struct BarcodeSheet: View {
 
     private func openSettings() { if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) } }
 
-    /// A code that stays in view is ignored for two seconds, or closing its result would open it again.
-    private func scanAgain() {
+    /// A code that stays in view is ignored for two seconds, or dragging its result down would open it again.
+    private func closeResult() {
+        guard phase != .scanning else { return }
         lastScan.ignoredUntil = .now + 2
         phase = .scanning
-        isTorchOn = false
+    }
+
+    private func scanAgain() {
+        lastScan.ignoredUntil = .distantPast
+        phase = .scanning
     }
 
     private func scanned(_ code: String) {

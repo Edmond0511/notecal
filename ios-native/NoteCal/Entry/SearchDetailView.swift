@@ -104,6 +104,10 @@ struct SearchDetailView: View {
                 .keyboardType(.decimalPad)
                 .multilineTextAlignment(.trailing)
                 .focused($isAmountFocused)
+                .onChange(of: isAmountFocused) { _, isFocused in
+                    guard isFocused else { return }
+                    Task { UIApplication.shared.sendAction(#selector(UIResponder.selectAll), to: nil, from: nil, for: nil) }
+                }
                 .accessibilityLabel("Serving")
             Text(pick.amount.unit.rawValue).foregroundStyle(.secondary)
             Stepper("Serving") { pick.amount.step(up: true) } onDecrement: { pick.amount.step(up: false) }.labelsHidden()

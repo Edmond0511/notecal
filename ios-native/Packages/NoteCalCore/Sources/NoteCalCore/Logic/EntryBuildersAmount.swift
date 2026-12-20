@@ -29,6 +29,18 @@ extension EntryBuilders {
             }
         }
 
+        /// Recent foods open in the unit they were logged in.
+        public init(_ result: DatabaseSearchResult) {
+            self.init(servings: result.fsServings ?? [], grams: result.defaultServingG)
+            guard isScalable, let label = result.defaultServingLabel, let unit = Self.units.first(where: { label.hasSuffix($0.rawValue) }), unit != .g
+            else { return }
+            convert(to: unit)
+            // `convert` rounds too much for a small amount such as 0.125 lbs.
+            if let grams = result.defaultServingG, servingId == nil, let converted = QuantityUnits.fromGrams(grams, unit) {
+                text = NumberFormat.jsString(NumberFormat.jsRound(converted * 10000) / 10000)
+            }
+        }
+
         /// Nil while a serving is selected, and when the text is not a positive number.
         public var customGrams: Double? {
             guard servingId == nil, let value, let grams = QuantityUnits.toGrams(value, unit) else { return nil }

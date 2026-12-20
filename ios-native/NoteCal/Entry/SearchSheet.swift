@@ -21,6 +21,7 @@ struct SearchSheet: View {
     @State private var tab = Tab.search
     @State private var mealDraft: MealDraft?
     @State private var query = ""
+    @State private var mealsQuery = ""
     @State private var isSearching = true
     @State private var phase = Phase.idle
     @State private var recents: [DatabaseSearchResult] = []
@@ -33,7 +34,7 @@ struct SearchSheet: View {
         NavigationStack {
             List {
                 if tab == .meals {
-                    SearchMealsList(query: trimmedQuery) { mealDraft = MealDraft(meal: $0) } onLog: { id in
+                    SearchMealsList(query: mealsQuery.trimmingCharacters(in: .whitespacesAndNewlines)) { mealDraft = MealDraft(meal: $0) } onLog: { id in
                         run { try await LibraryStore(session: session)?.useMeal(id: id, date: date) }
                     } onDelete: { deleteMeal(id: $0) }
                 } else {
@@ -44,7 +45,7 @@ struct SearchSheet: View {
             .listStyle(.plain)
             .overlay { if tab == .search { message } }
             .disabled(isBusy)
-            .searchable(text: $query, isPresented: $isSearching, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search")
+            .searchable(text: tab == .search ? $query : $mealsQuery, isPresented: $isSearching, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search")
             .autocorrectionDisabled()
             .textInputAutocapitalization(.never)
             .navigationTitle("Search Foods")

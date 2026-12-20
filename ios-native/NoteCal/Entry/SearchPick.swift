@@ -13,7 +13,7 @@ struct SearchPick: Identifiable, Hashable {
     init(_ product: BarcodeProduct) { (food, amount) = (.scanned(product), .init(servings: product.servings)) }
 
     init(_ result: DatabaseSearchResult) {
-        (food, amount) = (.found(result), .init(servings: result.fsServings ?? [], grams: result.defaultServingG))
+        (food, amount) = (.found(result), .init(result))
     }
 
     static func == (a: Self, b: Self) -> Bool { a.id == b.id && a.food == b.food && a.amount == b.amount && a.overrides == b.overrides }

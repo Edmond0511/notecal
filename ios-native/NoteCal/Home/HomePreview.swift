@@ -4,8 +4,15 @@ import Auth
 import SwiftData
 import SwiftUI
 
-/// Home with a signed-in user, an empty temporary store and a fake nutrition lookup. Nothing reaches a server.
+/// Home with a signed-in user, a seeded temporary store and a fake nutrition lookup. Nothing reaches a server.
 struct HomePreview: View {
+    private static let note = """
+    - 2 scrambled eggs with butter
+    - grilled salmon, 180g
+    - iced latte with oat milk, 16oz
+    - handful of almonds
+    """
+
     var isPro = true
     @State private var session: AppSession?
 
@@ -15,8 +22,10 @@ struct HomePreview: View {
         } else {
             ProgressView().task {
                 let session = AppSession(dependencies: Self.dependencies(isPro: isPro))
-                self.session = session
                 try? await session.launch()
+                try? await GoalsStore(session: session)?.setManualTargets(ManualTargets(kcal: 2000, protein: 150, fat: 65, carbs: 200))
+                try? await EntryStore(session: session)?.applyDocument(date: DayKeys.key(for: .now), content: Self.note)
+                self.session = session
             }
         }
     }

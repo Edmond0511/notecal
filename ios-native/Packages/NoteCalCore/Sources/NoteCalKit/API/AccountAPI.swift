@@ -1,11 +1,18 @@
 import Foundation
 import Supabase
 
-public enum AccountAPIError: Error, Equatable {
+public enum AccountAPIError: LocalizedError, Equatable {
     /// A 2xx reply whose body reports a failure, so the account still exists.
     case server(message: String)
     case network
     case other(message: String, status: Int?)
+
+    public var errorDescription: String? {
+        switch self {
+        case .server(let message), .other(let message, _): message
+        case .network: "Network error. Check your connection."
+        }
+    }
 }
 
 public struct AccountAPI: Sendable {

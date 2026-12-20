@@ -48,6 +48,39 @@ private let past = Date(timeIntervalSince1970: 1_768_465_800)
         #expect(try store.current()?.manualTargets == ManualTargets(kcal: 2100))
     }
 
+    /// RN stores all four macros as manual on every Nutrition Targets save, even when only the water changed.
+    private func rnGoals(kcal: Double? = nil) -> UserGoals {
+        var goals = goals()
+        goals.manualTargets = ManualTargets(kcal: kcal ?? goals.targetKcal, protein: goals.targetProtein, fat: goals.targetFat,
+                                            carbs: goals.targetCarbs, fiber: 25, water: 2700)
+        return goals
+    }
+
+    @Test(arguments: [nil, 1900]) func setGoalsKeepsOnlyRealOverridesFromRN(kcal: Double?) async throws {
+        let fixture = await AppSessionFixture(), store = try await store(fixture)
+        try await store.setGoals(rnGoals(kcal: kcal))
+        try await store.setGoals(goals(weightKg: 78))
+        #expect(try store.current()?.targetKcal == goals(weightKg: 78).targetKcal)
+        #expect(try store.current()?.manualTargets == ManualTargets(kcal: kcal, fiber: 25, water: 2700))
+    }
+
+    @Test(arguments: [nil, 1900]) func updateProfileKeepsOnlyRealOverridesFromRN(kcal: Double?) async throws {
+        let fixture = await AppSessionFixture(), store = try await store(fixture)
+        try await store.setGoals(rnGoals(kcal: kcal))
+        try await store.updateProfile(sex: .male, age: 30, heightCm: 180, weightKg: 78)
+        #expect(try store.current()?.targetKcal == goals(weightKg: 78).targetKcal)
+        #expect(try store.current()?.manualTargets == ManualTargets(kcal: kcal, fiber: 25, water: 2700))
+    }
+
+    @Test func recalculatingDropsManualTargetsWithoutAnyOverride() async throws {
+        let fixture = await AppSessionFixture(), store = try await store(fixture)
+        let old = goals()
+        try await store.setGoals(goals(manualTargets: ManualTargets(kcal: old.targetKcal, protein: old.targetProtein, fat: old.targetFat,
+                                                                    carbs: old.targetCarbs)))
+        try await store.setGoals(goals(weightKg: 78))
+        #expect(try store.current()?.manualTargets == nil)
+    }
+
     @Test func manualTargetsCanBeReplacedAndRemoved() async throws {
         let fixture = await AppSessionFixture(), store = try await store(fixture)
         try await store.setGoals(goals())

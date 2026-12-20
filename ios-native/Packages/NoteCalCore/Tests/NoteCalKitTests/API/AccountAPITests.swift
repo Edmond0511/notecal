@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 @testable import NoteCalKit
 
@@ -16,6 +17,16 @@ extension NutritionAPITests {
         ] as [(StubURLProtocol.Reply, AccountAPIError)])
         func mapsErrors(reply: StubURLProtocol.Reply, expected: AccountAPIError) async {
             await #expect(throws: expected) { try await AccountAPI(client: stubClient(reply)).deleteAccount() }
+        }
+
+        @Test(arguments: [
+            (.server(message: "Could not delete"), "Could not delete"),
+            (.network, "Network error. Check your connection."),
+            (.other(message: "Edge Function returned a non-2xx status code: 500", status: 500),
+             "Edge Function returned a non-2xx status code: 500"),
+        ] as [(AccountAPIError, String)])
+        func errorsReadAsTheirMessage(error: AccountAPIError, message: String) {
+            #expect((error as any Error).localizedDescription == message)
         }
     }
 }

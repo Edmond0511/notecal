@@ -39,7 +39,7 @@ struct CalendarSheet: View {
 
     private var shownDate: Date {
         let selected = DayKeys.date(from: selection) ?? .now
-        return Calendar.current.date(byAdding: .month, value: monthOffset, to: selected) ?? selected
+        return DayKeys.calendar.date(byAdding: .month, value: monthOffset, to: selected) ?? selected
     }
 
     private var monthButton: some View {

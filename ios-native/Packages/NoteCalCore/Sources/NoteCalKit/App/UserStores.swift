@@ -46,6 +46,15 @@ import SwiftData
         return container
     }
 
+    /// Fills the store of a user who has none yet. Unlike `open`, it leaves the anonymous data alone.
+    func create(_ id: String, fill: (ModelContainer, UserDefaults) throws -> Void) throws {
+        guard !isReady(id) else { return }
+        let defaults = defaults(for: id)
+        try fill(try makeContainer(id), defaults)
+        // Set last, so a crash before this point repeats the fill.
+        defaults.set(true, forKey: Self.readyKey)
+    }
+
     /// RN keeps app preferences across a sign-out, but not the profile or a pending paywall.
     func carryPreferences(from id: String) throws {
         let (user, anonymous) = (defaults(for: id), defaults(for: nil))

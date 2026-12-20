@@ -11,16 +11,18 @@ struct HomeToolbar: View {
     var body: some View {
         VStack(spacing: 8) {
             if !isOnline { OfflinePill().transition(.move(edge: .bottom).combined(with: .opacity)) }
-            HStack(spacing: 12) {
-                addButton
-                    .font(.title2.weight(.semibold))
-                    .labelStyle(.iconOnly)
-                    .buttonStyle(.borderedProminent)
-                    .buttonBorderShape(.circle)
-                // A new identity per day, so the digits only roll when the totals of the same day change.
-                TotalsBar(date: home.day) { home.sheet = .goals }.id(home.day)
+            GlassEffectContainer {
+                HStack(spacing: 12) {
+                    addButton
+                        .font(.title2.weight(.semibold))
+                        .labelStyle(.iconOnly)
+                        .buttonStyle(.glassProminent)
+                        .buttonBorderShape(.circle)
+                    // A new identity per day, so the digits only roll when the totals of the same day change.
+                    TotalsBar(date: home.day) { home.sheet = .goals }.id(home.day)
+                }
+                .controlSize(.large)
             }
-            .controlSize(.large)
         }
         .padding(.horizontal)
         .padding(.vertical, 8)

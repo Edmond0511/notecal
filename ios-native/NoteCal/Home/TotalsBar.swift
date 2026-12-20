@@ -27,9 +27,8 @@ struct TotalsBar: View {
             .fixedSize(horizontal: false, vertical: true)
             .padding(.vertical, 8)
             .padding(.horizontal, 12)
-            .background(.regularMaterial, in: .capsule)
-            .overlay { Capsule().strokeBorder(.separator, lineWidth: 0.5) }
             .contentShape(.capsule)
+            .glassEffect(.regular.interactive(), in: .capsule)
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Daily Progress")

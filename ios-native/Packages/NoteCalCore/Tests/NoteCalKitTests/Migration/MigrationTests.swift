@@ -14,6 +14,7 @@ import Testing
     private let defaults: UserDefaults
     private let container: ModelContainer
     private let auth = MemoryStorage()
+    private let temporary = TemporaryStores()
     private let keychain = MemoryStorage([MMKVImporter.encryptionKeyID: key, MMKVImporter.sessionKeyID: RNStoreFixture.session])
 
     init() throws {
@@ -36,7 +37,7 @@ import Testing
     }
 
     private func run(keychain: MemoryStorage? = nil) throws -> MMKVImporter.Outcome {
-        try MMKVImporter(container: container, defaults: defaults, directory: directory,
+        try MMKVImporter(container: container, defaults: defaults, stores: temporary.stores, directory: directory,
                          keychain: keychain ?? self.keychain, authStorage: auth).run()
     }
 
@@ -242,6 +243,77 @@ import Testing
         #expect(try run() == .imported(skipped: 1))
         #expect(defaults.data(forKey: PhotoSyncService.cacheMapKey) == nil)
         #expect(try photos([PhotoUpload].self, PhotoSyncService.queueKey).count == 1)
+    }
+
+    private func snapshot(of id: String, _ storage: String = RNStoreFixture.v8, signedOut: String? = "\(Date.now.timeIntervalSince1970 * 1000)") -> [String: String] {
+        var strings = ["user-snapshot:\(id)": storage, "user-sync-dirty:\(id)": #"{"food_entries":["1"]}"#,
+                       "user-sync-pull:\(id)": "2026-01-15T08:00:00.000Z"]
+        strings["user-snapshot-ts:\(id)"] = signedOut
+        return strings
+    }
+
+    private func entryIDs(_ id: String) throws -> [String] {
+        try ModelContext(temporary.stores.open(id)).fetch(FetchDescriptor<FoodEntryRecord>()).map(\.id)
+    }
+
+    @Test func importsSignedOutUsersIntoTheirOwnStores() throws {
+        try saveDocument("signed out", in: temporary.stores.open(nil))
+        let snapshots = snapshot(of: userA).merging(snapshot(of: userB, RNStoreFixture.v9)) { $1 }
+        try writeRNWithExtras(snapshots)
+        let before = try files()
+        #expect(try run() == .imported(skipped: 0))
+        #expect(try files() == before)
+        #expect(try documents(in: temporary.stores.open(nil)) == ["signed out"])
+
+        let defaults = temporary.stores.defaults(for: userA)
+        let sync = try SyncState.load(from: defaults)
+        #expect(sync.dirty.food_entries == ["1"] && sync.lastPull == Date(timeIntervalSince1970: 1_768_464_000))
+        #expect(try HealthSettings.load(from: defaults).healthEnabled)
+        #expect(try AppSettings.load(from: temporary.stores.defaults(for: userB)).profile?.firstName == "Sam")
+        #expect(try entryIDs(userA) == ["1"] && entryIDs(userB).count == 2)
+        #expect(try documents(in: temporary.stores.open(userA)).isEmpty)
+        #expect(try SyncState.load(from: temporary.stores.defaults(for: userA)) == sync)
+    }
+
+    /// As in RN: 30 days, no stamp counts as fresh, and an unreadable stamp as expired.
+    @Test(arguments: [(29.0, true), (31.0, false)]) func skipsExpiredSnapshots(days: Double, isImported: Bool) throws {
+        let signedOut = (Date.now.timeIntervalSince1970 - days * 24 * 60 * 60) * 1000
+        try writeRN(snapshot(of: userA, signedOut: "\(Int(signedOut))").merging(["note-cal-storage": RNStoreFixture.v9]) { $1 })
+        _ = try run()
+        #expect(try entryIDs(userA) == (isImported ? ["1"] : []))
+    }
+
+    @Test(arguments: [(nil, true), ("soon", false)]) func snapshotsWithoutAValidStamp(stamp: String?, isImported: Bool) throws {
+        try writeRN(snapshot(of: userA, signedOut: stamp).merging(["note-cal-storage": RNStoreFixture.v9]) { $1 })
+        _ = try run()
+        #expect(try entryIDs(userA) == (isImported ? ["1"] : []))
+    }
+
+    @Test func liveStateWinsOverTheActiveUsersSnapshot() throws {
+        try writeRN(snapshot(of: userA).merging(["note-cal-storage": RNStoreFixture.v9, "last-signed-in-user-id": userA]) { $1 })
+        #expect(try run() == .imported(skipped: 0))
+        #expect(try fetch(FoodEntryRecord.self).count == 2)
+        #expect(try entryIDs(userA).isEmpty)
+    }
+
+    @Test func aCorruptSnapshotDoesNotStopTheRest() throws {
+        let snapshots = snapshot(of: userA, "{").merging(snapshot(of: userB)) { $1 }
+        try writeRN(snapshots.merging(["note-cal-storage": RNStoreFixture.v9]) { $1 })
+        #expect(try run() == .imported(skipped: 1))
+        #expect(try fetch(FoodEntryRecord.self).count == 2)
+        #expect(try temporary.files() == ["\(userB).store"])
+        #expect(try entryIDs(userB) == ["1"])
+    }
+
+    @Test func aRepeatedImportKeepsNewerUserData() throws {
+        try writeRN(snapshot(of: userA).merging(["note-cal-storage": "{"]) { $1 })
+        #expect(throws: MMKVImportError.unreadableStore) { try run() }
+        let context = ModelContext(try temporary.stores.open(userA))
+        #expect(try context.fetchCount(FetchDescriptor<FoodEntryRecord>()) == 1)
+        try context.delete(model: FoodEntryRecord.self)
+        try context.save()
+        #expect(throws: MMKVImportError.unreadableStore) { try run() }
+        #expect(try entryIDs(userA).isEmpty)
     }
 
     @Test func freshInstallIgnoresALeftoverKeychainSession() throws {

@@ -75,7 +75,7 @@ struct CalendarSheet: View {
                 .labelsHidden()
                 .environment(\.locale, .calendar)
             Button { select(DayKeys.key(for: wheelDate)) } label: { Text("Confirm").frame(maxWidth: .infinity) }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.glassProminent)
                 .controlSize(.large)
                 .sensoryFeedback(.impact(weight: .light), trigger: selection)
         }

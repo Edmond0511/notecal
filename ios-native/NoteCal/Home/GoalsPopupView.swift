@@ -29,7 +29,7 @@ struct GoalsPopupView: View {
                     } description: {
                         Text("Track your progress with personalized daily targets")
                     } actions: {
-                        Button("Get Started") { showsSettings = true }.buttonStyle(.borderedProminent).buttonBorderShape(.capsule)
+                        Button("Get Started") { showsSettings = true }.buttonStyle(.glassProminent).buttonBorderShape(.capsule)
                     }
                 }
             }

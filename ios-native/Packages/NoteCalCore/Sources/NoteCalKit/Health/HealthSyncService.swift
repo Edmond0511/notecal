@@ -4,6 +4,7 @@ import os
 import SwiftData
 
 /// Mirrors saved local records to Apple Health. Save the model context before calling a `mark` method.
+/// Marks made while Health is off are ignored, as in RN.
 public actor HealthSyncService {
     static let debounce = Duration.milliseconds(1500)
     static let maxFailures = 5
@@ -109,6 +110,7 @@ public actor HealthSyncService {
     private static func dayKey(_ date: Date) -> DayKey { DayKeys.key(for: date) }
 
     private func mark(_ table: HealthTable, _ id: String, in queue: WritableKeyPath<HealthDirtyState, HealthDirtySet>) throws {
+        guard try HealthSettings.load(from: defaults).healthEnabled else { return }
         revisions[Key(table: table, id: id), default: 0] += 1
         try store.update { state in
             // Only the latest intent counts; a write already deletes the old samples first.
@@ -116,7 +118,7 @@ public actor HealthSyncService {
             state.deletes[table].removeAll { $0 == id }
             state[keyPath: queue][table].append(id)
         }
-        guard !isStopped, try HealthSettings.load(from: defaults).healthEnabled else { return }
+        guard !isStopped else { return }
         debounceTask?.cancel()
         debounceTask = Task {
             do {

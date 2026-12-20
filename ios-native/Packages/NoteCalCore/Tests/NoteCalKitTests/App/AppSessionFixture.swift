@@ -195,6 +195,13 @@ extension Trait where Self == StopsSessions {
         try settings.save(to: stores.defaults(for: id))
     }
 
+    /// Denied writes keep the Health marks queued, however long the test takes.
+    func queueHealthMarks(for id: String) async throws {
+        await health.fail { _, _ in .notAuthorized }
+        health.setSharingDenied(true)
+        try enableHealth(for: id)
+    }
+
     func saveWeight(_ id: String, photos: [String], in container: ModelContainer) throws {
         let context = ModelContext(container)
         context.insert(WeightEntryRecord(WeightEntry(id: id, date: "20260115", weightKg: 80, photoUris: photos, createdAt: .now)))

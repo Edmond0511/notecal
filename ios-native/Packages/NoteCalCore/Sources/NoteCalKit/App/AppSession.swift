@@ -58,6 +58,7 @@ import SwiftData
         }
         guard let auth = backend?.auth else { return }
         try await switchUser(to: auth.currentUser)
+        purgeUnusedStores()
         followAuthChanges(auth)
         followNetworkChanges()
         await services?.finishInitialSync()
@@ -89,6 +90,7 @@ import SwiftData
 
     /// Call when the scene becomes active.
     public func foregrounded() async {
+        if let id = services?.userID { dependencies.stores.markUsed(id) }
         async let refresh: Void? = subscriptions?.refreshOnForeground()
         if isOnline { await services?.catchUp() }
         _ = await refresh
@@ -185,6 +187,12 @@ import SwiftData
         (services, self.user) = (new, user)
         applyReminders(try AppSettings.load(from: new.defaults))
         new.startInitialSync()
+    }
+
+    private func purgeUnusedStores() {
+        do { try dependencies.stores.purgeUnused(except: services?.userID) } catch {
+            Self.logger.error("Could not purge unused stores: \(error.localizedDescription)")
+        }
     }
 
     private func erase(_ userID: String) throws {

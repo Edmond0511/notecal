@@ -14,6 +14,7 @@ import Testing
         // A failing push keeps the dirty mark, however long the test takes.
         await fixture.remote.fail(with: URLError(.notConnectedToInternet))
         let session = try await fixture.launch(as: userA)
+        try await fixture.queueHealthMarks(for: userA)
         let reasoning = NutritionReasoning(interpretation: "old", assumptions: ["raw"], dataSource: "USDA")
         let items = ["a", "b"].map {
             FoodItem(id: $0, entryId: "e", label: $0, qty: 100, unit: "g", source: .ai, sourceId: "", macros: macros, confidence: 0.9, reasoning: reasoning)

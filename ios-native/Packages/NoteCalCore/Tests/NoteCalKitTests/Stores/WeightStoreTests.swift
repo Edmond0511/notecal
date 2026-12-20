@@ -16,6 +16,7 @@ private let jpeg = Data([1, 2, 3])
         // A failing push keeps the dirty mark, however long the test takes.
         await fixture.remote.fail(with: URLError(.notConnectedToInternet))
         let session = try await fixture.launch(as: userA)
+        try await fixture.queueHealthMarks(for: userA)
         return (session, try #require(WeightStore(session: session, photoStore: fixture.photoStore)))
     }
 

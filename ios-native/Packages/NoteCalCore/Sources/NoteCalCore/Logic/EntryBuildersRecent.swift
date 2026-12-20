@@ -17,14 +17,17 @@ extension EntryBuilders {
     private static func searchResult(from item: FoodItem) -> DatabaseSearchResult {
         let fdcId = item.source == .fdc ? Int(item.sourceId) : nil
         let isFatSecret = item.source == .fs
+        let amount = item.qty * (item.servings ?? 1)
+        // A unit that is not a weight, such as "ml", counts as grams, as it does in `FatSecretServing.metricAmount`.
+        let grams = QuantityUnits.normalizeUnit(item.unit).flatMap { QuantityUnits.toGrams(amount, $0) } ?? amount
         let nutrients = item.extendedNutrientsPer100g.map { ExtendedNutrients(dictionary: $0) }
         return DatabaseSearchResult(
             foodId: isFatSecret ? item.sourceId : nil, fdcId: fdcId,
             offId: isFatSecret || fdcId != nil ? nil : "local-\(item.label.lowercased())",
             source: isFatSecret ? .fs : fdcId != nil ? .fdc : .off, name: item.label, brand: item.brand,
-            macrosPer100g: item.qty > 0 ? scaled(item.macros) { $0 / item.qty * 100 } : item.macros,
-            extendedNutrientsPer100g: nutrients, defaultServingG: item.qty > 0 ? item.qty : nil,
-            portions: item.commonPortions, fsServings: item.fsServings)
+            macrosPer100g: grams > 0 ? scaled(item.macros) { $0 / grams * 100 } : item.macros,
+            extendedNutrientsPer100g: nutrients, defaultServingG: grams > 0 ? grams : nil,
+            defaultServingLabel: grams > 0 ? NumberFormat.jsString(amount) + item.unit : nil, portions: item.commonPortions, fsServings: item.fsServings)
     }
 }
 

@@ -40,7 +40,6 @@ struct AuthErrorLabel: View {
 
 struct LegalFooter: View {
     var showsAttribution = false
-    @State private var page: URL?
 
     var body: some View {
         VStack(spacing: 8) {
@@ -51,13 +50,26 @@ struct LegalFooter: View {
         .foregroundStyle(.secondary)
         .multilineTextAlignment(.center)
         .frame(maxWidth: .infinity)
-        .environment(\.openURL, OpenURLAction { url in
-            page = url
-            return .handled
-        })
-        .sheet(isPresented: Binding { page != nil } set: { if !$0 { page = nil } }) {
-            if let page { SafariView(url: page).ignoresSafeArea() }
-        }
+        .opensLinksInApp()
+    }
+}
+
+extension View {
+    func opensLinksInApp() -> some View { modifier(InAppLinks()) }
+}
+
+private struct InAppLinks: ViewModifier {
+    @State private var page: URL?
+
+    func body(content: Content) -> some View {
+        content
+            .environment(\.openURL, OpenURLAction { url in
+                page = url
+                return .handled
+            })
+            .sheet(isPresented: Binding { page != nil } set: { if !$0 { page = nil } }) {
+                if let page { SafariView(url: page).ignoresSafeArea() }
+            }
     }
 }
 

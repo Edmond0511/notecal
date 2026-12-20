@@ -37,7 +37,13 @@ struct EmailSignInView: View {
             } footer: {
                 VStack(spacing: 20) {
                     if let error = form.error { AuthErrorLabel(message: error) }
-                    if isSignIn { Button("Forgot password?", action: forgotPassword).font(.subheadline) }
+                    if isSignIn {
+                        Button("Forgot password?") {
+                            UISelectionFeedbackGenerator().selectionChanged()
+                            forgotPassword()
+                        }
+                        .font(.subheadline)
+                    }
                     LegalFooter()
                 }
                 .padding(.top, 12)

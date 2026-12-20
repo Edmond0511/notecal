@@ -137,6 +137,7 @@ struct MealBuilderSheet: View {
     /// Closes at once: the store waits for the server after the local delete.
     private func delete() {
         guard let meal else { return }
+        UINotificationFeedbackGenerator().notificationOccurred(.warning)
         Task {
             do { try await LibraryStore(session: session)?.deleteMeal(id: meal.id) } catch {
                 Self.logger.error("Could not delete a meal: \(error.localizedDescription)")

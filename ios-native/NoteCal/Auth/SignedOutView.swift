@@ -18,13 +18,20 @@ struct SignedOutView: View {
             GetStartedView { path.append(.onboarding) } signIn: { showsSheet = true }
                 .navigationDestination(for: Route.self, destination: destination)
         }
-        .sheet(isPresented: $showsSheet) {
+        .sheet(isPresented: Binding { showsSheet } set: { if !$0 { closeSheet() } }) {
             SignInSheet {
                 showsSheet = false
                 path.append(.email)
             }
         }
         .tint(.authAccent)
+    }
+
+    /// Only a drag or a tap outside gets here. Continue with email has its own haptic.
+    private func closeSheet() {
+        guard showsSheet else { return }
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        showsSheet = false
     }
 
     @ViewBuilder private func destination(_ route: Route) -> some View {

@@ -42,7 +42,7 @@ struct EntryDetailReasoning: View {
             if let url = part.url {
                 Link(destination: url) {
                     HStack(spacing: 4) {
-                        Image(systemName: "link").accessibilityHidden(true)
+                        favicon(for: url)
                         Text(SourceText.label(for: url))
                     }
                 }
@@ -53,6 +53,15 @@ struct EntryDetailReasoning: View {
                 Text(part.text)
             }
         }
+    }
+
+    private func favicon(for url: URL) -> some View {
+        let query = [URLQueryItem(name: "domain", value: url.host()), URLQueryItem(name: "sz", value: "64")]
+        return AsyncImage(url: URL(string: "https://www.google.com/s2/favicons")?.appending(queryItems: query)) { phase in
+            if let image = phase.image { image.resizable().scaledToFit().clipShape(.rect(cornerRadius: 3)) } else { Image(systemName: "link") }
+        }
+        .frame(width: 14, height: 14)
+        .accessibilityHidden(true)
     }
 }
 

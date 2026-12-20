@@ -79,7 +79,7 @@ struct EntryDetailSheet: View {
             Text(EntryParsing.foodText(fromLine: entry.rawText, mode: .dash) ?? entry.rawText).font(.title2.weight(.semibold))
             HStack(spacing: 4) {
                 Image(systemName: isDay ? "sun.max.fill" : "moon.fill").accessibilityHidden(true)
-                Text(entry.createdAt, style: .time)
+                Text(entry.createdAt.formatted(Date.FormatStyle(date: .omitted, time: .shortened, locale: Locale(identifier: "en_US"))))
             }
             .font(.caption.weight(.medium))
             .foregroundStyle(color)

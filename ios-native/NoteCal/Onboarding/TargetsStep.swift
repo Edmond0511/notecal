@@ -6,6 +6,7 @@ struct TargetsStep: View {
     let data: OnboardingData
 
     @State private var explanation: Explanation?
+    @State private var showsBreakdown = false
 
     var body: some View {
         VStack(spacing: 12) {
@@ -45,7 +46,7 @@ struct TargetsStep: View {
     }
 
     private var breakdown: some View {
-        DisclosureGroup {
+        DisclosureGroup(isExpanded: $showsBreakdown) {
             VStack(spacing: 12) {
                 step("BMR", goals.bmr, "Mifflin-St Jeor · resting metabolic rate", .bmr)
                 Divider()
@@ -58,6 +59,8 @@ struct TargetsStep: View {
             Text("How is this calculated?").font(.headline).foregroundStyle(Color.primary)
         }
         .onboardingCard()
+        .sensoryFeedback(.impact(weight: .light), trigger: showsBreakdown)
+        .sensoryFeedback(.impact(weight: .light), trigger: explanation) { _, new in new != nil }
     }
 
     private func step(_ title: String, _ value: Double, _ caption: String, _ explanation: Explanation) -> some View {

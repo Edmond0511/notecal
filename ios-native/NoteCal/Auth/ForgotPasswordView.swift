@@ -42,7 +42,11 @@ struct ForgotPasswordView: View {
                     .monospacedDigit()
                     .disabled(seconds > 0 || form.isSubmitting)
             }
-            Button("Back to sign in") { dismiss() }.buttonStyle(.borderedProminent)
+            Button("Back to sign in") {
+                UISelectionFeedbackGenerator().selectionChanged()
+                dismiss()
+            }
+            .buttonStyle(.borderedProminent)
         }
         .onAppear { UINotificationFeedbackGenerator().notificationOccurred(.success) }
     }

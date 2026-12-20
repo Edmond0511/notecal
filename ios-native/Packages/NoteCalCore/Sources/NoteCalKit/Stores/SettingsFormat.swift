@@ -1,10 +1,8 @@
 import Foundation
 
 public enum SettingsFormat {
-    private static let locale = Locale(identifier: "en_US")
-
-    /// "3:05 PM", "yesterday at 3:05 PM" or "Jan 5 at 3:05 PM".
-    public static func syncTime(_ date: Date, now: Date = .now, calendar: Calendar = .current) -> String {
+    /// "3:05 PM", "yesterday at 3:05 PM" or "Jan 5 at 3:05 PM", with the time and date as `locale` writes them.
+    public static func syncTime(_ date: Date, now: Date = .now, calendar: Calendar = .current, locale: Locale = .current) -> String {
         var style = Date.FormatStyle(locale: locale, calendar: calendar, timeZone: calendar.timeZone)
         let time = date.formatted(style.hour().minute())
         if calendar.isDate(date, inSameDayAs: now) { return time }

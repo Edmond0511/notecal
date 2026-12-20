@@ -48,8 +48,8 @@ struct SettingsView: View {
                     LabeledContent { Text(Self.version) } label: { label("Version", "info.circle") }
                 }
                 Section("Legal") {
-                    Link(destination: URL(string: "https://notecal.app/terms")!) { label("Terms of Service", "doc.text") }
-                    Link(destination: URL(string: "https://notecal.app/privacy")!) { label("Privacy Policy", "checkmark.shield") }
+                    Link(destination: URL(string: "https://notecal.app/terms")!) { label("Terms of Service", "doc.text") }.opensLinksInApp()
+                    Link(destination: URL(string: "https://notecal.app/privacy")!) { label("Privacy Policy", "checkmark.shield") }.opensLinksInApp()
                 }
                 if session.user != nil { AccountActions(isBusy: $isBusy) }
             }

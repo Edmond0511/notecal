@@ -38,3 +38,19 @@ struct DayKeysTests {
         #expect(ids.next() == "1767225600125")
     }
 }
+
+struct DayKeysCalendarTests {
+    @Test func defaultCalendarIsGregorianInTheLocalTimeZone() {
+        #expect(DayKeys.calendar.identifier == .gregorian && DayKeys.calendar.timeZone == .current)
+    }
+
+    @Test func aBuddhistCalendarWouldWriteTheWrongYear() {
+        let noon = Date(timeIntervalSince1970: 1_797_681_600)
+        var buddhist = Calendar(identifier: .buddhist)
+        buddhist.timeZone = TimeZone(identifier: "UTC")!
+        var gregorian = DayKeys.calendar
+        gregorian.timeZone = TimeZone(identifier: "UTC")!
+        #expect(DayKeys.key(for: noon, calendar: buddhist) == "25691219")
+        #expect(DayKeys.key(for: noon, calendar: gregorian) == "20261219")
+    }
+}

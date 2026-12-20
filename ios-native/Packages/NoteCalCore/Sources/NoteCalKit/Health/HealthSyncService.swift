@@ -106,10 +106,7 @@ public actor HealthSyncService {
         observer = nil
     }
 
-    private static func dayKey(_ date: Date) -> DayKey {
-        let parts = Calendar(identifier: .gregorian).dateComponents([.year, .month, .day], from: date)
-        return String(format: "%04d%02d%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)
-    }
+    private static func dayKey(_ date: Date) -> DayKey { DayKeys.key(for: date) }
 
     private func mark(_ table: HealthTable, _ id: String, in queue: WritableKeyPath<HealthDirtyState, HealthDirtySet>) throws {
         revisions[Key(table: table, id: id), default: 0] += 1

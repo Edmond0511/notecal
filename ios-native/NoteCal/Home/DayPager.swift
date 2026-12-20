@@ -38,6 +38,11 @@ struct DayPager<Page: View>: UIViewControllerRepresentable {
         }
 
         @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
+
+        override func viewDidLoad() {
+            super.viewDidLoad()
+            view.backgroundColor = .clear
+        }
     }
 
     @MainActor final class Coordinator: NSObject, UIPageViewControllerDataSource, UIPageViewControllerDelegate {

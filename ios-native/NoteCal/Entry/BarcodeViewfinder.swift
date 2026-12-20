@@ -31,7 +31,8 @@ struct BarcodeViewfinder: View {
             .fixedSize()
             .padding(.horizontal, 16)
             .padding(.vertical, 10)
-            .background(.regularMaterial, in: .capsule)
+            .glassEffect(.clear, in: .capsule)
+            .environment(\.colorScheme, .dark)
     }
 }
 

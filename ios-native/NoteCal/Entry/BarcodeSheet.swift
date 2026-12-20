@@ -61,7 +61,7 @@ struct BarcodeSheet: View {
                 Text(canAsk ? "NoteCal needs camera access to scan barcodes on food products"
                     : "Camera access is disabled. Enable it in Settings to scan barcodes.")
             } actions: {
-                Button(canAsk ? "Continue" : "Open Settings") { if canAsk { askForAccess() } else { openSettings() } }.buttonStyle(.borderedProminent)
+                Button(canAsk ? "Continue" : "Open Settings") { if canAsk { askForAccess() } else { openSettings() } }.buttonStyle(.glassProminent)
             }
         }
     }

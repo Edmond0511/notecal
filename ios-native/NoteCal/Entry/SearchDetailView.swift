@@ -44,7 +44,7 @@ struct SearchDetailView: View {
             Section {} footer: { SearchAttribution() }
         }
         .scrollDismissesKeyboard(.interactively)
-        .safeAreaInset(edge: .bottom) { SearchAddButton(title: buttonTitle) { onAdd(pick) } }
+        .safeAreaBar(edge: .bottom) { SearchAddButton(title: buttonTitle) { onAdd(pick) } }
         .toolbar {
             ToolbarItemGroup(placement: .keyboard) {
                 Spacer()
@@ -178,10 +178,9 @@ struct SearchAddButton: View {
             UIImpactFeedbackGenerator(style: .medium).impactOccurred()
             action()
         } label: { Text(title).frame(maxWidth: .infinity) }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(.glassProminent)
             .controlSize(.large)
             .padding()
-            .background(.bar)
     }
 }
 

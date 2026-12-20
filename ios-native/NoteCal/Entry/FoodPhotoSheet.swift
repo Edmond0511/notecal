@@ -64,7 +64,7 @@ private struct FoodPhotoView: View {
                 Text(canAsk ? "NoteCal needs camera access to photograph food and calculate nutrition"
                     : "Camera access is disabled. Enable it in Settings to photograph food.")
             } actions: {
-                Button(canAsk ? "Continue" : "Open Settings") { if canAsk { askForAccess() } else { openSettings() } }.buttonStyle(.borderedProminent)
+                Button(canAsk ? "Continue" : "Open Settings") { if canAsk { askForAccess() } else { openSettings() } }.buttonStyle(.glassProminent)
             }
         }
     }

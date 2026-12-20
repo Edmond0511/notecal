@@ -24,6 +24,7 @@ struct HomeToolbar: View {
         }
         .padding(.horizontal)
         .padding(.vertical, 8)
+        .readableWidth()
         .animation(.easeInOut(duration: 0.25), value: isOnline)
     }
 

@@ -49,6 +49,8 @@ struct EmailSignInView: View {
                 .padding(.top, 12)
             }
         }
+        .readableWidth()
+        .background(Color(.systemGroupedBackground))
         .disabled(form.isSubmitting)
         .navigationTitle(isSignIn ? "Welcome back" : "Create account")
         .onAppear { if form.email.isEmpty { focus = .email } }

@@ -24,6 +24,8 @@ struct ForgotPasswordView: View {
                 if let error = form.error { AuthErrorLabel(message: error).padding(.top, 12) }
             }
         }
+        .readableWidth()
+        .background(Color(.systemGroupedBackground))
         .disabled(form.isSubmitting)
         .navigationTitle("Reset your password")
         .onAppear { isFocused = true }

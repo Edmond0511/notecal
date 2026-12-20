@@ -16,6 +16,7 @@ struct SignInView: View {
         }
         .padding(.horizontal, 24)
         .padding(.bottom)
+        .readableWidth()
         // Hiding the system button also turns off swipe-back, as in RN.
         .navigationBarBackButtonHidden()
         .toolbar {

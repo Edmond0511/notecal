@@ -73,7 +73,7 @@ private struct PaywallContent: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .safeAreaInset(edge: .bottom) {
-            PrimaryButton(title: "Continue", action: onClose).padding(24)
+            PrimaryButton(title: "Continue", action: onClose).padding(24).readableWidth()
         }
     }
 
@@ -87,6 +87,7 @@ private struct PaywallContent: View {
             }
             .padding(.horizontal, 24)
             .padding(.bottom, 32)
+            .readableWidth()
         }
         .safeAreaInset(edge: .bottom) { bottomBar }
     }
@@ -152,7 +153,7 @@ private struct PaywallContent: View {
         }
         .padding(.horizontal, 24)
         .padding(.vertical, 16)
-        .frame(maxWidth: .infinity)
+        .readableWidth()
         .background(Color(.systemGroupedBackground))
     }
 

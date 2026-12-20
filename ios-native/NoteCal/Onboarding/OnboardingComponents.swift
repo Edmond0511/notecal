@@ -1,7 +1,6 @@
 import SwiftUI
 
 extension Color {
-    static let onboardingAccent = Color(red: 26 / 255, green: 104 / 255, blue: 114 / 255)
     static let onboardingCalories = Color(red: 1, green: 107 / 255, blue: 53 / 255)
     static let onboardingProtein = Color(red: 74 / 255, green: 144 / 255, blue: 217 / 255)
     static let onboardingFat = Color(red: 245 / 255, green: 166 / 255, blue: 35 / 255)
@@ -51,10 +50,9 @@ struct OptionCard: View {
                 Spacer()
                 Image(systemName: "checkmark.circle.fill").font(.title3).opacity(isSelected ? 1 : 0)
             }
-            .foregroundStyle(isSelected ? Color.onboardingAccent : .primary)
             .frame(minHeight: 36)
             .onboardingCard()
-            .overlay { RoundedRectangle(cornerRadius: 16).strokeBorder(Color.onboardingAccent, lineWidth: isSelected ? 2 : 0) }
+            .overlay { RoundedRectangle(cornerRadius: 16).strokeBorder(Color.primary, lineWidth: isSelected ? 2 : 0) }
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(isSelected ? .isSelected : [])

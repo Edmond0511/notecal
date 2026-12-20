@@ -9,12 +9,12 @@ struct EntryPillView: View {
         HStack(spacing: 4) {
             switch content {
             case .calculating:
-                ProgressView().controlSize(.mini).capsule(.teal).accessibilityLabel("calculating")
+                ProgressView().controlSize(.mini).capsule(.primary).accessibilityLabel("calculating")
             case .queued:
                 Text("queued").capsule(.secondary)
             case .resolved(let calories, let water):
-                if let water { Text(water).capsule(.teal) }
-                if let calories { button(calories, .teal) }
+                if let water { Text(water).capsule(.primary) }
+                if let calories { button(calories, .primary) }
             case .failed(let message):
                 button(message, .red)
             }
@@ -36,7 +36,7 @@ private extension View {
         foregroundStyle(color)
             .padding(.horizontal, 6)
             .padding(.vertical, 2)
-            .background(color.opacity(0.12), in: .capsule)
+            .overlay { Capsule().strokeBorder(color.opacity(0.35), lineWidth: 1) }
     }
 }
 

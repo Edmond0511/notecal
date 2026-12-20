@@ -52,7 +52,6 @@ private struct PaywallContent: View {
                 }
             }
         }
-        .tint(.paywallAccent)
         .onChange(of: subscriptions.isPro) { _, isPro in
             guard isPro else { return }
             becamePro = true
@@ -207,7 +206,7 @@ private struct PlanRow: View {
             HStack(alignment: .top, spacing: 14) {
                 Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
                     .font(.title3)
-                    .foregroundStyle(isSelected ? Color.paywallAccent : Color(.tertiaryLabel))
+                    .foregroundStyle(isSelected ? Color.primary : Color(.tertiaryLabel))
                 VStack(alignment: .leading, spacing: 4) {
                     Text(title).font(.title3.bold())
                     Text(price).font(.headline)
@@ -217,17 +216,17 @@ private struct PlanRow: View {
                 if let badge {
                     Text(badge)
                         .font(.caption.weight(.semibold))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(.background)
                         .padding(.horizontal, 10)
                         .padding(.vertical, 5)
-                        .background(Color.paywallAccent, in: .capsule)
+                        .background(Color.primary, in: .capsule)
                 }
             }
             .multilineTextAlignment(.leading)
             .padding(18)
-            .background(isSelected ? Color.paywallAccent.opacity(0.08) : Color(.secondarySystemGroupedBackground), in: shape)
+            .background(isSelected ? Color.primary.opacity(0.08) : Color(.secondarySystemGroupedBackground), in: shape)
             .overlay {
-                shape.strokeBorder(isSelected ? Color.paywallAccent : Color(.separator), lineWidth: isSelected ? 1.5 : 0.5)
+                shape.strokeBorder(isSelected ? Color.primary : Color(.separator), lineWidth: isSelected ? 1.5 : 0.5)
             }
             .contentShape(shape)
         }
@@ -280,10 +279,6 @@ private struct SafariView: UIViewControllerRepresentable {
 
     func makeUIViewController(context: Context) -> SFSafariViewController { SFSafariViewController(url: url) }
     func updateUIViewController(_ controller: SFSafariViewController, context: Context) {}
-}
-
-extension Color {
-    fileprivate static let paywallAccent = Color(red: 26 / 255, green: 104 / 255, blue: 114 / 255)
 }
 
 #Preview("Loading") {

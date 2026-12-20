@@ -50,7 +50,7 @@ struct WaterSheet: View {
         let current = DailyTotals.compute(for: date, entries: entries.map(\.value)).water ?? 0
         let target = goals.first?.manualTargets?.water ?? (goals.first?.sex == .female ? 2700 : 3700)
         let (shown, goal) = (NumberFormat.formatWater(current), NumberFormat.formatWater(target))
-        return ProgressRing(value: current, target: target, lineWidth: 14, color: .water)
+        return ProgressRing(value: current, target: target, lineWidth: 14, color: .primary)
             .frame(width: 200, height: 200)
             .overlay {
                 VStack(spacing: 2) {
@@ -97,7 +97,7 @@ struct WaterSheet: View {
                         }
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 14)
-                        .background(Color.water.opacity(0.12), in: .rect(cornerRadius: 16))
+                        .background(.quaternary.opacity(0.5), in: .rect(cornerRadius: 16))
                     }
                     .buttonStyle(.plain)
                 }

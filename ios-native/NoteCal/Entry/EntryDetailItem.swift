@@ -68,7 +68,7 @@ struct EntryDetailItem: View {
                     .minimumScaleFactor(0.7)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 8)
-                    .background(nutrient.color.opacity(0.1), in: .rect(cornerRadius: 12))
+                    .background(.quaternary.opacity(0.5), in: .rect(cornerRadius: 12))
                 }
                 .accessibilityLabel("Edit \(nutrient.title), \(value) \(nutrient.unit)")
             }

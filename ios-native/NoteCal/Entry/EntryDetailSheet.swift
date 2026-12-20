@@ -74,7 +74,6 @@ struct EntryDetailSheet: View {
 
     private func header(_ entry: Entry) -> some View {
         let isDay = (6..<18).contains(Calendar.current.component(.hour, from: entry.createdAt))
-        let color: Color = isDay ? .orange : .indigo
         return VStack(alignment: .leading, spacing: 8) {
             Text(EntryParsing.foodText(fromLine: entry.rawText, mode: .dash) ?? entry.rawText).font(.title2.weight(.semibold))
             HStack(spacing: 4) {
@@ -82,10 +81,9 @@ struct EntryDetailSheet: View {
                 Text(entry.createdAt.formatted(Date.FormatStyle(date: .omitted, time: .shortened, locale: Locale(identifier: "en_US"))))
             }
             .font(.caption.weight(.medium))
-            .foregroundStyle(color)
             .padding(.horizontal, 10)
             .padding(.vertical, 5)
-            .background(color.opacity(0.14), in: .capsule)
+            .background(.quaternary.opacity(0.5), in: .capsule)
         }
     }
 

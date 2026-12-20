@@ -24,7 +24,6 @@ struct OnboardingView: View {
         }
         .safeAreaInset(edge: .bottom) { if flow.step != .generating { continueButton } }
         .background(Color(.systemGroupedBackground))
-        .tint(.onboardingAccent)
         .navigationBarBackButtonHidden()
         .toolbar(.hidden, for: .navigationBar)
         .onAppear(perform: loadUnits)

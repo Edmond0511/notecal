@@ -23,12 +23,13 @@ struct HomeView: View {
                 // A resize cancels a swipe halfway, and every swipe hides the keyboard. `PillTextView` makes room instead.
                 .ignoresSafeArea(.keyboard)
                 .overlay(alignment: .top) { fade(to: .bottom) }
+                .background(Color(.systemGroupedBackground))
                 HomeToolbar(home: home, isOnline: session.isOnline, isPro: session.subscriptions?.isPro == true)
                     .onGeometryChange(for: Double.self) { $0.size.height } action: { home.toolbarHeight = $0 }
                     .background {
                         VStack(spacing: 0) {
                             fade(to: .top)
-                            Color(.systemBackground)
+                            Color(.systemGroupedBackground)
                         }
                         .padding(.top, -Self.fadeHeight)
                         .ignoresSafeArea(edges: .bottom)
@@ -74,7 +75,7 @@ struct HomeView: View {
     private func slide(days: Int) { withTransaction(\.slidesToDay, true) { home.move(days: days) } }
 
     private func fade(to clearEdge: UnitPoint) -> some View {
-        LinearGradient(colors: [Color(.systemBackground), Color(.systemBackground).opacity(0)],
+        LinearGradient(colors: [Color(.systemGroupedBackground), Color(.systemGroupedBackground).opacity(0)],
                        startPoint: clearEdge == .top ? .bottom : .top, endPoint: clearEdge)
             .frame(height: Self.fadeHeight)
             .allowsHitTesting(false)

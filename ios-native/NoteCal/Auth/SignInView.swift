@@ -9,7 +9,7 @@ struct SignInView: View {
 
     var body: some View {
         VStack(spacing: 20) {
-            (Text("Start tracking ") + Text("today.").foregroundStyle(Color.authAccent)).font(.largeTitle.bold())
+            (Text("Start tracking ") + Text("today.").foregroundStyle(Color.primary)).font(.largeTitle.bold())
             SlideCarousel(index: $index)
             ProviderButtons(showEmail: showEmail)
             LegalFooter(showsAttribution: true)
@@ -37,7 +37,7 @@ struct SignInSheet: View {
     var body: some View {
         VStack(spacing: 28) {
             VStack(spacing: 6) {
-                (Text("Welcome ") + Text("Back.").foregroundStyle(Color.authAccent)).font(.largeTitle.bold())
+                (Text("Welcome ") + Text("Back.").foregroundStyle(Color.primary)).font(.largeTitle.bold())
                 Text("Sign in to continue tracking.").foregroundStyle(.secondary)
             }
             ProviderButtons(showEmail: showEmail)

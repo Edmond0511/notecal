@@ -9,11 +9,11 @@ struct ReadyStep: View {
         VStack(spacing: 32) {
             Image(systemName: "checkmark")
                 .font(.system(size: 40, weight: .bold))
-                .foregroundStyle(.white)
+                .foregroundStyle(.background)
                 .frame(width: 96, height: 96)
-                .background(Color.onboardingAccent, in: .circle)
+                .background(Color.primary, in: .circle)
                 .padding(24)
-                .background(Color.onboardingAccent.opacity(0.12), in: .circle)
+                .background(Color.primary.opacity(0.12), in: .circle)
                 .accessibilityHidden(true)
                 .modifier(Entrance(isShown: isShown || reduceMotion, delay: 0.04))
             VStack(spacing: 12) {
@@ -78,7 +78,7 @@ struct GeneratingStep: View {
             Capsule()
                 .fill(Color(.systemGray5))
                 .overlay {
-                    LinearGradient(colors: [.red, .onboardingCalories, .onboardingFat], startPoint: .leading, endPoint: .trailing)
+                    Color.primary
                         .mask(alignment: .leading) {
                             Rectangle().scaleEffect(x: Double(percent) / 100, anchor: .leading)
                         }
@@ -93,12 +93,12 @@ struct GeneratingStep: View {
     }
 
     private func row(_ phase: GeneratingPhase, _ progress: GeneratingProgress) -> some View {
-        let state = progress.state(of: phase), (title, value, color) = content(phase)
+        let state = progress.state(of: phase), (title, value) = content(phase)
         return HStack(alignment: .top, spacing: 14) {
             Group {
                 switch state {
                 case .pending: Image(systemName: "circle").foregroundStyle(.tertiary)
-                case .active: ProgressView().tint(color)
+                case .active: ProgressView()
                 case .done: Image(systemName: "checkmark.circle.fill")
                 }
             }
@@ -107,7 +107,7 @@ struct GeneratingStep: View {
                 HStack {
                     Text(title).font(.headline).foregroundStyle(state == .pending ? .tertiary : .primary)
                     Spacer()
-                    if state == .done { Text(value).font(.headline).monospacedDigit().foregroundStyle(color) }
+                    if state == .done { Text(value).font(.headline).monospacedDigit() }
                 }
                 // Always laid out, so the rows below do not jump.
                 Text(state == .active ? progress.message : " ").font(.subheadline).foregroundStyle(.secondary)
@@ -116,13 +116,13 @@ struct GeneratingStep: View {
         .accessibilityElement(children: .combine)
     }
 
-    private func content(_ phase: GeneratingPhase) -> (title: String, value: String, color: Color) {
+    private func content(_ phase: GeneratingPhase) -> (title: String, value: String) {
         switch phase {
-        case .calories: ("Calories", "\(number(goals.targetKcal)) cal", .onboardingCalories)
-        case .carbs: ("Carbs", "\(number(goals.targetCarbs)) g", .onboardingCarbs)
-        case .protein: ("Protein", "\(number(goals.targetProtein)) g", .onboardingProtein)
-        case .fats: ("Fats", "\(number(goals.targetFat)) g", .onboardingFat)
-        case .metabolism: ("Metabolism", "\(number(goals.bmr)) → \(number(goals.tdee)) cal", .onboardingAccent)
+        case .calories: ("Calories", "\(number(goals.targetKcal)) cal")
+        case .carbs: ("Carbs", "\(number(goals.targetCarbs)) g")
+        case .protein: ("Protein", "\(number(goals.targetProtein)) g")
+        case .fats: ("Fats", "\(number(goals.targetFat)) g")
+        case .metabolism: ("Metabolism", "\(number(goals.bmr)) → \(number(goals.tdee)) cal")
         }
     }
 

@@ -52,11 +52,11 @@ struct GoalsPopupView: View {
             }
             if let manual, [manual.fiber, manual.sugar, manual.sodium, manual.potassium, manual.water].contains(where: { $0 != nil }) {
                 VStack(spacing: 14) {
-                    micro("Fiber", totals.fiber, manual.fiber, "g", Color(red: 176 / 255, green: 140 / 255, blue: 90 / 255))
-                    micro("Sugar", totals.sugar, manual.sugar, "g", Color(red: 212 / 255, green: 104 / 255, blue: 126 / 255))
-                    micro("Sodium", totals.sodium, manual.sodium, "mg", Color(red: 104 / 255, green: 152 / 255, blue: 190 / 255))
-                    micro("Potassium", totals.potassium, manual.potassium, "mg", Color(red: 114 / 255, green: 168 / 255, blue: 104 / 255))
-                    micro("Water", totals.water, manual.water, nil, .water)
+                    micro("Fiber", totals.fiber, manual.fiber, "g")
+                    micro("Sugar", totals.sugar, manual.sugar, "g")
+                    micro("Sodium", totals.sodium, manual.sodium, "mg")
+                    micro("Potassium", totals.potassium, manual.potassium, "mg")
+                    micro("Water", totals.water, manual.water, nil)
                 }
                 .padding()
                 .background(.quaternary.opacity(0.5), in: .rect(cornerRadius: 16))
@@ -66,18 +66,18 @@ struct GoalsPopupView: View {
 
     private func calories(_ current: Double, target: Double) -> some View {
         HStack(spacing: 20) {
-            ProgressRing(value: current, target: target, lineWidth: 12, color: .onboardingCalories)
+            ProgressRing(value: current, target: target, lineWidth: 12, color: .primary)
                 .frame(width: 130, height: 130)
                 .overlay {
                     VStack(spacing: 0) {
-                        Text(text(current)).font(.system(size: 32, weight: .bold)).foregroundStyle(Color.onboardingCalories)
+                        Text(text(current)).font(.system(size: 32, weight: .bold))
                         Text("cal").font(.caption).foregroundStyle(.secondary)
                     }
                     .frame(width: 96)
                 }
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 6) {
-                Text("\(Text(text(current)).foregroundStyle(Color.onboardingCalories)) / \(text(target)) cal").font(.headline)
+                Text("\(text(current)) / \(text(target)) cal").font(.headline)
                 Text(current > target ? "\(text(current - target)) over" : "\(text(target - current)) remaining")
                     .font(.subheadline)
                     .foregroundStyle(current > target ? .red : .secondary)
@@ -88,7 +88,7 @@ struct GoalsPopupView: View {
         .lineLimit(1)
         .minimumScaleFactor(0.6)
         .padding()
-        .background(Color.onboardingCalories.opacity(0.12), in: .rect(cornerRadius: 20))
+        .background(.quaternary.opacity(0.5), in: .rect(cornerRadius: 20))
         .overlay(alignment: .topTrailing) {
             Image(systemName: "flame.fill").foregroundStyle(Color.onboardingCalories).padding(12).accessibilityHidden(true)
         }
@@ -97,11 +97,11 @@ struct GoalsPopupView: View {
 
     private func macro(_ title: String, _ current: Double, _ target: Double, _ symbol: String, _ color: Color) -> some View {
         VStack(spacing: 6) {
-            ProgressRing(value: current, target: target, lineWidth: 6, color: color)
+            ProgressRing(value: current, target: target, lineWidth: 6, color: .primary)
                 .frame(width: 64, height: 64)
                 .overlay { Image(systemName: symbol).foregroundStyle(color) }
                 .accessibilityHidden(true)
-            Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(color)
+            Text(title).font(.subheadline.weight(.semibold))
             Text("\(text(current, 4))g / \(text(target, 4))g").font(.caption).foregroundStyle(current > target ? .red : .secondary)
         }
         .monospacedDigit()
@@ -110,12 +110,12 @@ struct GoalsPopupView: View {
         .frame(maxWidth: .infinity)
         .padding(.vertical, 12)
         .padding(.horizontal, 6)
-        .background(color.opacity(0.12), in: .rect(cornerRadius: 16))
+        .background(.quaternary.opacity(0.5), in: .rect(cornerRadius: 16))
         .accessibilityElement(children: .combine)
     }
 
     /// `unit` is nil for water, which picks ml or L by amount.
-    @ViewBuilder private func micro(_ title: String, _ current: Double?, _ target: Double?, _ unit: String?, _ color: Color) -> some View {
+    @ViewBuilder private func micro(_ title: String, _ current: Double?, _ target: Double?, _ unit: String?) -> some View {
         if let target {
             let current = current ?? 0
             let amount = { (value: Double) in unit.map { text(value) + $0 } ?? NumberFormat.formatWater(value).text }
@@ -127,7 +127,7 @@ struct GoalsPopupView: View {
                 }
                 .font(.subheadline)
             }
-            .tint(color)
+            .tint(.primary)
         }
     }
 
@@ -161,10 +161,6 @@ struct ProgressRing: View {
                 withAnimation(reduceMotion ? nil : .easeOut(duration: 0.8)) { shown = fraction }
             }
     }
-}
-
-extension Color {
-    static let water = Color(red: 90 / 255, green: 173 / 255, blue: 224 / 255)
 }
 
 extension NumberFormat.Water {

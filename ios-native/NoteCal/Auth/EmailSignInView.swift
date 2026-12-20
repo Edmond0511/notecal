@@ -121,7 +121,6 @@ private struct ConfirmEmailView: View {
         } actions: {
             Button("Back to sign in", action: done).buttonStyle(.borderedProminent)
         }
-        .tint(.authAccent)
         .presentationDetents([.medium])
     }
 }

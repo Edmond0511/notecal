@@ -1,10 +1,6 @@
 import SafariServices
 import SwiftUI
 
-extension Color {
-    static let authAccent = Color(red: 0x1A / 255, green: 0x68 / 255, blue: 0x72 / 255)
-}
-
 extension Image {
     /// `Image(_:)` only finds images in an asset catalog.
     init(bundled name: String) { self.init(uiImage: UIImage(named: name) ?? UIImage()) }

@@ -47,7 +47,6 @@ struct GoalsSetupView: View {
             }
             .safeAreaInset(edge: .bottom) { if flow.step != .generating { continueButton } }
         }
-        .tint(.onboardingAccent)
         .settingsErrorAlert($errorMessage)
     }
 

@@ -22,10 +22,34 @@ struct FoodPhotoCamera: UIViewControllerRepresentable {
         init(parent: FoodPhotoCamera) { self.parent = parent }
 
         func imagePickerController(_: UIImagePickerController, didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey: Any]) {
-            if let image = info[.originalImage] as? UIImage { parent.onPhoto(image) } else { parent.dismiss() }
+            guard let image = info[.originalImage] as? UIImage else { return parent.dismiss() }
+            // The system camera does not report its shutter, so this marks Use Photo.
+            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+            parent.onPhoto(image)
         }
 
         func imagePickerControllerDidCancel(_: UIImagePickerController) { parent.dismiss() }
+    }
+}
+
+/// Fades in, then out again after two seconds.
+struct FoodPhotoHint: View {
+    @State private var isVisible = false
+
+    var body: some View {
+        Label("Take a photo of your food", systemImage: "camera")
+            .font(.subheadline.weight(.medium))
+            .foregroundStyle(.white)
+            .padding(.horizontal, 20)
+            .padding(.vertical, 10)
+            .background(.black.opacity(0.5), in: .capsule)
+            .opacity(isVisible ? 1 : 0)
+            .allowsHitTesting(false)
+            .task {
+                withAnimation(.easeInOut(duration: 0.4)) { isVisible = true }
+                do { try await Task.sleep(for: .seconds(2.4)) } catch { return }
+                withAnimation(.easeInOut(duration: 0.6)) { isVisible = false }
+            }
     }
 }
 
@@ -38,6 +62,6 @@ extension UIImage {
         let target = CGSize(width: width, height: (size.height * width / size.width).rounded())
         let format = UIGraphicsImageRendererFormat()
         (format.scale, format.opaque) = (1, true)
-        return UIGraphicsImageRenderer(size: target, format: format).jpegData(withCompressionQuality: 0.5) { _ in draw(in: CGRect(origin: .zero, size: target)) }
+        return UIGraphicsImageRenderer(size: target, format: format).jpegData(withCompressionQuality: 0.6) { _ in draw(in: CGRect(origin: .zero, size: target)) }
     }
 }

@@ -28,7 +28,7 @@ struct PhotoToast: View {
         .padding(.vertical, 12)
         .background(.regularMaterial, in: .capsule)
         .shadow(color: .black.opacity(0.1), radius: 8, y: 2)
-        .gesture(DragGesture(minimumDistance: 10).onEnded { if $0.translation.height > 30 { onDismiss() } })
+        .gesture(DragGesture(minimumDistance: 10).onEnded { if $0.translation.height > 60 || $0.velocity.height > 500 { onDismiss() } })
         .task(id: state) {
             guard state != .analyzing else { return }
             if case .added = state { UINotificationFeedbackGenerator().notificationOccurred(.success) }

@@ -44,11 +44,6 @@ private struct FoodPhotoView: View {
             guard let item else { return }
             finish { try await item.loadTransferable(type: Data.self).flatMap(UIImage.init) }
         }
-        .task {
-            guard hasCamera, access == .notDetermined else { return }
-            _ = await AVCaptureDevice.requestAccess(for: .video)
-            access = AVCaptureDevice.authorizationStatus(for: .video)
-        }
     }
 
     @ViewBuilder private var content: some View {
@@ -58,19 +53,30 @@ private struct FoodPhotoView: View {
                 .photosPickerDisabledCapabilities(.selectionActions)
                 .ignoresSafeArea(edges: .bottom)
         } else if access == .authorized {
-            FoodPhotoCamera { image in finish { image } }.ignoresSafeArea(edges: .bottom)
-        } else if access == .notDetermined {
-            Color.black.ignoresSafeArea(edges: .bottom)
+            FoodPhotoCamera { image in finish { image } }
+                .overlay(alignment: .bottom) { FoodPhotoHint().padding(.bottom, 200) }
+                .ignoresSafeArea(edges: .bottom)
         } else {
+            let canAsk = access == .notDetermined
             ContentUnavailableView {
                 Label("Camera Access", systemImage: "camera")
             } description: {
-                Text("Camera access is disabled. Enable it in Settings to photograph food.")
+                Text(canAsk ? "NoteCal needs camera access to photograph food and calculate nutrition"
+                    : "Camera access is disabled. Enable it in Settings to photograph food.")
             } actions: {
-                Button("Open Settings") { if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) } }.buttonStyle(.borderedProminent)
+                Button(canAsk ? "Continue" : "Open Settings") { if canAsk { askForAccess() } else { openSettings() } }.buttonStyle(.borderedProminent)
             }
         }
     }
+
+    private func askForAccess() {
+        Task {
+            _ = await AVCaptureDevice.requestAccess(for: .video)
+            access = AVCaptureDevice.authorizationStatus(for: .video)
+        }
+    }
+
+    private func openSettings() { if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) } }
 
     private func finish(_ load: @escaping () async throws -> UIImage?) {
         onPhoto(load)

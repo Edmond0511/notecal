@@ -48,15 +48,20 @@ struct ItemMathTests {
         #expect(ItemMath.setting(.weight(50, .g), in: item(unit: "cup")) == item(unit: "cup"))
     }
 
-    @Test func fatSecretServingReplacesTheMacros() {
-        let cup = FatSecretServing(servingId: "2", description: "1 cup", macros: Macros(kcal: 60, protein: 1, fat: 2, carbs: 3))
-        let start = item(servings: 3, fsServings: [cup])
-        let one = ItemMath.setting(.fatSecret(1, servingID: "2"), in: start)
-        #expect(one.macros == cup.macros && one.originalMacros == cup.macros && one.fsSelectedServingId == "2")
-        #expect(one.qty == 0 && one.unit == "serving" && one.servings == 1)
-        let two = ItemMath.setting(.fatSecret(2, servingID: "2"), in: start)
-        #expect(two.macros.kcal == 120 && two.servings == 2 && two.originalMacros == nil)
-        #expect(ItemMath.setting(.fatSecret(1, servingID: "9"), in: start) == start)
+    @Test func fatSecretServingScalesTheCurrentMacros() {
+        func serving(_ id: String, _ amount: Double?, _ unit: String?) -> FatSecretServing {
+            FatSecretServing(servingId: id, description: id, metricAmount: amount, metricUnit: unit, macros: Macros(kcal: 999, protein: 9, fat: 9, carbs: 9))
+        }
+        let servings = [serving("same", 100, "g"), serving("large", 250, "g"), serving("oz", 1, "oz"), serving("spoon", 15, "ml"), serving("none", nil, nil)]
+        let edited = ItemMath.setting(.kcal, to: 200, in: item(servings: 2, fsServings: servings))
+        let large = ItemMath.setting(.fatSecret(2, servingID: "large"), in: edited)
+        #expect(large.macros.kcal == 500 && large.macros.protein == 1.3 && large.originalMacros == nil)
+        #expect(large.servings == 5 && large.qty == 100 && large.unit == "g")
+        #expect(ItemMath.setting(.fatSecret(2, servingID: "same"), in: edited) == edited)
+        #expect(ItemMath.setting(.fatSecret(1, servingID: "oz"), in: edited).macros.kcal == 28)
+        for id in ["none", "missing"] { #expect(ItemMath.setting(.fatSecret(1, servingID: id), in: edited) == edited) }
+        #expect(ItemMath.setting(.fatSecret(2, servingID: "spoon"), in: item(qty: 60, unit: "ml", fsServings: servings)).servings == 0.5)
+        #expect(ItemMath.setting(.fatSecret(2, servingID: "large"), in: item(qty: 0, unit: "serving", fsServings: servings)).servings == 2)
     }
 
     @Test(arguments: [
@@ -102,6 +107,51 @@ struct ItemMathTests {
         water.macros = Macros(kcal: 0, protein: 0, fat: 0, carbs: 0, water: 250)
         #expect(ItemMath.isWater(water) && !ItemMath.isWater(item()))
         #expect(ItemMath.total(.kcal, of: [item(servings: 2), item()]) == 190 && ItemMath.total(.sugar, of: [item()]) == 0)
+    }
+}
+
+struct IngredientEditTests {
+    private let cup = FatSecretServing(servingId: "cup", description: "1 cup", metricAmount: 200, metricUnit: "g",
+                                       macros: Macros(kcal: 100, protein: 8, fat: 2.5, carbs: 12))
+    private let half = FatSecretServing(servingId: "half", description: "1/2 cup", metricAmount: 100, metricUnit: "g",
+                                        macros: Macros(kcal: 50, protein: 4, fat: 1.25, carbs: 6))
+
+    private func milk(kcal: Double, grams: Double, servings: [FatSecretServing]?) -> CustomMealItem {
+        CustomMealItem(id: "m", label: "Milk", source: .fs, sourceId: "42", servingGrams: grams,
+                       macros: Macros(kcal: kcal, protein: 8, fat: 2.5, carbs: 12), fsServings: servings, fsSelectedServingId: "cup")
+    }
+
+    private func macros(_ food: DatabaseSearchResult, _ amount: EntryBuilders.Amount) -> Macros {
+        EntryBuilders.entry(fromSearch: food, servingId: amount.servingId, servingGrams: amount.customGrams, entryId: "", date: "",
+                            mode: .freeform, now: .distantPast).items[0].macros
+    }
+
+    @Test func untouchedIngredientsKeepTheirServings() {
+        let (food, amount) = milk(kcal: 100, grams: 200, servings: [cup, half]).editable
+        #expect(food.fsServings == [cup, half] && food.foodId == "42" && amount.servingId == "cup")
+    }
+
+    @Test func handEditsScaleWithTheAmount() throws {
+        var (food, amount) = milk(kcal: 300, grams: 200, servings: [cup, half]).editable
+        #expect(macros(food, amount) == Macros(kcal: 300, protein: 8, fat: 2.5, carbs: 12))
+        amount.select(try #require(food.fsServings?.last))
+        #expect(macros(food, amount) == Macros(kcal: 150, protein: 4, fat: 1.25, carbs: 6))
+        amount.type("400")
+        #expect(macros(food, amount).kcal == 600)
+    }
+
+    @Test(arguments: [nil, []] as [[FatSecretServing]?]) func ingredientsWithoutAReferenceScaleFromThemselves(servings: [FatSecretServing]?) {
+        var (food, amount) = milk(kcal: 41, grams: 33, servings: servings).editable
+        #expect(amount.customGrams == 33 && macros(food, amount).kcal == 41)
+        amount.type("66")
+        #expect(macros(food, amount) == Macros(kcal: 82, protein: 16, fat: 5, carbs: 24))
+    }
+
+    @Test func databaseIngredientsKeepTheirReference() {
+        let per100g = Macros(kcal: 130, protein: 2.7, fat: 0.3, carbs: 28)
+        let rice = CustomMealItem(id: "r", label: "Rice", source: .fdc, sourceId: "7", servingGrams: 150,
+                                  macros: Macros(kcal: 195, protein: 4.1, fat: 0.5, carbs: 42), macrosPer100g: per100g)
+        #expect(rice.editable.food.macrosPer100g == per100g && rice.editable.food.fdcId == 7)
     }
 }
 

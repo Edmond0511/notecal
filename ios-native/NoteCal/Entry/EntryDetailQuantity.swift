@@ -49,7 +49,9 @@ struct EntryDetailQuantityEditor: View {
     }
 
     private var portions: [Choice] {
-        if let servings = item.fsServings, !servings.isEmpty { return servings.map(Choice.serving) }
+        if let servings = item.fsServings, !servings.isEmpty {
+            return servings.filter { ($0.metricAmount ?? 0) > 0 }.map(Choice.serving)
+        }
         return (item.commonPortions ?? []).map(Choice.portion)
     }
 

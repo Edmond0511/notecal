@@ -9,6 +9,8 @@ struct SearchDetailView: View {
     @State var pick: SearchPick
     var buttonTitle = "Add"
     var onAddToMeal: ((SearchPick) -> Void)?
+    /// Set when this edits an ingredient of a meal.
+    var onRemove: (() -> Void)?
     let onAdd: (SearchPick) -> Void
 
     @State private var editing: Nutrient?
@@ -36,6 +38,9 @@ struct SearchDetailView: View {
                 }
             }
             if let onAddToMeal { Button("Add to meal", systemImage: "fork.knife") { onAddToMeal(pick) } }
+            if let onRemove {
+                Button("Remove from Meal", systemImage: "trash", role: .destructive, action: onRemove).foregroundStyle(.red)
+            }
             Section {} footer: { SearchAttribution() }
         }
         .scrollDismissesKeyboard(.interactively)

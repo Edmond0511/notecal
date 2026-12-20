@@ -1,6 +1,11 @@
 import NoteCalKit
 import SwiftUI
 
+extension Transaction {
+    /// Set by the arrows. Any other change of day, like a calendar jump, shows the page at once.
+    @Entry var slidesToDay = false
+}
+
 /// Endless horizontal paging over days.
 struct DayPager<Page: View>: UIViewControllerRepresentable {
     @Binding var day: DayKey
@@ -19,7 +24,9 @@ struct DayPager<Page: View>: UIViewControllerRepresentable {
         let isNewDay = context.coordinator.pager.day != day
         context.coordinator.pager = self
         // Any other update during a swipe would undo the swipe.
-        if isNewDay { context.coordinator.showDay(in: pager) }
+        guard isNewDay else { return }
+        context.coordinator.slides = context.transaction.slidesToDay
+        context.coordinator.showDay(in: pager)
     }
 
     final class Host: UIHostingController<Page> {
@@ -35,6 +42,7 @@ struct DayPager<Page: View>: UIViewControllerRepresentable {
 
     @MainActor final class Coordinator: NSObject, UIPageViewControllerDataSource, UIPageViewControllerDelegate {
         var pager: DayPager
+        var slides = false
         private var isAnimating = false
 
         init(_ pager: DayPager) { self.pager = pager }
@@ -45,7 +53,7 @@ struct DayPager<Page: View>: UIViewControllerRepresentable {
             // UIKit shows the wrong neighbors if a transition starts during another one.
             guard !isAnimating, let shown = day(in: controller), shown != pager.day else { return }
             let distance = DayKeys.days(from: shown, to: pager.day) ?? 0
-            isAnimating = abs(distance) == 1
+            isAnimating = slides && abs(distance) == 1
             controller.setViewControllers([host(pager.day)], direction: distance < 0 ? .reverse : .forward, animated: isAnimating) { [weak self, weak controller] _ in
                 guard let self, let controller, isAnimating else { return }
                 isAnimating = false

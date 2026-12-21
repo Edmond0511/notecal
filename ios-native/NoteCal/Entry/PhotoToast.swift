@@ -26,8 +26,7 @@ struct PhotoToast: View {
         .font(.subheadline.weight(.medium))
         .padding(.horizontal, 18)
         .padding(.vertical, 12)
-        .background(.regularMaterial, in: .capsule)
-        .shadow(color: .black.opacity(0.1), radius: 8, y: 2)
+        .glassEffect(.regular, in: .capsule)
         .gesture(DragGesture(minimumDistance: 10).onEnded { if $0.translation.height > 60 || $0.velocity.height > 500 { onDismiss() } })
         .task(id: state) {
             guard state != .analyzing else { return }

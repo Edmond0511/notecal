@@ -52,7 +52,7 @@ struct PersonalInfoView: View {
         .scrollDismissesKeyboard(.interactively)
         .navigationTitle("Personal Info")
         .navigationBarTitleDisplayMode(.inline)
-        .safeAreaInset(edge: .bottom) { if hasChanges { saveButton } }
+        .safeAreaBar(edge: .bottom) { if hasChanges { saveButton } }
         .alert("Update your target weight?", isPresented: $asksForTarget) {
             Button("Cancel", role: .cancel) {}
             Button("Update Target") { newTarget = WeightTargetUpdate(data: updatedData) }
@@ -69,12 +69,11 @@ struct PersonalInfoView: View {
         VStack(spacing: 8) {
             if let error = draft.validationError { Text(error).font(.footnote).foregroundStyle(.red) }
             Button(action: saveTapped) { Text("Save").frame(maxWidth: .infinity) }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.glassProminent)
                 .controlSize(.large)
                 .disabled(draft.validationError != nil || isSaving)
         }
         .padding()
-        .background(.bar)
     }
 
     private func nameField(_ title: String, _ text: Binding<String>) -> some View {

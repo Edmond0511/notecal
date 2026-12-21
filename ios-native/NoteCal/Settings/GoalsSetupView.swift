@@ -45,7 +45,7 @@ struct GoalsSetupView: View {
                     }
                 }
             }
-            .safeAreaInset(edge: .bottom) { if flow.step != .generating { continueButton } }
+            .safeAreaBar(edge: .bottom) { if flow.step != .generating { continueButton } }
         }
         .settingsErrorAlert($errorMessage)
     }
@@ -73,13 +73,12 @@ struct GoalsSetupView: View {
         } label: {
             Text(flow.step == .targets ? "Save Goals" : flow.step.buttonTitle).font(.headline).frame(maxWidth: .infinity, minHeight: 34)
         }
-        .buttonStyle(.borderedProminent)
+        .buttonStyle(.glassProminent)
         .buttonBorderShape(.capsule)
         .controlSize(.large)
         .disabled(!flow.canAdvance || isSaving)
         .padding(.horizontal, 24)
         .padding(.vertical, 12)
-        .background(Color(.systemGroupedBackground))
     }
 
     private func move(_ change: (inout OnboardingFlow) -> Void) {

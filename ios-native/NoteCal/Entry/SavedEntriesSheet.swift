@@ -27,7 +27,7 @@ struct SavedEntriesSheet: View {
                 .autocorrectionDisabled()
                 .textInputAutocapitalization(.never)
                 .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close", systemImage: "xmark") { dismiss() } } }
-                .safeAreaInset(edge: .bottom) { if !selected.isEmpty { selectionStrip(selected) } }
+                .safeAreaBar(edge: .bottom) { if !selected.isEmpty { selectionStrip(selected) } }
         }
         .sensoryFeedback(.impact(weight: .light), trigger: selectedIDs)
         .fullScreenCover(isPresented: $showsPaywall) { PaywallView { showsPaywall = false } }
@@ -84,33 +84,35 @@ struct SavedEntriesSheet: View {
         let calories = NumberFormat.jsString(NumberFormat.jsRound(selected.reduce(0) { $0 + $1.totalKcal }))
         return VStack(alignment: .leading, spacing: 8) {
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack {
-                    ForEach(selected, id: \.id) { entry in
-                        Button { selectedIDs.remove(entry.id) } label: {
-                            HStack(spacing: 4) {
-                                Text(entry.label).lineLimit(1).frame(maxWidth: 140)
-                                Image(systemName: "xmark").foregroundStyle(.secondary)
+                GlassEffectContainer {
+                    HStack {
+                        ForEach(selected, id: \.id) { entry in
+                            Button { selectedIDs.remove(entry.id) } label: {
+                                HStack(spacing: 4) {
+                                    Text(entry.label).lineLimit(1).frame(maxWidth: 140)
+                                    Image(systemName: "xmark").foregroundStyle(.secondary)
+                                }
+                                .fixedSize()
                             }
-                            .fixedSize()
+                            .accessibilityLabel("Remove \(entry.label)")
                         }
-                        .accessibilityLabel("Remove \(entry.label)")
                     }
                 }
                 .font(.caption.weight(.semibold))
-                .buttonStyle(.bordered)
+                .buttonStyle(.glass)
                 .buttonBorderShape(.capsule)
                 .tint(.primary)
             }
+            .scrollClipDisabled()
             HStack {
                 Text("\(selected.count) \(selected.count == 1 ? "item" : "items") · \(calories) cal")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                 Spacer()
-                Button("Add", systemImage: "checkmark", action: add).buttonStyle(.borderedProminent).disabled(isAdding)
+                Button("Add", systemImage: "checkmark", action: add).buttonStyle(.glassProminent).disabled(isAdding)
             }
         }
         .padding()
-        .background(.bar)
     }
 
     private func add() {

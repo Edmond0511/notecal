@@ -45,7 +45,7 @@ struct BarcodeResultView: View {
                         .onSubmit(addText)
                     Button("Add", systemImage: "arrow.right", action: addText)
                         .labelStyle(.iconOnly)
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(.glassProminent)
                         .disabled(foodText.isEmpty)
                 }
             }

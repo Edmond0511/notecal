@@ -52,8 +52,8 @@ struct SearchSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close", systemImage: "xmark") { dismiss() } } }
             // Not in the toolbar, which is hidden while the search field is active.
-            .safeAreaInset(edge: .top) { if addMealIngredient == nil { tabPicker } }
-            .safeAreaInset(edge: .bottom) { if tab == .search, !picks.isEmpty { SearchAddButton(title: "Add") { log(picks) }.disabled(isBusy) } }
+            .safeAreaBar(edge: .top) { if addMealIngredient == nil { tabPicker } }
+            .safeAreaBar(edge: .bottom) { if tab == .search, !picks.isEmpty { SearchAddButton(title: "Add") { log(picks) }.disabled(isBusy) } }
             .navigationDestination(item: $detail) { pick in
                 SearchDetailView(pick: pick, buttonTitle: buttonTitle(for: pick), onAddToMeal: addToMeal, onAdd: finish)
                     .navigationTitle("Search Foods")
@@ -74,7 +74,6 @@ struct SearchSheet: View {
             .pickerStyle(.segmented)
             .padding(.horizontal)
             .padding(.vertical, 8)
-            .background(.bar)
     }
 
     private var addToMeal: ((SearchPick) -> Void)? {

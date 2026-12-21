@@ -34,13 +34,12 @@ struct WaterSheet: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Close", systemImage: "xmark") { dismiss() } }
             }
-            .safeAreaInset(edge: .bottom) {
+            .safeAreaBar(edge: .bottom) {
                 Button(action: log) { Text("Log Water").frame(maxWidth: .infinity) }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(.glassProminent)
                     .controlSize(.large)
                     .disabled(amountMl <= 0)
                     .padding()
-                    .background(.bar)
             }
         }
         .weightErrorAlert($errorMessage)

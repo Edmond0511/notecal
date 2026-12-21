@@ -103,6 +103,7 @@ struct SavedEntriesSheet: View {
                 .buttonBorderShape(.capsule)
                 .tint(.primary)
             }
+            .scrollClipDisabled()
             HStack {
                 Text("\(selected.count) \(selected.count == 1 ? "item" : "items") · \(calories) cal")
                     .font(.footnote)

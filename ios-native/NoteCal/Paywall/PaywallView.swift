@@ -71,7 +71,7 @@ private struct PaywallContent: View {
             Text("You're already Pro.").font(.headline)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .safeAreaInset(edge: .bottom) {
+        .safeAreaBar(edge: .bottom) {
             PrimaryButton(title: "Continue", action: onClose).padding(24).readableWidth()
         }
     }
@@ -88,7 +88,7 @@ private struct PaywallContent: View {
             .padding(.bottom, 32)
             .readableWidth()
         }
-        .safeAreaInset(edge: .bottom) { bottomBar }
+        .safeAreaBar(edge: .bottom) { bottomBar }
     }
 
     @ViewBuilder private var planSection: some View {
@@ -248,7 +248,7 @@ private struct PrimaryButton: View {
             }
             .frame(maxWidth: .infinity)
         }
-        .buttonStyle(.borderedProminent)
+        .buttonStyle(.glassProminent)
         .buttonBorderShape(.capsule)
         .controlSize(.large)
         .disabled(isBusy)

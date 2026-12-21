@@ -119,7 +119,7 @@ private struct ConfirmEmailView: View {
         } description: {
             Text("We sent a confirmation link to \(AuthValidation.maskEmail(email)). Open it to finish creating your account, then sign in.")
         } actions: {
-            Button("Back to sign in", action: done).buttonStyle(.borderedProminent)
+            Button("Back to sign in", action: done).buttonStyle(.glassProminent)
         }
         .presentationDetents([.medium])
     }

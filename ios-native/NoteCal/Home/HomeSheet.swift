@@ -16,7 +16,7 @@ struct HomeSheetView: View {
 
     var body: some View {
         switch sheet {
-        case .settings, .calendar, .goals: content.navigationTransition(.zoom(sourceID: sheet, in: sheetZoom))
+        case .settings, .goals: content.navigationTransition(.zoom(sourceID: sheet, in: sheetZoom))
         default: content
         }
     }

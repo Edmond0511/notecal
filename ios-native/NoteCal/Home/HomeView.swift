@@ -43,7 +43,7 @@ struct HomeView: View {
             .animation(.easeInOut(duration: 0.25), value: home.photoAnalysis.toast)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .principal) { dayNavigation }
+                ToolbarItem(placement: .principal) { dayTitle }
                 ToolbarItem(placement: .primaryAction) {
                     Button { home.sheet = .settings } label: {
                         Label("Settings", systemImage: "gearshape")
@@ -69,22 +69,17 @@ struct HomeView: View {
         .fullScreenCover(isPresented: $home.showsPaywall) { PaywallView { home.showsPaywall = false } }
     }
 
-    private var dayNavigation: some View {
-        HStack(spacing: 12) {
-            Button("Previous day", systemImage: "chevron.left") { slide(days: -1) }
-            Button(DayKeys.title(for: home.day, today: home.today)) { home.sheet = .calendar }
+    private var dayTitle: some View {
+        Button { home.sheet = .calendar } label: {
+            Text(DayKeys.title(for: home.day, today: home.today))
                 .font(.headline)
-                .foregroundStyle(.primary)
-                .matchedTransitionSource(id: HomeSheet.calendar, in: sheetZoom)
-            Button("Next day", systemImage: "chevron.right") { slide(days: 1) }
+                .padding(.horizontal, 20)
+                .frame(height: 44)
+                .contentShape(.capsule)
+                .glassEffect(.home.interactive(false), in: .capsule)
         }
-        .labelStyle(.iconOnly)
-        .padding(.horizontal, 16)
-        .frame(height: 44)
-        .glassEffect(.home, in: .capsule)
+        .buttonStyle(.plain)
     }
-
-    private func slide(days: Int) { withTransaction(\.slidesToDay, true) { home.move(days: days) } }
 
     private func loadSettings() {
         do { home.settings = try SettingsStore(session: session)?.current() ?? AppSettings() } catch {

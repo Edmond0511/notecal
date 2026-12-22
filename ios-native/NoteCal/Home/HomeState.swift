@@ -18,6 +18,4 @@ import Observation
         if day == today, !isEditing { day = newToday }
         today = newToday
     }
-
-    func move(days: Int) { day = DayKeys.adding(days: days, to: day) ?? day }
 }

@@ -3,8 +3,8 @@ import SwiftUI
 
 /// The sites read for an entry, as overlapping circles that slide out from behind "Thinking" and close as the value arrives.
 struct SourceFan: View {
-    static let size = 16.0
-    static let spacing = 10.0
+    static let size = 18.0
+    static let spacing = 11.5
     private static let closedOffset = 24.0
     private static let behindWord = 40.0
 
@@ -23,8 +23,7 @@ struct SourceFan: View {
                     .frame(width: Self.size, height: Self.size)
                     .clipShape(.circle)
                     .background(.white, in: .circle)
-                    .overlay { Circle().strokeBorder(.black.opacity(0.08), lineWidth: 0.5) }
-                    .shadow(color: .black.opacity(0.08), radius: 1, y: 0.5)
+                    .overlay { Circle().strokeBorder(Color(white: 0.5).opacity(0.4), lineWidth: 0.5) }
                     .offset(x: isOpen || reduceMotion ? openOffset(index) : Self.closedOffset)
                     .transition(arrival(index))
             }
@@ -41,7 +40,7 @@ struct SourceFan: View {
         if let image = source.icon.flatMap(UIImage.init(data:)) {
             Image(uiImage: image).resizable().scaledToFit()
                 // This logo fills its square, so the circle would cut its letters.
-                .padding(source.host == "fdc.nal.usda.gov" ? 2 : 0)
+                .padding(source.host == "fdc.nal.usda.gov" ? 2.25 : 0)
         } else {
             Image(systemName: "globe").resizable().scaledToFit().foregroundStyle(.gray).padding(2)
         }

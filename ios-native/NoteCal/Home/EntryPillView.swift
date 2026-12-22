@@ -28,12 +28,10 @@ struct EntryPillView: View {
                 Text(Self.thinking).shimmering(reduceMotion ? nil : 1.6).capsule(.secondary).transition(change)
             case .queued:
                 Text("queued").capsule(.secondary).transition(change)
-            case .resolved(let calories, let water):
-                HStack(spacing: 4) {
-                    if let water { Text(water).capsule(.secondary) }
-                    if let calories { button(calories, Self.resolvedStyle) }
-                }
-                .transition(change)
+            case .calories(let calories):
+                button(calories, Self.resolvedStyle).transition(change)
+            case .water(let water):
+                Text(water).capsule(.secondary).transition(change)
             case .failed(let message):
                 button(message, .red).transition(change)
             }
@@ -81,7 +79,8 @@ private extension View {
     VStack(alignment: .trailing) {
         EntryPillView(model: EntryPillModel(content: .calculating)) {}
         EntryPillView(model: EntryPillModel(content: .queued)) {}
-        EntryPillView(model: EntryPillModel(content: .resolved(calories: "120 cal", water: "250ml"))) {}
+        EntryPillView(model: EntryPillModel(content: .calories("120 cal"))) {}
+        EntryPillView(model: EntryPillModel(content: .water("250ml"))) {}
         EntryPillView(model: EntryPillModel(content: .failed("upgrade required"))) {}
     }
 }

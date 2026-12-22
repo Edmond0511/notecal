@@ -8,8 +8,6 @@ struct PhotoToast: View {
     let state: PhotoToastState
     let onDismiss: () -> Void
 
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
     var body: some View {
         HStack(spacing: 10) {
             switch state {
@@ -44,7 +42,6 @@ struct PhotoToast: View {
         let isAdded = if case .added = state { true } else { false }
         return Image(systemName: isAdded ? "checkmark.circle.fill" : "exclamationmark.circle.fill")
             .foregroundStyle(isAdded ? .green : .orange)
-            .contentTransition(reduceMotion ? .opacity : .symbolEffect(.replace))
     }
 }
 

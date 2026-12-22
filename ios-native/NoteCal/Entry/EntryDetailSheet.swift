@@ -13,6 +13,7 @@ struct EntryDetailSheet: View {
     @State private var editor: EntryDetailEditor?
     @State private var showsPaywall = false
     @State private var errorMessage: String?
+    @State private var saveToggles = 0
 
     init(entryID: String) {
         self.entryID = entryID
@@ -42,6 +43,7 @@ struct EntryDetailSheet: View {
         .sheet(item: $editor, content: editorSheet)
         .fullScreenCover(isPresented: $showsPaywall) { PaywallView { showsPaywall = false } }
         .weightErrorAlert($errorMessage)
+        .sensoryFeedback(.impact(weight: .medium), trigger: saveToggles)
     }
 
     private func content(_ entry: Entry) -> some View {
@@ -127,7 +129,7 @@ struct EntryDetailSheet: View {
 
     private func toggleSaved(_ entry: Entry) {
         guard let store = LibraryStore(session: session) else { return }
-        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+        saveToggles += 1
         Task {
             do {
                 if let savedID { try await store.deleteSavedEntry(id: savedID) } else { try await store.saveEntry(entry) }

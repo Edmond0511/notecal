@@ -99,7 +99,7 @@ struct GeneratingStep: View {
                 switch state {
                 case .pending: Image(systemName: "circle").foregroundStyle(.tertiary)
                 case .active: ProgressView()
-                case .done: Image(systemName: "checkmark.circle.fill")
+                case .done: Image(systemName: "checkmark.circle.fill").transition(.symbolEffect(.drawOn))
                 }
             }
             .frame(width: 24, height: 24)

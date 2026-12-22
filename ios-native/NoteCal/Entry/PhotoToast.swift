@@ -16,10 +16,10 @@ struct PhotoToast: View {
                 Text("Analyzing photo...")
                 Button("Cancel", systemImage: "xmark", action: onDismiss).labelStyle(.iconOnly).foregroundStyle(.secondary)
             case .added(let count):
-                Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+                statusIcon
                 Text("Added \(count) item\(count == 1 ? "" : "s")")
             case .failed(let message):
-                Image(systemName: "exclamationmark.circle.fill").foregroundStyle(.orange)
+                statusIcon
                 Text(message)
             }
         }
@@ -28,12 +28,20 @@ struct PhotoToast: View {
         .padding(.vertical, 12)
         .glassEffect(.regular, in: .capsule)
         .gesture(DragGesture(minimumDistance: 10).onEnded { if $0.translation.height > 60 || $0.velocity.height > 500 { onDismiss() } })
+        .sensoryFeedback(.success, trigger: state) { _, new in
+            if case .added = new { true } else { false }
+        }
         .task(id: state) {
             guard state != .analyzing else { return }
-            if case .added = state { UINotificationFeedbackGenerator().notificationOccurred(.success) }
             do { try await Task.sleep(for: .seconds(3)) } catch { return }
             onDismiss()
         }
+    }
+
+    private var statusIcon: some View {
+        let isAdded = if case .added = state { true } else { false }
+        return Image(systemName: isAdded ? "checkmark.circle.fill" : "exclamationmark.circle.fill")
+            .foregroundStyle(isAdded ? .green : .orange)
     }
 }
 

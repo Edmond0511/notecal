@@ -39,6 +39,8 @@ struct EntryPillView: View {
             }
         }
         .font(.subheadline.weight(.medium))
+        // Larger pills would leave no room for the note.
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         .lineLimit(1)
         .fixedSize()
         .transition(.opacity)

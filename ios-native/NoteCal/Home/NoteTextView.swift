@@ -73,6 +73,7 @@ struct NoteTextView: UIViewRepresentable {
 /// Keeps one pill at the end of each entry's first row. As subviews they scroll with the text.
 final class PillTextView: UITextView {
     private static let trailing = 10.0
+    private static let gap = 8.0
 
     var toolbarHeight = 0.0
     private var pills: [EntryPill] = []
@@ -115,9 +116,14 @@ final class PillTextView: UITextView {
 
     override func layoutSubviews() {
         super.layoutSubviews()
+        let sizes = pillViews.mapValues { $0.systemLayoutSizeFitting(UIView.layoutFittingCompressedSize) }
+        // Text wraps before the widest pill, so the two never overlap.
+        let widest = sizes.values.map(\.width).max() ?? 0
+        let right = max(NoteTextView.insets.right, (widest + Self.trailing + Self.gap).rounded(.up))
+        if textContainerInset.right != right { textContainerInset.right = right }
         for pill in pills {
-            guard let view = pillViews[pill.id], let start = position(from: beginningOfDocument, offset: pill.offset) else { continue }
-            let size = view.systemLayoutSizeFitting(UIView.layoutFittingCompressedSize)
+            guard let view = pillViews[pill.id], let size = sizes[pill.id],
+                  let start = position(from: beginningOfDocument, offset: pill.offset) else { continue }
             let row = caretRect(for: start)
             view.frame = CGRect(x: bounds.width - Self.trailing - size.width, y: row.midY - size.height / 2, width: size.width, height: size.height)
         }

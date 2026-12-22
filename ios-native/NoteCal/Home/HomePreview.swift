@@ -22,7 +22,7 @@ struct HomePreview: View {
         if let session, let container = session.container {
             HomeView().environment(session).modelContainer(container)
         } else {
-            ProgressView().task {
+            SplashPlaceholder().task {
                 let session = AppSession(dependencies: Self.dependencies(isPro: isPro))
                 try? await session.launch()
                 try? await GoalsStore(session: session)?.setManualTargets(ManualTargets(kcal: 2000, protein: 150, fat: 65, carbs: 200))

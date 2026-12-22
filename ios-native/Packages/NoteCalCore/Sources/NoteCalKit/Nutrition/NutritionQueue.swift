@@ -17,7 +17,7 @@ extension NutritionAPI: NutritionResolving {}
 
 /// The sites read so far for entries that are still being resolved.
 @MainActor @Observable public final class PendingSources {
-    private var jobs: [String: (id: UUID, sources: [LookupSource])] = [:]
+    private var jobs: [String: (id: UUID, sources: [LookupSource], shownAt: ContinuousClock.Instant)] = [:]
 
     nonisolated init() {}
 
@@ -26,7 +26,11 @@ extension NutritionAPI: NutritionResolving {}
     fileprivate func set(_ sources: [LookupSource], entryId: String, job: UUID) {
         // A timed-out request can still get here after its job was cleared.
         guard !Task.isCancelled else { return }
-        jobs[entryId] = (job, sources)
+        jobs[entryId] = (job, sources, .now)
+    }
+
+    fileprivate func shownAt(entryId: String, job: UUID) -> ContinuousClock.Instant? {
+        jobs[entryId].flatMap { $0.id == job ? $0.shownAt : nil }
     }
 
     /// With a `job`, keeps sources that belong to a newer one.
@@ -42,6 +46,7 @@ public actor NutritionQueue {
     public typealias Completion = @Sendable (Result<NutritionResolveResponse, NutritionAPIError>) -> Void
 
     public static let maxConcurrent = 3
+    static let minimumSourceTime = Duration.seconds(0.9)
 
     public nonisolated let sources = PendingSources()
 
@@ -150,6 +155,10 @@ public actor NutritionQueue {
         } else {
             response = try await resolver.resolve(text: job.text) { await self.publish($0, for: job) }
             try cache.store(response, userId: job.userId, foodText: job.text)
+            // A restaurant's page can arrive together with the result, and its icon would never be seen.
+            if let shownAt = await sources.shownAt(entryId: job.entryId, job: job.id) {
+                try await Task.sleep(until: shownAt + Self.minimumSourceTime, clock: .continuous)
+            }
         }
         response.resolved = EntryParsing.assignItemIds(response.resolved, entryId: job.entryId, now: now())
         return response

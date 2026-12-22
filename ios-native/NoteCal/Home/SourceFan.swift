@@ -1,10 +1,7 @@
+import NoteCalKit
 import SwiftUI
 
-enum LookupSource: String {
-    case usda, fatsecret, starbucks
-}
-
-/// The sources being checked, as overlapping circles that slide out from behind "Thinking" and close as the value arrives.
+/// The sites read for an entry, as overlapping circles that slide out from behind "Thinking" and close as the value arrives.
 struct SourceFan: View {
     static let size = 16.0
     static let spacing = 10.0
@@ -21,11 +18,8 @@ struct SourceFan: View {
 
     var body: some View {
         ZStack(alignment: .trailing) {
-            ForEach(Array(sources.enumerated()), id: \.element) { index, source in
-                Image("Sources/\(source.rawValue)")
-                    .resizable()
-                    .scaledToFit()
-                    .padding(source == .usda ? 2.5 : 0)
+            ForEach(Array(sources.enumerated()), id: \.element.host) { index, source in
+                icon(of: source)
                     .frame(width: Self.size, height: Self.size)
                     .clipShape(.circle)
                     .background(.white, in: .circle)
@@ -41,6 +35,14 @@ struct SourceFan: View {
         .animation(reduceMotion ? .smooth(duration: 0.4) : .spring(duration: 0.55, bounce: 0.3), value: sources)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+    }
+
+    @ViewBuilder private func icon(of source: LookupSource) -> some View {
+        if let image = source.icon.flatMap(UIImage.init(data:)) {
+            Image(uiImage: image).resizable().scaledToFit()
+        } else {
+            Image(systemName: "globe").resizable().scaledToFit().foregroundStyle(.gray).padding(2)
+        }
     }
 
     private func openOffset(_ index: Int) -> Double { -Double(sources.count - 1 - index) * Self.spacing }

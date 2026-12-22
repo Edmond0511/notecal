@@ -24,7 +24,7 @@ struct DayPage: View {
     }
 
     var body: some View {
-        NoteTextView(text: editor.text, pills: pills, toolbarHeight: home.toolbarHeight,
+        NoteTextView(text: editor.text, pills: pills, sources: sources, toolbarHeight: home.toolbarHeight,
                      canEdit: canEdit, onEdit: editor.edit, onFocus: { home.isEditing = $0 }, onTap: openEntry)
             .ignoresSafeArea()
             .overlay(alignment: .topLeading) {
@@ -45,6 +45,11 @@ struct DayPage: View {
 
     private var pills: [EntryPill] {
         EntryPill.pills(for: editor.text, entries: entries.map(\.value), isOnline: session.isOnline)
+    }
+
+    private var sources: [EntryPill.ID: [LookupSource]] {
+        guard let found = session.services?.queue.sources else { return [:] }
+        return Dictionary(uniqueKeysWithValues: entries.filter { $0.status == .pending }.map { ($0.id, found[$0.id]) })
     }
 
     private func openEntry(id: String) {

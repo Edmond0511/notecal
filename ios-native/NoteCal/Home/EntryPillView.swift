@@ -30,7 +30,7 @@ struct EntryPillView: View {
                 .overlay(alignment: .leading) {
                     SourceFan(sources: Array(model.sources.prefix(SourceFan.capacity(in: model.room))), isOpen: model.content == .calculating)
                         .fixedSize()
-                        .alignmentGuide(.leading) { $0[.trailing] }
+                        .alignmentGuide(.leading) { $0[.trailing] - 3 }
                 }
             switch content {
             case .calculating:

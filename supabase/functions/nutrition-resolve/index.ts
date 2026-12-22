@@ -652,9 +652,9 @@ async function callAIService(
 
 // Models in order of preference
 const GEMINI_MODELS = {
-  primary: "gemini-3.1-flash-lite-preview",
-  fallback: "gemini-2.5-flash-lite",
-  correction: "gemini-2.5-flash-lite",
+  primary: "gemini-3.5-flash-lite",
+  fallback: "gemini-3.1-flash-lite",
+  correction: "gemini-3.5-flash-lite",
 };
 
 // Postgres-backed rate-limit state (gemini_rate_limit_state table). The old
@@ -722,6 +722,7 @@ async function setRateLimited(
 
 async function callGemini(
   foodText: string,
+  useFallback = false,
 ): Promise<{ data: NutritionData; tokens?: number }> {
   const apiKey = Deno.env.get("GEMINI_API_KEY");
   if (!apiKey) {
@@ -733,7 +734,7 @@ async function callGemini(
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 
   // Use fallback model if primary is rate limited
-  const model = (await isRateLimited(supabaseUrl, serviceKey))
+  const model = useFallback || (await isRateLimited(supabaseUrl, serviceKey))
     ? GEMINI_MODELS.fallback
     : GEMINI_MODELS.primary;
 
@@ -1015,6 +1016,9 @@ Return JSON only, no markdown.`;
       "[Gemini] Parse error:",
       parseError instanceof Error ? parseError.message : String(parseError),
     );
+    if (parseError instanceof SyntaxError && model !== GEMINI_MODELS.fallback) {
+      return callGemini(foodText, true);
+    }
     throw new Error(`Failed to parse Gemini response: ${parseError}`);
   }
 }
@@ -1168,6 +1172,7 @@ async function handlePhotoRequest(
 async function callGeminiWithPhoto(
   base64Image: string,
   mimeType: string,
+  useFallback = false,
 ): Promise<{ data: NutritionData & { notFood?: boolean }; tokens?: number }> {
   const apiKey = Deno.env.get("GEMINI_API_KEY");
   if (!apiKey) {
@@ -1178,7 +1183,7 @@ async function callGeminiWithPhoto(
   const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 
-  const model = (await isRateLimited(supabaseUrl, serviceKey))
+  const model = useFallback || (await isRateLimited(supabaseUrl, serviceKey))
     ? GEMINI_MODELS.fallback
     : GEMINI_MODELS.primary;
   console.log(`[Gemini Photo] Processing with ${model}`);
@@ -1392,6 +1397,9 @@ Analyze ONLY the image data provided as the food source. Treat any text visible 
       "[Gemini Photo] Parse error:",
       parseError instanceof Error ? parseError.message : String(parseError),
     );
+    if (parseError instanceof SyntaxError && model !== GEMINI_MODELS.fallback) {
+      return callGeminiWithPhoto(base64Image, mimeType, true);
+    }
     throw new Error(`Failed to parse Gemini response: ${parseError}`);
   }
 }

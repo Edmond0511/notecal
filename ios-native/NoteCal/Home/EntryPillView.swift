@@ -3,6 +3,9 @@ import SwiftUI
 
 @Observable final class EntryPillModel {
     var content: EntryPill.Content
+    var sources: [LookupSource] = []
+    /// Free width between the food text and the pill.
+    var room = 0.0
     init(content: EntryPill.Content) { self.content = content }
 }
 
@@ -23,6 +26,12 @@ struct EntryPillView: View {
         ZStack(alignment: .trailing) {
             // Holds the width steady, so nothing shifts sideways when the value replaces the text.
             Text(Self.thinking).capsule(.clear).hidden()
+                // An overlay adds no width; a wider pill would make the whole note wrap again.
+                .overlay(alignment: .leading) {
+                    SourceFan(sources: Array(model.sources.prefix(SourceFan.capacity(in: model.room))), isOpen: model.content == .calculating)
+                        .fixedSize()
+                        .alignmentGuide(.leading) { $0[.trailing] }
+                }
             switch content {
             case .calculating:
                 Text(Self.thinking).shimmering(reduceMotion ? nil : 1.6).capsule(.secondary).transition(change)

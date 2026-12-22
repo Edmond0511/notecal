@@ -7,6 +7,7 @@ struct NoteTextView: UIViewRepresentable {
 
     let text: String
     let pills: [EntryPill]
+    let sources: [EntryPill.ID: [LookupSource]]
     /// The toolbar covers this much of the text, above the keyboard or the bottom safe area.
     let toolbarHeight: Double
     /// Asked before every focus, also by hardware keyboards and VoiceOver.
@@ -34,7 +35,7 @@ struct NoteTextView: UIViewRepresentable {
         context.coordinator.parent = self
         if view.text != text { Self.show(text, cursor: view.selectedRange.location, in: view) }
         view.toolbarHeight = toolbarHeight
-        view.show(pills, onTap: onTap)
+        view.show(pills, sources: sources, onTap: onTap)
     }
 
     private static var attributes: [NSAttributedString.Key: Any] {
@@ -73,7 +74,7 @@ final class PillTextView: UITextView {
     // Updated in place so SwiftUI sees a state change and can animate it; a new configuration would replace the view.
     private var pillModels: [EntryPill.ID: EntryPillModel] = [:]
 
-    func show(_ newPills: [EntryPill], onTap: @escaping (EntryPill.ID) -> Void) {
+    func show(_ newPills: [EntryPill], sources: [EntryPill.ID: [LookupSource]], onTap: @escaping (EntryPill.ID) -> Void) {
         for (id, view) in pillViews where !newPills.contains(where: { $0.id == id }) {
             view.removeFromSuperview()
             pillViews[id] = nil
@@ -81,6 +82,7 @@ final class PillTextView: UITextView {
         }
         for pill in newPills where pillViews[pill.id] == nil || !pills.contains(pill) {
             if let model = pillModels[pill.id] {
+                if pill.content == .calculating { model.sources = [] }
                 model.content = pill.content
             } else {
                 let model = EntryPillModel(content: pill.content)
@@ -90,6 +92,8 @@ final class PillTextView: UITextView {
                 addSubview(view)
             }
         }
+        // The queue drops an entry's sources just before its value is saved. The pill keeps them, so both leave together.
+        for (id, found) in sources where !found.isEmpty { pillModels[id]?.sources = found }
         pills = newPills
         setNeedsLayout()
     }
@@ -124,6 +128,9 @@ final class PillTextView: UITextView {
                   let start = position(from: beginningOfDocument, offset: pill.offset) else { continue }
             let row = caretRect(for: start)
             view.frame = CGRect(x: bounds.width - Self.trailing - size.width, y: row.midY - size.height / 2, width: size.width, height: size.height)
+            let rowEnd = tokenizer.position(from: start, toBoundary: .line, inDirection: .storage(.forward)) ?? start
+            let room = view.frame.minX - caretRect(for: rowEnd).maxX - Self.gap
+            if let model = pillModels[pill.id], model.room != room { model.room = room }
         }
     }
 

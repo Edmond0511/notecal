@@ -144,6 +144,17 @@ private actor FakeResolver: NutritionResolving {
         try await resolver.finish("c")
     }
 
+    @Test func sourcesStayLongEnoughToBeSeen() async throws {
+        let queue = makeQueue()
+        await enqueue("a", on: queue)
+        try await resolver.waitForStarts(1)
+        let start = ContinuousClock.now
+        await resolver.send([LookupSource(host: "a.com")], for: "a")
+        try await resolver.finish("a")
+        _ = await next(1)
+        #expect(ContinuousClock.now - start >= NutritionQueue.minimumSourceTime)
+    }
+
     @Test func aCancelledJobKeepsTheSourcesOfItsReplacement() async throws {
         let (queue, sources) = (makeQueue(), [LookupSource(host: "a.com")])
         await enqueue("a", on: queue)

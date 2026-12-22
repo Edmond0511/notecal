@@ -11,6 +11,8 @@ struct HomePreview: View {
     - grilled salmon, 180g
     - iced latte with oat milk, 16oz
     - handful of almonds
+    - big mac
+    - leftover chicken pad thai, half
     """
 
     var isPro = true
@@ -64,8 +66,14 @@ private struct PreviewRemote: SyncRemote, PhotoStorage {
 
 /// Text with "bad" fails.
 private struct PreviewNutrition: NutritionResolving {
+    func resolve(text: String, onSources: @escaping @Sendable ([LookupSource]) async -> Void) async throws -> NutritionResolveResponse {
+        try await Task.sleep(for: .seconds(1.5))
+        await onSources([LookupSource(host: "a.example"), LookupSource(host: "b.example")])
+        return try await resolve(text: text)
+    }
+
     func resolve(text: String) async throws -> NutritionResolveResponse {
-        try await Task.sleep(for: .seconds(2))
+        try await Task.sleep(for: .seconds(0.6))
         let macros = Macros(kcal: Double(text.count) * 20, protein: 6, fat: 5, carbs: 12)
         let item = FoodItem(id: "", entryId: "", label: text, qty: 1, unit: "serving", source: .ai, sourceId: "", macros: macros, confidence: 0.9)
         return NutritionResolveResponse(resolved: [item], totals: macros, errors: text.contains("bad") ? ["failed"] : nil)

@@ -4,8 +4,9 @@ import Foundation
 public struct EntryPill: Equatable, Identifiable, Sendable {
     public enum Content: Equatable, Sendable {
         case calculating, queued
-        /// At least one is set.
-        case resolved(calories: String?, water: String?)
+        case calories(String)
+        /// Only for entries without calories, such as plain water.
+        case water(String)
         case failed(String)
     }
 
@@ -40,12 +41,11 @@ public struct EntryPill: Equatable, Identifiable, Sendable {
             }
         case .ok:
             let water = entry.items.reduce(0) { $0 + ($1.macros.water ?? 0) }
-            let waterText = water > 0 ? NumberFormat.formatWater(water) : nil
-            // Plain water has 0 kcal, which is not worth a pill.
-            let kcal = water > 0 && entry.inlineKcal == 0 ? nil : entry.inlineKcal
-            guard kcal != nil || waterText != nil else { return nil }
-            return .resolved(calories: kcal.map { "\(NumberFormat.truncateNumber($0, maxDigits: 6)) cal" },
-                             water: waterText.map { $0.value + $0.unit.rawValue })
+            if water > 0, (entry.inlineKcal ?? 0) == 0 {
+                let amount = NumberFormat.formatWater(water)
+                return .water(amount.value + amount.unit.rawValue)
+            }
+            return entry.inlineKcal.map { .calories("\(NumberFormat.truncateNumber($0, maxDigits: 6)) cal") }
         }
     }
 }

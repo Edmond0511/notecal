@@ -27,9 +27,9 @@ struct EntryPillTests {
     }
 
     @Test func resolvedText() {
-        #expect(content(entry("1", "egg", kcal: 70.4)) == .resolved(calories: "70 cal", water: nil))
-        #expect(content(entry("1", "water", kcal: 0, water: 250)) == .resolved(calories: nil, water: "250ml"))
-        #expect(content(entry("1", "soup", kcal: 1234567, water: 1500)) == .resolved(calories: "1.2M cal", water: "1.5L"))
+        #expect(content(entry("1", "egg", kcal: 70.4)) == .calories("70 cal"))
+        #expect(content(entry("1", "water", kcal: 0, water: 250)) == .water("250ml"))
+        #expect(content(entry("1", "soup", kcal: 1234567, water: 1500)) == .calories("1.2M cal"))
         #expect(content(entry("1", "egg", kcal: nil)) == nil)
     }
 

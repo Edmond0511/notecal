@@ -2,6 +2,9 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { z } from "https://esm.sh/zod@3";
 import { stripLinks } from "./strip-links.ts";
+import { askGemini } from "./lookup/gemini.ts";
+import { resolveFood } from "./lookup/resolve.ts";
+import { siteCache } from "./lookup/site-cache.ts";
 
 // Strict allowlist for CORS. Mobile apps don't send Origin so the empty-string
 // case is fine; web origins must match exactly. We never echo `*` because this
@@ -118,6 +121,8 @@ interface NutritionRequest {
   photoMode?: boolean;
   base64Image?: string;
   mimeType?: string;
+  // Typed food only: look foods up and answer with server-sent events
+  stream?: boolean;
 }
 
 interface RateLimitDecision {
@@ -418,6 +423,7 @@ serve(async (req) => {
       photoMode,
       base64Image,
       mimeType,
+      stream,
     }: NutritionRequest = await req.json();
 
     // Input size caps. Reject oversized inputs before any AI work.
@@ -551,6 +557,10 @@ serve(async (req) => {
     if (rl.response) return rl.response;
     const pendingRowId = rl.pendingRowId;
 
+    if (stream === true) {
+      return streamFood(foodText, supabase, pendingRowId, cors);
+    }
+
     const startTime = Date.now();
     let tokensUsed = 0;
     let costCents = 0;
@@ -642,6 +652,83 @@ serve(async (req) => {
     );
   }
 });
+
+function streamFood(
+  foodText: string,
+  supabase: any,
+  pendingRowId: number | null,
+  cors: Record<string, string>,
+): Response {
+  const startTime = Date.now();
+  const encoder = new TextEncoder();
+  let isOpen = true;
+
+  const body = new ReadableStream<Uint8Array>({
+    async start(controller) {
+      const send = (event: string, data: unknown) => {
+        if (!isOpen) return;
+        controller.enqueue(
+          encoder.encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`),
+        );
+      };
+      try {
+        const { items, totals, tokens = 0 } = await lookUpFood(foodText, supabase, send);
+        logApiUsage(supabase, pendingRowId, tokens, calculateCost(tokens), "success", startTime);
+        send("result", { resolved: items, totals });
+      } catch (error) {
+        const details = error instanceof Error ? error.message : "Unknown error";
+        console.error(`[Stream] len=${foodText.length} | Error: ${details}`);
+        logApiUsage(supabase, pendingRowId, 0, 0, "ai_error", startTime, details);
+        const { items, totals } = generateFallbackResponse(foodText);
+        send("result", {
+          resolved: items,
+          totals,
+          error: "AI service unavailable, showing estimated values",
+        });
+      }
+      if (isOpen) controller.close();
+    },
+    cancel() {
+      isOpen = false;
+    },
+  });
+
+  return new Response(body, {
+    headers: { ...cors, "Content-Type": "text/event-stream", "Cache-Control": "no-cache" },
+  });
+}
+
+async function lookUpFood(
+  foodText: string,
+  supabase: any,
+  send: (event: string, data: unknown) => void,
+): Promise<NutritionData | Awaited<ReturnType<typeof resolveFood>>> {
+  const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+  const gemini = {
+    apiKey: Deno.env.get("GEMINI_API_KEY") ?? "",
+    models: GEMINI_MODELS,
+    isRateLimited: () => isRateLimited(supabaseUrl, serviceKey),
+    setRateLimited: (seconds: number) => setRateLimited(supabaseUrl, serviceKey, seconds),
+  };
+  try {
+    return await resolveFood(foodText, {
+      ask: (system, user, timeoutMs) => askGemini(gemini, system, user, timeoutMs),
+      cache: siteCache(supabase),
+      usdaKey: Deno.env.get("USDA_API_KEY"),
+      onSources(sources) {
+        send("sources", { sources });
+        // siteIcon gives up waiting before its fetch ends, so keep running until the icon is cached.
+        if (sources.some(({ icon }) => icon === null)) {
+          (globalThis as any).EdgeRuntime?.waitUntil(new Promise((done) => setTimeout(done, 4000)));
+        }
+      },
+    });
+  } catch (error) {
+    console.warn(`[Lookup] Failed: ${error instanceof Error ? error.message : "unknown error"}`);
+    return (await callAIService(foodText)).data;
+  }
+}
 
 async function callAIService(
   foodText: string,

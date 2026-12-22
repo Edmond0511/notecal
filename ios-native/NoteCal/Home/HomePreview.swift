@@ -11,6 +11,8 @@ struct HomePreview: View {
     - grilled salmon, 180g
     - iced latte with oat milk, 16oz
     - handful of almonds
+    - big mac
+    - leftover chicken pad thai, half
     """
 
     var isPro = true
@@ -62,10 +64,24 @@ private struct PreviewRemote: SyncRemote, PhotoStorage {
     func remove(_ paths: [String]) async throws {}
 }
 
+/// Stand-in sources until the server reports the ones it checked.
+@MainActor enum PreviewSources {
+    private static let isOn = ProcessInfo.processInfo.arguments.contains("-preview-home")
+    private static let all: [LookupSource] = [.starbucks, .usda, .fatsecret]
+
+    static func reveal(for pill: EntryPill, in model: EntryPillModel) {
+        guard isOn, pill.content == .calculating else { return }
+        Task {
+            try? await Task.sleep(for: .seconds(0.8))
+            model.sources = Array(all.suffix(3 - pill.offset % 3))
+        }
+    }
+}
+
 /// Text with "bad" fails.
 private struct PreviewNutrition: NutritionResolving {
     func resolve(text: String) async throws -> NutritionResolveResponse {
-        try await Task.sleep(for: .seconds(2))
+        try await Task.sleep(for: .seconds(3.2))
         let macros = Macros(kcal: Double(text.count) * 20, protein: 6, fat: 5, carbs: 12)
         let item = FoodItem(id: "", entryId: "", label: text, qty: 1, unit: "serving", source: .ai, sourceId: "", macros: macros, confidence: 0.9)
         return NutritionResolveResponse(resolved: [item], totals: macros, errors: text.contains("bad") ? ["failed"] : nil)

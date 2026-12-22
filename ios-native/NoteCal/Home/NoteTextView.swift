@@ -88,6 +88,9 @@ final class PillTextView: UITextView {
                 pillModels[pill.id] = model
                 pillViews[pill.id] = view
                 addSubview(view)
+                #if DEBUG
+                PreviewSources.reveal(for: pill, in: model)
+                #endif
             }
         }
         pills = newPills
@@ -124,6 +127,9 @@ final class PillTextView: UITextView {
                   let start = position(from: beginningOfDocument, offset: pill.offset) else { continue }
             let row = caretRect(for: start)
             view.frame = CGRect(x: bounds.width - Self.trailing - size.width, y: row.midY - size.height / 2, width: size.width, height: size.height)
+            let rowEnd = tokenizer.position(from: start, toBoundary: .line, inDirection: .storage(.forward)) ?? start
+            let room = view.frame.minX - caretRect(for: rowEnd).maxX - Self.gap
+            if let model = pillModels[pill.id], model.room != room { model.room = room }
         }
     }
 

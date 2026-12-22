@@ -90,18 +90,6 @@ export async function resolveFood(
     else if (found?.candidates.length) undecided.push({ food, candidates: found.candidates });
   }));
 
-  // Sent before the pick, so the app can show the sites while the answer is being worked out.
-  const hosts = [...new Set([
-    ...[...matches.values()].map(({ candidate }) => candidate),
-    ...undecided.flatMap(({ food, candidates }) => candidates.filter((c) => isLikely(c, food))),
-  ].map(({ url }) => new URL(url).host))].slice(0, MAX_SOURCES);
-  if (hosts.length > 0) {
-    services.onSources(await Promise.all(hosts.map(async (host) => ({
-      host,
-      icon: await Promise.race([icons.get(host) ?? null, null]),
-    }))));
-  }
-
   if (undecided.length > 0) {
     try {
       const picked = await ask(PICK_PROMPT, pickInput(undecided), Math.max(1, deadline - Date.now()));
@@ -116,6 +104,14 @@ export async function resolveFood(
     } catch (error) {
       console.warn(`[Lookup] Pick failed: ${error instanceof Error ? error.message : "unknown error"}`);
     }
+  }
+
+  const hosts = [...new Set([...matches.values()].map(({ candidate }) => new URL(candidate.url).host))].slice(0, MAX_SOURCES);
+  if (hosts.length > 0) {
+    services.onSources(await Promise.all(hosts.map(async (host) => ({
+      host,
+      icon: await Promise.race([icons.get(host) ?? null, null]),
+    }))));
   }
 
   const items = foods.map((food) => {
@@ -155,12 +151,6 @@ async function lookUp(
 function check(candidate: Candidate, food: LookupFood, grams: number): Match | null {
   const scaled = scale(candidate, grams, food.count);
   return accept(candidate, food, scaled) ? { candidate, grams, scaled } : null;
-}
-
-function isLikely(candidate: Candidate, food: LookupFood): boolean {
-  const name = letters(candidate.name);
-  const named = food.name.split(/[^\p{L}\p{N}]+/u).map(letters).some((word) => word.length > 2 && name.includes(word));
-  return named && check(candidate, food, food.grams) !== null;
 }
 
 async function before<T>(deadline: number, work: Promise<T>): Promise<T | null> {

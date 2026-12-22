@@ -96,7 +96,7 @@ test("a packaged food can come from Open Food Facts", async () => {
   assert.deepEqual(searches, ["api.nal.usda.gov", "search.openfoodfacts.org"]);
 });
 
-test("keeps the estimate when nothing fits", async () => {
+test("keeps the estimate and names no source when nothing fits", async () => {
   const cases = {
     "no match": { picks: pick(null) },
     "unknown id": { picks: pick("usda:999") },
@@ -111,13 +111,8 @@ test("keeps the estimate when nothing fits", async () => {
     assert.deepEqual(items[0].macros, macros, name);
     assert.equal(items[0].confidence, 0.85, name);
     assert.equal(items[0].reasoning.dataSource, "AI estimate based on typical USDA values", name);
-    if (name === "nothing found" || name === "no USDA key") assert.deepEqual(events, [], name);
+    assert.deepEqual(events, [], name);
   }
-});
-
-test("shows a site only when it returned a likely match", async () => {
-  const { events } = await run([{ ...banana, name: "Greggs sausage roll" }], { picks: pick(null) });
-  assert.deepEqual(events, []);
 });
 
 test("water and non-food are not looked up", async () => {

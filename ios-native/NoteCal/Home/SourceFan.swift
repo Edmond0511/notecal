@@ -40,6 +40,8 @@ struct SourceFan: View {
     @ViewBuilder private func icon(of source: LookupSource) -> some View {
         if let image = source.icon.flatMap(UIImage.init(data:)) {
             Image(uiImage: image).resizable().scaledToFit()
+                // This logo fills its square, so the circle would cut its letters.
+                .padding(source.host == "fdc.nal.usda.gov" ? 2 : 0)
         } else {
             Image(systemName: "globe").resizable().scaledToFit().foregroundStyle(.gray).padding(2)
         }

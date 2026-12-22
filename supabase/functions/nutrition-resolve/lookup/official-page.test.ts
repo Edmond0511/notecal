@@ -186,3 +186,16 @@ test("ignores a missing or malformed domain", async () => {
   }
   assert.deepEqual(requests, []);
 });
+
+test("follows a brand's move to its .com but not to another country's site", async () => {
+  const pages = {
+    [`${SITE}/robots.txt`]: "",
+    [`${SITE}/sitemap.xml`]: sitemap(PAGE),
+    [PAGE]: "<p>Big Stack has 550 calories</p>",
+    "https://www.burgerhut.ca/robots.txt": "",
+  };
+  const moved = setup(pages, { "https://www.burgerhut.co.uk/robots.txt": `${SITE}/robots.txt` });
+  assert.equal((await moved.find({ brandDomain: "burgerhut.co.uk" }))?.candidate.url, PAGE);
+  const abroad = setup(pages, { [`${SITE}/robots.txt`]: "https://www.burgerhut.ca/robots.txt" });
+  assert.equal(await abroad.find(), null);
+});

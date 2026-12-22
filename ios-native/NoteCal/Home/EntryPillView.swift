@@ -1,57 +1,85 @@
 import NoteCalKit
 import SwiftUI
 
+@Observable final class EntryPillModel {
+    var content: EntryPill.Content
+    init(content: EntryPill.Content) { self.content = content }
+}
+
 struct EntryPillView: View {
-    let content: EntryPill.Content
+    let model: EntryPillModel
     let onTap: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    private static let thinking = "Thinking"
+    // A still version of the thinking shimmer, so the value lands in the same tones.
+    private static let resolvedStyle = LinearGradient(colors: [Color(.secondaryLabel), Color(.secondaryLabel).opacity(0.7)], startPoint: .leading, endPoint: .trailing)
+
+    private var change: AnyTransition { reduceMotion ? .opacity : AnyTransition(.blurReplace) }
+
     var body: some View {
-        HStack(spacing: 4) {
+        let content = model.content
+        ZStack(alignment: .trailing) {
+            // Holds the width steady, so nothing shifts sideways when the value replaces the text.
+            Text(Self.thinking).capsule(.clear).hidden()
             switch content {
             case .calculating:
-                ProgressView().controlSize(.mini).capsule(.primary).accessibilityLabel("calculating")
+                Text(Self.thinking).shimmering(reduceMotion ? nil : 1.6).capsule(.secondary).transition(change)
             case .queued:
-                Text("queued").capsule(.secondary)
+                Text("queued").capsule(.secondary).transition(change)
             case .resolved(let calories, let water):
-                if let water { Text(water).capsule(.primary) }
-                if let calories { button(calories, .primary, value: Double(calories.prefix { $0.isNumber || $0 == "." })) }
+                HStack(spacing: 4) {
+                    if let water { Text(water).capsule(.secondary) }
+                    if let calories { button(calories, Self.resolvedStyle) }
+                }
+                .transition(change)
             case .failed(let message):
-                button(message, .red)
+                button(message, .red).transition(change)
             }
         }
-        .font(.caption.weight(.medium))
+        .font(.subheadline.weight(.medium))
         .lineLimit(1)
         .fixedSize()
         .transition(.opacity)
-        .animation(.easeInOut(duration: 0.3), value: content)
+        .animation(.smooth(duration: 0.45), value: content)
     }
 
-    private func button(_ title: String, _ color: Color, value: Double? = nil) -> some View {
-        Button(action: onTap) {
-            Text(title)
-                .contentTransition(reduceMotion || value == nil ? .opacity : .numericText(value: value ?? 0))
-                .capsule(color)
-        }
-        .buttonStyle(.plain)
+    private func button(_ title: String, _ color: some ShapeStyle) -> some View {
+        Button(action: onTap) { Text(title).contentTransition(.opacity).capsule(color) }
+            .buttonStyle(.plain)
     }
 }
 
 private extension View {
-    func capsule(_ color: Color) -> some View {
+    func capsule(_ color: some ShapeStyle) -> some View {
         foregroundStyle(color)
             .padding(.horizontal, 6)
             .padding(.vertical, 2)
-            .overlay { Capsule().strokeBorder(color.opacity(0.35), lineWidth: 1) }
+    }
+
+    /// A soft fade that sweeps across the text once per `period` seconds; nil leaves the text still.
+    /// It dims the letters, because a highlight painted over them leaves an outline at their edges.
+    func shimmering(_ period: Double?) -> some View {
+        mask {
+            if let period {
+                TimelineView(.animation) { timeline in
+                    let x = timeline.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: period) / period * 2.2 - 1.1
+                    LinearGradient(colors: [.black, .black.opacity(0.3), .black],
+                                   startPoint: UnitPoint(x: x, y: 0.5), endPoint: UnitPoint(x: x + 0.8, y: 0.5))
+                }
+            } else {
+                Color.black
+            }
+        }
     }
 }
 
 #Preview {
     VStack(alignment: .trailing) {
-        EntryPillView(content: .calculating) {}
-        EntryPillView(content: .queued) {}
-        EntryPillView(content: .resolved(calories: "120 cal", water: "250ml")) {}
-        EntryPillView(content: .failed("upgrade required")) {}
+        EntryPillView(model: EntryPillModel(content: .calculating)) {}
+        EntryPillView(model: EntryPillModel(content: .queued)) {}
+        EntryPillView(model: EntryPillModel(content: .resolved(calories: "120 cal", water: "250ml"))) {}
+        EntryPillView(model: EntryPillModel(content: .failed("upgrade required"))) {}
     }
 }

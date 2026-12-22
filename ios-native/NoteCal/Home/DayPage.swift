@@ -26,6 +26,7 @@ struct DayPage: View {
     var body: some View {
         NoteTextView(text: editor.text, pills: pills, toolbarHeight: home.toolbarHeight,
                      canEdit: canEdit, onEdit: editor.edit, onFocus: { home.isEditing = $0 }, onTap: openEntry)
+            .ignoresSafeArea()
             .overlay(alignment: .topLeading) {
                 if editor.text.isEmpty {
                     Text("What did you eat today?")
@@ -35,7 +36,6 @@ struct DayPage: View {
                         .accessibilityHidden(true)
                 }
             }
-            .ignoresSafeArea(.keyboard)
             .frame(maxWidth: Self.maxWidth)
             .frame(maxWidth: .infinity)
             .onChange(of: documents.first?.content ?? "", initial: true) { _, content in editor.storeChanged(to: content) }

@@ -7,7 +7,7 @@ struct NoteTextView: UIViewRepresentable {
 
     let text: String
     let pills: [EntryPill]
-    /// The toolbar covers this much of the text above the keyboard.
+    /// The toolbar covers this much of the text, above the keyboard or the bottom safe area.
     let toolbarHeight: Double
     /// Asked before every focus, also by hardware keyboards and VoiceOver.
     let canEdit: () -> Bool
@@ -66,7 +66,8 @@ final class PillTextView: UITextView {
     private static let trailing = 10.0
     private static let gap = 8.0
 
-    var toolbarHeight = 0.0
+    var toolbarHeight = 0.0 { didSet { if toolbarHeight != oldValue { updateBottomInset() } } }
+    private var keyboardOverlap = 0.0
     private var pills: [EntryPill] = []
     private var pillViews: [EntryPill.ID: UIView & UIContentView] = [:]
     // Updated in place so SwiftUI sees a state change and can animate it; a new configuration would replace the view.
@@ -99,10 +100,16 @@ final class PillTextView: UITextView {
 
     @objc private func keyboardWillChange(_ notification: Notification) {
         guard let keyboard = notification.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect, let superview, let window else { return }
-        let covered = superview.convert(frame, to: window).maxY - keyboard.minY
-        contentInset.bottom = covered > 0 ? covered + toolbarHeight : 0
+        // The scroll view already adds the safe area to its insets.
+        keyboardOverlap = max(0, superview.convert(frame, to: window).maxY - keyboard.minY - safeAreaInsets.bottom)
+        updateBottomInset()
+        // `scrollRangeToVisible` overshoots by the height of the bar that the text scrolls behind.
+        if isFirstResponder, let cursor = selectedTextRange?.end { scrollRectToVisible(caretRect(for: cursor), animated: false) }
+    }
+
+    private func updateBottomInset() {
+        contentInset.bottom = keyboardOverlap + toolbarHeight
         verticalScrollIndicatorInsets.bottom = contentInset.bottom
-        if isFirstResponder { scrollRangeToVisible(selectedRange) }
     }
 
     override func layoutSubviews() {

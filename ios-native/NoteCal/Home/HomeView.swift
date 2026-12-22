@@ -5,7 +5,6 @@ import SwiftUI
 
 struct HomeView: View {
     private static let logger = Logger(subsystem: "NoteCal", category: "home")
-    private static let fadeHeight = 16.0
 
     @Environment(AppSession.self) private var session
     @Environment(\.modelContext) private var modelContext
@@ -20,21 +19,15 @@ struct HomeView: View {
                         .environment(home)
                         .modelContext(modelContext)
                 }
-                .padding(.bottom, home.toolbarHeight)
-                // A resize cancels a swipe halfway, and every swipe hides the keyboard. `PillTextView` makes room instead.
-                .ignoresSafeArea(.keyboard)
-                .overlay(alignment: .top) { fade(to: .bottom) }
+                // Notes scroll behind the glass. A resize would cancel a swipe halfway, so `PillTextView` makes room for the bars and keyboard.
+                .ignoresSafeArea()
                 .background(Color(.systemGroupedBackground))
                 HomeToolbar(home: home, sheetZoom: sheetZoom, isOnline: session.isOnline, isPro: session.subscriptions?.isPro == true)
                     .onGeometryChange(for: Double.self) { $0.size.height } action: { home.toolbarHeight = $0 }
                     .background {
-                        VStack(spacing: 0) {
-                            fade(to: .top)
-                            Color(.systemGroupedBackground)
-                        }
-                        .padding(.top, -Self.fadeHeight)
-                        .ignoresSafeArea(edges: .bottom)
-                        .allowsHitTesting(false)
+                        LinearGradient(colors: [Color(.systemGroupedBackground).opacity(0), Color(.systemGroupedBackground)], startPoint: .top, endPoint: .bottom)
+                            .ignoresSafeArea(edges: .bottom)
+                            .allowsHitTesting(false)
                     }
                 if let toast = home.photoAnalysis.toast {
                     PhotoToast(state: toast, onDismiss: home.photoAnalysis.dismiss)
@@ -79,13 +72,6 @@ struct HomeView: View {
     }
 
     private func slide(days: Int) { withTransaction(\.slidesToDay, true) { home.move(days: days) } }
-
-    private func fade(to clearEdge: UnitPoint) -> some View {
-        LinearGradient(colors: [Color(.systemGroupedBackground), Color(.systemGroupedBackground).opacity(0)],
-                       startPoint: clearEdge == .top ? .bottom : .top, endPoint: clearEdge)
-            .frame(height: Self.fadeHeight)
-            .allowsHitTesting(false)
-    }
 
     private func loadSettings() {
         do { home.settings = try SettingsStore(session: session)?.current() ?? AppSettings() } catch {

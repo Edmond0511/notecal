@@ -30,14 +30,19 @@ export async function findOfficialPage(
   const domain = food.brandDomain?.toLowerCase().replace(/^www\./, "") ?? "";
   if (!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(domain)) return null;
 
+  const main = `${domain.split(".")[0]}.com`;
+  let movedTo: string | null = null;
   const deadline = Date.now() + REQUEST_BUDGET_MS;
   const load = async (url: string, maxBytes: number) => {
     const timeoutMs = deadline - Date.now();
     if (timeoutMs <= 0) throw new Error("out of time");
     const page = await fetchPage(url, { maxBytes, timeoutMs });
     if (!page && Date.now() >= deadline) throw new Error("out of time");
-    // Some sites send visitors to another country's site, whose numbers differ.
-    if (page && !isOnSite(page.url, domain)) throw new Error("left the site");
+    // Some sites send visitors to another country's site, whose numbers differ. A move to the .com is fine.
+    if (page && !isOnSite(page.url, domain)) {
+      if (domain !== main && isOnSite(page.url, main)) movedTo = main;
+      throw new Error(movedTo ? `moved to ${movedTo}` : "left the site");
+    }
     return page && { ...page, text: new TextDecoder().decode(page.body) };
   };
 
@@ -70,7 +75,7 @@ export async function findOfficialPage(
     return { candidate, html: page.text };
   } catch (error) {
     console.warn(`findOfficialPage ${domain}: ${error instanceof Error ? error.message : "failed"}`);
-    return null;
+    return movedTo ? findOfficialPage({ ...food, brandDomain: movedTo }, cache, fetchPage) : null;
   }
 }
 

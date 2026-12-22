@@ -4,11 +4,12 @@ import SwiftUI
 
 struct TotalsBar: View {
     let date: DayKey
+    let sheetZoom: Namespace.ID
     let action: () -> Void
     @Query private var entries: [FoodEntryRecord]
 
-    init(date: DayKey, action: @escaping () -> Void) {
-        (self.date, self.action) = (date, action)
+    init(date: DayKey, sheetZoom: Namespace.ID, action: @escaping () -> Void) {
+        (self.date, self.sheetZoom, self.action) = (date, sheetZoom, action)
         _entries = Query(filter: #Predicate { $0.date == date })
     }
 
@@ -28,6 +29,8 @@ struct TotalsBar: View {
             .padding(.vertical, 8)
             .padding(.horizontal, 12)
             .contentShape(.capsule)
+            // Applied after the glass, the zoom cannot find its source and grows from the screen center.
+            .matchedTransitionSource(id: HomeSheet.goals, in: sheetZoom)
             .glassEffect(.regular.interactive(), in: .capsule)
         }
         .buttonStyle(.plain)
@@ -52,4 +55,4 @@ struct TotalsBar: View {
     private func text(_ value: Double, _ maxDigits: Int) -> String { NumberFormat.truncateNumber(value, maxDigits: maxDigits) }
 }
 
-#Preview { TotalsBar(date: DayKeys.key(for: .now)) {}.padding().modelContainer(for: FoodEntryRecord.self, inMemory: true) }
+#Preview { @Previewable @Namespace var zoom; TotalsBar(date: DayKeys.key(for: .now), sheetZoom: zoom) {}.padding().modelContainer(for: FoodEntryRecord.self, inMemory: true) }

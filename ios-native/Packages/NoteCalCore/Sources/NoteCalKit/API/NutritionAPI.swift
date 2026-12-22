@@ -66,7 +66,7 @@ public struct NutritionAPI: Sendable {
     }
 
     public func resolvePhoto(base64: String, mimeType: String) async throws -> NutritionResolveResponse {
-        let body = jsonObject(try await invoke(["photoMode": true, "base64Image": .string(base64), "mimeType": .string(mimeType)]))
+        let body = jsonObject(try await invoke(["photoMode": true, "base64Image": .string(base64), "mimeType": .string(mimeType), "lookup": true]))
         if body["error"] as? String == "not_food" { throw NutritionAPIError.notFood }
         return try resolveResponse(body)
     }

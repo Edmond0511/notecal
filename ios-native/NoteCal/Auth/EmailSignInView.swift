@@ -10,7 +10,6 @@ struct EmailSignInView: View {
     @FocusState private var focus: Field?
     @State private var showsPassword = false
     @State private var forgotTaps = 0
-    @State private var signIns = 0
 
     private var isSignIn: Bool { form.mode == .signIn }
 
@@ -63,7 +62,6 @@ struct EmailSignInView: View {
             if let email = form.confirmationEmail { ConfirmEmailView(email: email, done: form.finishConfirmation) }
         }
         .sensoryFeedback(.selection, trigger: forgotTaps)
-        .sensoryFeedback(.success, trigger: signIns)
     }
 
     private var passwordField: some View {
@@ -91,11 +89,7 @@ struct EmailSignInView: View {
     }
 
     private func submit() {
-        Task {
-            guard await form.submit() else { return }
-            signIns += 1
-            await session.finishSignIn()
-        }
+        Task { if await form.submit() { await session.finishSignIn() } }
     }
 }
 

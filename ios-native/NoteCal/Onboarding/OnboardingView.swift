@@ -11,7 +11,6 @@ struct OnboardingView: View {
     @State private var isSaving = false
     @State private var saveFailed = false
     @State private var continueTaps = 0
-    @State private var finishes = 0
 
     private var isSignedIn: Bool { session.user != nil }
 
@@ -31,7 +30,6 @@ struct OnboardingView: View {
         .onAppear(perform: loadUnits)
         .alert("Could not save your goals", isPresented: $saveFailed) {} message: { Text("Please try again.") }
         .sensoryFeedback(.impact(weight: .light), trigger: continueTaps)
-        .sensoryFeedback(.success, trigger: finishes)
     }
 
     private var header: some View {
@@ -129,7 +127,8 @@ struct OnboardingView: View {
             do {
                 guard let store = OnboardingStore(session: session) else { return saveFailed = true }
                 let needsSignIn = try await store.finish(flow.data)
-                finishes += 1
+                // Saving the goals replaces this view with Home, so a `.sensoryFeedback` here would not play.
+                UINotificationFeedbackGenerator().notificationOccurred(.success)
                 if needsSignIn { showSignIn() }
             } catch {
                 saveFailed = true

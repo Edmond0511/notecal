@@ -159,7 +159,8 @@ struct AccountActions: View {
         run(.deleting) {
             do {
                 try await session.deleteAccount()
-                successes += 1
+                // The deletion signs out and tears down this sheet, so a `.sensoryFeedback` here would not play.
+                UINotificationFeedbackGenerator().notificationOccurred(.success)
             } catch {
                 failures += 1
                 ask(.deleteFailed(error.localizedDescription))

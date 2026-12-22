@@ -6,6 +6,8 @@ import SwiftUI
     var sources: [LookupSource] = []
     /// Free width between the food text and the pill.
     var room = 0.0
+    /// Position in the note, so the shimmer runs down the lines.
+    var row = 0
     init(content: EntryPill.Content) { self.content = content }
 }
 
@@ -34,7 +36,7 @@ struct EntryPillView: View {
                 }
             switch content {
             case .calculating:
-                Text(Self.thinking).shimmering(reduceMotion ? nil : 1.6).capsule(.secondary).transition(change)
+                Text(Self.thinking).shimmering(reduceMotion ? nil : 1.6, delay: Double(model.row) * 0.14).capsule(.secondary).transition(change)
             case .queued:
                 Text("queued").capsule(.secondary).transition(change)
             case .calories(let calories):
@@ -69,11 +71,11 @@ private extension View {
 
     /// A soft fade that sweeps across the text once per `period` seconds; nil leaves the text still.
     /// It dims the letters, because a highlight painted over them leaves an outline at their edges.
-    func shimmering(_ period: Double?) -> some View {
+    func shimmering(_ period: Double?, delay: Double) -> some View {
         mask {
             if let period {
                 TimelineView(.animation) { timeline in
-                    let x = timeline.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: period) / period * 2.2 - 1.1
+                    let x = (timeline.date.timeIntervalSinceReferenceDate - delay).truncatingRemainder(dividingBy: period) / period * 2.2 - 1.1
                     LinearGradient(colors: [.black, .black.opacity(0.3), .black],
                                    startPoint: UnitPoint(x: x, y: 0.5), endPoint: UnitPoint(x: x + 0.8, y: 0.5))
                 }

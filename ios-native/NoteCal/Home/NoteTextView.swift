@@ -94,6 +94,7 @@ final class PillTextView: UITextView {
         }
         // The queue drops an entry's sources just before its value is saved. The pill keeps them, so both leave together.
         for (id, found) in sources where !found.isEmpty { pillModels[id]?.sources = found }
+        for (row, pill) in newPills.enumerated() { pillModels[pill.id]?.row = row }
         pills = newPills
         setNeedsLayout()
     }

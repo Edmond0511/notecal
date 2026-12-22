@@ -3,6 +3,8 @@ import SwiftData
 import SwiftUI
 
 struct TotalsBar: View {
+    private static let cornerRadius = 18.0
+
     let date: DayKey
     let sheetZoom: Namespace.ID
     let action: () -> Void
@@ -18,20 +20,16 @@ struct TotalsBar: View {
         Button(action: action) {
             HStack(spacing: 0) {
                 total(totals.kcal, maxDigits: 5, "flame.fill", .onboardingCalories)
-                Divider()
                 total(totals.protein, maxDigits: 4, "fish.fill", .onboardingProtein)
-                Divider()
                 total(totals.fat, maxDigits: 4, "drop.fill", .onboardingFat)
-                Divider()
                 total(totals.carbs, maxDigits: 4, "leaf.fill", .onboardingCarbs)
             }
-            .fixedSize(horizontal: false, vertical: true)
-            .padding(.vertical, 8)
-            .padding(.horizontal, 12)
-            .contentShape(.capsule)
+            .padding(.vertical, 12)
+            .padding(.horizontal, 16)
+            .contentShape(.rect(cornerRadius: Self.cornerRadius))
             // Applied after the glass, the zoom cannot find its source and grows from the screen center.
             .matchedTransitionSource(id: HomeSheet.goals, in: sheetZoom)
-            .glassEffect(.regular.interactive(), in: .capsule)
+            .glassEffect(.regular.interactive(), in: .rect(cornerRadius: Self.cornerRadius))
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Daily Progress")

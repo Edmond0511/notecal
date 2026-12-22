@@ -29,20 +29,40 @@ public struct CorrectionResponse: Decodable, Equatable, Sendable {
     public var reasoning: NutritionReasoning?
 }
 
+/// A site whose text was read for an entry.
+public struct LookupSource: Hashable, Sendable {
+    public var host: String
+    /// PNG data.
+    public var icon: Data?
+
+    public init(host: String, icon: Data? = nil) { (self.host, self.icon) = (host, icon) }
+}
+
 public struct NutritionAPI: Sendable {
     private let client: SupabaseClient
     private let timeout: Duration
+    private let session: URLSession
 
-    public init(client: SupabaseClient, timeout: Duration = .seconds(15)) {
-        (self.client, self.timeout) = (client, timeout)
+    public init(client: SupabaseClient, timeout: Duration = .seconds(15), session: URLSession = .shared) {
+        (self.client, self.timeout, self.session) = (client, timeout, session)
     }
 
     /// Items come back with empty `id` and `entryId`; callers assign them with `EntryParsing.assignItemIds`.
     /// Non-nil `errors` means the AI failed and the zeroed items are placeholders.
     public func resolve(text: String) async throws -> NutritionResolveResponse {
+        try resolveResponse(jsonObject(await invoke(["foodText": .string(foodText(text))])))
+    }
+
+    /// Calls `onSources` at most once, before returning. An older function answers without sources.
+    public func resolve(text: String, onSources: @escaping @Sendable ([LookupSource]) async -> Void) async throws -> NutritionResolveResponse {
+        let body: [String: AnyJSON] = ["foodText": .string(try foodText(text)), "stream": true]
+        return try resolveResponse(jsonObject(await racingTimeout { try await stream(body, onSources: onSources) }))
+    }
+
+    private func foodText(_ text: String) throws -> String {
         let foodText = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !foodText.isEmpty else { throw NutritionAPIError.other(message: "Food text is required", status: nil) }
-        return try resolveResponse(jsonObject(await invoke(["foodText": .string(foodText)])))
+        return foodText
     }
 
     public func resolvePhoto(base64: String, mimeType: String) async throws -> NutritionResolveResponse {
@@ -63,13 +83,61 @@ public struct NutritionAPI: Sendable {
         return response
     }
 
-    /// Races the whole call, including any token refresh, which a URLRequest timeout would not cover.
     private func invoke(_ body: [String: AnyJSON]) async throws -> Data {
+        try await racingTimeout {
+            try await client.functions.invoke("nutrition-resolve", options: FunctionInvokeOptions(body: body)) { data, _ in data }
+        }
+    }
+
+    private func stream(_ body: [String: AnyJSON], onSources: @Sendable ([LookupSource]) async -> Void) async throws -> Data {
+        let (bytes, response) = try await session.bytes(for: streamRequest(body))
+        guard let response = response as? HTTPURLResponse else { throw URLError(.badServerResponse) }
+        if response.value(forHTTPHeaderField: "x-relay-error") == "true" { throw FunctionsError.relayError }
+        guard response.mimeType == "text/event-stream", 200..<300 ~= response.statusCode else {
+            let data = try await bytes.reduce(into: Data()) { $0.append($1) }
+            guard 200..<300 ~= response.statusCode else { throw FunctionsError.httpError(code: response.statusCode, data: data) }
+            return data
+        }
+
+        var parser = EventStreamParser()
+        var hasSources = false
+        for try await byte in bytes {
+            guard let event = parser.append(byte) else { continue }
+            let data = Data(event.data.utf8)
+            switch event.name {
+            case "sources" where !hasSources:
+                let sources = lookupSources(jsonObject(data))
+                hasSources = !sources.isEmpty
+                if hasSources { await onSources(sources) }
+            case "result": return data
+            case "error":
+                throw NutritionAPIError.other(message: jsonObject(data)["error"] as? String ?? "Edge Function sent an error event", status: nil)
+            default: break
+            }
+        }
+        throw NutritionAPIError.invalidResponse
+    }
+
+    private func streamRequest(_ body: [String: AnyJSON]) async throws -> URLRequest {
+        // The client keeps its own URL private, and this is the public one on the same host.
+        let url = URL(string: "/functions/v1/nutrition-resolve", relativeTo: client.storage.configuration.url)!.absoluteURL
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.allHTTPHeaderFields = client.headers
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        // Like `invoke`, a failed refresh still sends the stored token.
+        let token = (try? await client.auth.session)?.accessToken ?? client.auth.currentSession?.accessToken
+        request.setValue(token.map { "Bearer \($0)" }, forHTTPHeaderField: "Authorization")
+        request.httpBody = try JSONEncoder().encode(body)
+        return request
+    }
+
+    /// Races the whole call, including any token refresh, which a URLRequest timeout would not cover.
+    private func racingTimeout(_ call: @escaping @Sendable () async throws -> Data) async throws -> Data {
         let (stream, continuation) = AsyncThrowingStream<Data, any Error>.makeStream()
-        let request = Task { [client] in
+        let request = Task {
             do {
-                let options = FunctionInvokeOptions(body: body)
-                continuation.yield(try await client.functions.invoke("nutrition-resolve", options: options) { data, _ in data })
+                continuation.yield(try await call())
             } catch {
                 continuation.finish(throwing: Self.map(error))
             }
@@ -88,6 +156,8 @@ public struct NutritionAPI: Sendable {
 
     private static func map(_ error: any Error) -> NutritionAPIError {
         switch error {
+        case let error as NutritionAPIError:
+            error
         case FunctionsError.httpError(let status, let data):
             map(status: status, body: jsonObject(data))
         case let error as URLError where error.code == .timedOut:
@@ -118,6 +188,13 @@ public struct NutritionAPI: Sendable {
 
 private func jsonObject(_ data: Data) -> [String: Any] {
     (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] ?? [:]
+}
+
+private func lookupSources(_ body: [String: Any]) -> [LookupSource] {
+    (body["sources"] as? [[String: Any]] ?? []).compactMap { source in
+        guard let host = source["host"] as? String else { return nil }
+        return LookupSource(host: host, icon: (source["icon"] as? String).flatMap { Data(base64Encoded: $0) })
+    }
 }
 
 private func decode<T: Decodable>(_ type: T.Type, from object: [String: Any]) throws -> T {

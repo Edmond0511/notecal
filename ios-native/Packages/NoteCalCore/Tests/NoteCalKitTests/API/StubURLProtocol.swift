@@ -4,6 +4,8 @@ import os
 final class StubURLProtocol: URLProtocol {
     enum Reply: Sendable {
         case http(Int, String)
+        /// Sent in chunks of a few bytes. `finishes` false leaves the connection open.
+        case events(String, finishes: Bool = true)
         case failure(URLError.Code)
         case never
     }
@@ -53,6 +55,15 @@ final class StubURLProtocol: URLProtocol {
             client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
             client?.urlProtocol(self, didLoad: Data(body.utf8))
             client?.urlProtocolDidFinishLoading(self)
+        case .events(let body, let finishes):
+            let headers = ["Content-Type": "text/event-stream; charset=utf-8"]
+            let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: headers)!
+            client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+            let bytes = Array(body.utf8)
+            for start in stride(from: 0, to: bytes.count, by: 7) {
+                client?.urlProtocol(self, didLoad: Data(bytes[start..<min(start + 7, bytes.count)]))
+            }
+            if finishes { client?.urlProtocolDidFinishLoading(self) }
         case .failure(let code):
             client?.urlProtocol(self, didFailWithError: URLError(code))
         case .never:

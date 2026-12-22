@@ -1,16 +1,49 @@
 import Foundation
 import NoteCalCore
+import Observation
 
 public protocol NutritionResolving: Sendable {
     func resolve(text: String) async throws -> NutritionResolveResponse
+    func resolve(text: String, onSources: @escaping @Sendable ([LookupSource]) async -> Void) async throws -> NutritionResolveResponse
+}
+
+extension NutritionResolving {
+    public func resolve(text: String, onSources: @escaping @Sendable ([LookupSource]) async -> Void) async throws -> NutritionResolveResponse {
+        try await resolve(text: text)
+    }
 }
 
 extension NutritionAPI: NutritionResolving {}
+
+/// The sites read so far for entries that are still being resolved.
+@MainActor @Observable public final class PendingSources {
+    private var jobs: [String: (id: UUID, sources: [LookupSource])] = [:]
+
+    nonisolated init() {}
+
+    public subscript(entryId: String) -> [LookupSource] { jobs[entryId]?.sources ?? [] }
+
+    fileprivate func set(_ sources: [LookupSource], entryId: String, job: UUID) {
+        // A timed-out request can still get here after its job was cleared.
+        guard !Task.isCancelled else { return }
+        jobs[entryId] = (job, sources)
+    }
+
+    /// With a `job`, keeps sources that belong to a newer one.
+    fileprivate func clear(entryId: String, job: UUID? = nil) {
+        guard let current = jobs[entryId], job == nil || current.id == job else { return }
+        jobs[entryId] = nil
+    }
+
+    fileprivate func clearAll() { jobs = [:] }
+}
 
 public actor NutritionQueue {
     public typealias Completion = @Sendable (Result<NutritionResolveResponse, NutritionAPIError>) -> Void
 
     public static let maxConcurrent = 3
+
+    public nonisolated let sources = PendingSources()
 
     private struct Job {
         let id = UUID()
@@ -55,19 +88,21 @@ public actor NutritionQueue {
     }
 
     /// Drops the entry's work, queued or in flight, without calling its completion.
-    public func cancel(entryId: String) {
+    public func cancel(entryId: String) async {
         queued.removeAll { $0.entryId == entryId }
         for job in active.values where job.entryId == entryId { job.task.cancel() }
+        await sources.clear(entryId: entryId)
     }
 
     public func clearEntitlementBlock() { entitlementBlock = nil }
 
     /// For sign-out and account switches: the next user must not inherit work, cooldown or block.
-    public func clearAll() {
+    public func clearAll() async {
         queued = []
         for job in active.values { job.task.cancel() }
         pausedUntil = .distantPast
         entitlementBlock = nil
+        await sources.clearAll()
     }
 
     private func drain() {
@@ -79,6 +114,7 @@ public actor NutritionQueue {
 
     private func run(_ job: Job) async {
         let result = await result(for: job)
+        await sources.clear(entryId: job.entryId, job: job.id)
         active[job.id] = nil
         if !Task.isCancelled {
             job.completion(result)
@@ -112,11 +148,16 @@ public actor NutritionQueue {
         if let cached = cache.response(userId: job.userId, foodText: job.text) {
             response = cached
         } else {
-            response = try await resolver.resolve(text: job.text)
+            response = try await resolver.resolve(text: job.text) { await self.publish($0, for: job) }
             try cache.store(response, userId: job.userId, foodText: job.text)
         }
         response.resolved = EntryParsing.assignItemIds(response.resolved, entryId: job.entryId, now: now())
         return response
+    }
+
+    private func publish(_ found: [LookupSource], for job: Job) async {
+        guard active[job.id]?.task.isCancelled == false else { return }
+        await sources.set(found, entryId: job.entryId, job: job.id)
     }
 
     private func stopQueueIfNeeded(for error: NutritionAPIError) {

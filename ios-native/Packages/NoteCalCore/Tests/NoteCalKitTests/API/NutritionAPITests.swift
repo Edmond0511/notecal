@@ -8,7 +8,8 @@ import Testing
                                 macros: Macros(kcal: 95, protein: 0.5, fat: 0.3, carbs: 25), confidence: 0.9)
 
     private func api(_ reply: StubURLProtocol.Reply, timeout: Duration = .seconds(15)) -> NutritionAPI {
-        NutritionAPI(client: stubClient(reply), timeout: timeout)
+        let session = StubURLProtocol.session(reply: reply)
+        return NutritionAPI(client: stubClient(session: session), timeout: timeout, session: session)
     }
 
     @Test func resolveSendsTrimmedTextAndFillsFieldsTheServerOmits() async throws {
@@ -66,6 +67,7 @@ import Testing
     func mapsStatusCodes(status: Int, body: String, expected: NutritionAPIError) async {
         let api = api(.http(status, body))
         await #expect(throws: expected) { try await api.resolve(text: "apple") }
+        await #expect(throws: expected) { try await api.resolve(text: "apple") { _ in Issue.record("Sources on a failure") } }
         await #expect(throws: expected) { try await api.resolvePhoto(base64: "x", mimeType: "image/png") }
         await #expect(throws: expected) { try await api.correct(item: item, feedback: "more") }
     }

@@ -73,6 +73,9 @@ struct HomeView: View {
             Button("Next day", systemImage: "chevron.right") { slide(days: 1) }
         }
         .labelStyle(.iconOnly)
+        .padding(.horizontal, 16)
+        .frame(height: 44)
+        .glassEffect(.regular.interactive(), in: .capsule)
     }
 
     private func slide(days: Int) { withTransaction(\.slidesToDay, true) { home.move(days: days) } }

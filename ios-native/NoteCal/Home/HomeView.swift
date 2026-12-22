@@ -3,6 +3,11 @@ import os
 import SwiftData
 import SwiftUI
 
+extension Glass {
+    /// Untinted glass looks plain white on Home's pale background.
+    static let home = Glass.regular.tint(Color(white: 0.35).opacity(0.08)).interactive()
+}
+
 struct HomeView: View {
     private static let logger = Logger(subsystem: "NoteCal", category: "home")
 
@@ -40,9 +45,17 @@ struct HomeView: View {
             .toolbar {
                 ToolbarItem(placement: .principal) { dayNavigation }
                 ToolbarItem(placement: .primaryAction) {
-                    Button("Settings", systemImage: "gearshape") { home.sheet = .settings }
+                    Button { home.sheet = .settings } label: {
+                        Label("Settings", systemImage: "gearshape")
+                            .labelStyle(.iconOnly)
+                            .frame(width: 44, height: 44)
+                            .contentShape(.circle)
+                            .matchedTransitionSource(id: HomeSheet.settings, in: sheetZoom)
+                            .glassEffect(.home, in: .circle)
+                    }
+                    .buttonStyle(.plain)
                 }
-                .matchedTransitionSource(id: HomeSheet.settings, in: sheetZoom)
+                .sharedBackgroundVisibility(.hidden)
             }
         }
         .onAppear {
@@ -68,7 +81,7 @@ struct HomeView: View {
         .labelStyle(.iconOnly)
         .padding(.horizontal, 16)
         .frame(height: 44)
-        .glassEffect(.regular.interactive(), in: .capsule)
+        .glassEffect(.home, in: .capsule)
     }
 
     private func slide(days: Int) { withTransaction(\.slidesToDay, true) { home.move(days: days) } }

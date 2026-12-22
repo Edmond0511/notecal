@@ -3,7 +3,7 @@ import SwiftData
 import SwiftUI
 
 struct TotalsBar: View {
-    private static let cornerRadius = 18.0
+    private static let cornerRadius = 22.0
 
     let date: DayKey
     let sheetZoom: Namespace.ID
@@ -24,12 +24,12 @@ struct TotalsBar: View {
                 total(totals.fat, maxDigits: 4, "drop.fill", .onboardingFat)
                 total(totals.carbs, maxDigits: 4, "leaf.fill", .onboardingCarbs)
             }
-            .padding(.vertical, 12)
+            .padding(.vertical, 16)
             .padding(.horizontal, 16)
             .contentShape(.rect(cornerRadius: Self.cornerRadius))
             // Applied after the glass, the zoom cannot find its source and grows from the screen center.
             .matchedTransitionSource(id: HomeSheet.goals, in: sheetZoom)
-            .glassEffect(.regular.interactive(), in: .rect(cornerRadius: Self.cornerRadius))
+            .glassEffect(.home, in: .rect(cornerRadius: Self.cornerRadius))
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Daily Progress")

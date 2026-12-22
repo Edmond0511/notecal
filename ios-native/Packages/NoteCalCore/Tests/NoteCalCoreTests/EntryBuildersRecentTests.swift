@@ -27,7 +27,7 @@ private func logged(_ label: String, source: FoodSource = .fs, sourceId: String 
 func recentSearchLogsTheSameFoodAgain(source: FoodSource, sourceId: String, expected: FoodSource) throws {
     let result = try #require(EntryBuilders.recentSearches(in: [logged("A", source: source, sourceId: sourceId)], clearedAt: nil).first)
     #expect(result.source == expected && result.foodId == (expected == .fs ? sourceId : nil) && result.fdcId == (expected == .fdc ? 7 : nil))
-    let item = EntryBuilders.entry(fromSearch: result, entryId: "2", date: "20260115", mode: .dash, now: clock).items[0]
+    let item = EntryBuilders.entry(fromSearch: result, entryId: "2", date: "20260115", now: clock).items[0]
     #expect(item.macros == Macros(kcal: 100, protein: 5.5, fat: 2, carbs: 10) && item.qty == 50)
     #expect(item.extendedNutrientsPer100g == ["iron": 3])
 }
@@ -39,7 +39,7 @@ func recentSearchKeepsTheLoggedUnit(unit: String, qty: Double, grams: Double, kc
     let result = try recent(qty: qty, unit: unit, macros: Macros(kcal: kcal, protein: 1, fat: 1, carbs: 1), fsServings: [serving])
     let amount = EntryBuilders.Amount(result)
     #expect(amount.unit.rawValue == unit && amount.text == NumberFormat.jsString(qty) && amount.customGrams == grams)
-    let item = EntryBuilders.entry(fromSearch: result, servingGrams: amount.customGrams, entryId: "2", date: "20260115", mode: .dash, now: clock).items[0]
+    let item = EntryBuilders.entry(fromSearch: result, servingGrams: amount.customGrams, entryId: "2", date: "20260115", now: clock).items[0]
     #expect(item.macros.kcal == kcal)
 }
 

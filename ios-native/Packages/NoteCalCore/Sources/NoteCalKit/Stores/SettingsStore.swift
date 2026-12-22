@@ -21,8 +21,6 @@ import SwiftData
         try await services.pusher.markDirty(table: .userGoals, id: SyncPusher.goalsID)
     }
 
-    public func setEntryMode(_ mode: EntryMode) throws { try update { $0.entryMode = mode } }
-
     public func setEnterOnlyMode(_ isOn: Bool) throws { try update { $0.enterOnlyMode = isOn } }
 
     /// Two blank names remove the profile.

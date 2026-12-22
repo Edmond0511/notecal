@@ -123,7 +123,7 @@ struct IngredientEditTests {
 
     private func macros(_ food: DatabaseSearchResult, _ amount: EntryBuilders.Amount) -> Macros {
         EntryBuilders.entry(fromSearch: food, servingId: amount.servingId, servingGrams: amount.customGrams, entryId: "", date: "",
-                            mode: .freeform, now: .distantPast).items[0].macros
+                            now: .distantPast).items[0].macros
     }
 
     @Test func untouchedIngredientsKeepTheirServings() {

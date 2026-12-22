@@ -21,14 +21,13 @@ import SwiftData
 
     /// Saves the note, then adds and removes entries so they match its lines.
     public func applyDocument(date: DayKey, content: String) async throws {
-        let mode = try entryMode()
         let entries = try context.fetch(FetchDescriptor<FoodEntryRecord>(
             predicate: #Predicate { $0.date == date }, sortBy: [SortDescriptor(\.createdAt), SortDescriptor(\.id)]))
-        let changes = DocumentReconcile.changes(document: content, entries: entries.map(\.value), mode: mode)
+        let changes = DocumentReconcile.changes(document: content, entries: entries.map(\.value))
         try setDocument(date: date, content: content)
         let removed = Set(changes.entryIDsToRemove)
         entries.filter { removed.contains($0.id) }.forEach(context.delete)
-        let added = changes.linesToAdd.compactMap { insertEntry(line: $0, date: date, mode: mode) }
+        let added = changes.linesToAdd.compactMap { insertEntry(line: $0, date: date) }
         try context.save()
         try blockEntriesOverFreeCap(added)
 
@@ -42,7 +41,7 @@ import SwiftData
 
     public func updateEntry(id: String, rawText: String) async throws {
         guard let record = try entries([id]).first else { return }
-        let hasFood = EntryParsing.foodText(fromLine: rawText, mode: try entryMode()) != nil
+        let hasFood = EntryParsing.foodText(fromLine: rawText) != nil
         (record.rawText, record.updatedAt) = (rawText, .now)
         if hasFood {
             (record.status, record.errorReason) = (.pending, nil)
@@ -75,11 +74,10 @@ import SwiftData
     public func logWater(ml: Double, date: DayKey) async throws {
         let amount = NumberFormat.jsRound(ml)
         guard amount > 0, amount.isFinite else { return }
-        let mode = try entryMode()
-        let line = (mode == .dash ? "- " : "") + "\(NumberFormat.jsString(amount))ml water"
+        let line = "\(NumberFormat.jsString(amount))ml water"
         let content = try document(date)?.content ?? ""
         try setDocument(date: date, content: content.isEmpty ? line : "\(content)\n\(line)")
-        let entry = insertEntry(line: line, date: date, mode: mode)
+        let entry = insertEntry(line: line, date: date)
         try context.save()
         let ids = [entry].compactMap { $0?.id }
         try await services.pusher.markDirty(table: .documents, id: date)
@@ -96,8 +94,6 @@ import SwiftData
         try await entriesChanged([entry.id])
     }
 
-    private func entryMode() throws -> EntryMode { try AppSettings.load(from: services.defaults).entryMode }
-
     private func document(_ date: DayKey) throws -> DocumentRecord? {
         try context.fetch(FetchDescriptor<DocumentRecord>(predicate: #Predicate { $0.date == date })).first
     }
@@ -111,9 +107,9 @@ import SwiftData
         try context.fetch(FetchDescriptor<FoodEntryRecord>(predicate: #Predicate { ids.contains($0.id) }))
     }
 
-    /// Nil for a line without food, such as a lone dash.
-    private func insertEntry(line: String, date: DayKey, mode: EntryMode) -> FoodEntryRecord? {
-        guard let text = EntryParsing.foodText(fromLine: line, mode: mode) else { return nil }
+    /// Nil for a blank line.
+    private func insertEntry(line: String, date: DayKey) -> FoodEntryRecord? {
+        guard let text = EntryParsing.foodText(fromLine: line) else { return nil }
         let (id, now) = (RecordIDs.shared.next(), Date.now)
         var entry = Entry(id: id, date: date, rawText: line, status: .pending, items: [], createdAt: now, updatedAt: now)
         if let amount = EntryParsing.waterAmountMl(text) {

@@ -1,23 +1,20 @@
 import Foundation
 
 public enum EntryParsing {
-    public static let emDash = "\u{2014}"
+    /// Trimmed document lines that count as entries.
+    public static func entryLines(in document: String) -> [String] { document.components(separatedBy: "\n").compactMap(foodText) }
 
-    /// Trimmed document lines that count as entries: every non-empty line in freeform, `-` or em dash prefixed in dash mode.
-    public static func entryLines(in document: String, mode: EntryMode) -> [String] {
-        document.components(separatedBy: "\n")
-            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-            .filter { mode == .freeform ? !$0.isEmpty : $0.hasPrefix("-") || $0.hasPrefix(emDash) }
+    /// The food text an entry line resolves, or nil when the line is blank.
+    public static func foodText(fromLine line: String) -> String? {
+        let text = line.trimmingCharacters(in: .whitespacesAndNewlines)
+        return text.isEmpty ? nil : text
     }
 
-    /// The food text an entry line resolves, or nil when the line yields no entry.
-    public static func foodText(fromLine line: String, mode: EntryMode) -> String? {
-        var text = line.trimmingCharacters(in: .whitespacesAndNewlines)
-        if mode == .dash {
-            guard text.hasPrefix("-") || text.hasPrefix(emDash) else { return nil }
-            text = String(text.dropFirst()).trimmingCharacters(in: .whitespacesAndNewlines)
-        }
-        return text.isEmpty ? nil : text
+    /// Older notes and saved entries may start with a list dash.
+    public static func withoutDash(_ text: String) -> String {
+        guard text.hasPrefix("-") || text.hasPrefix("\u{2014}") else { return text }
+        let food = String(text.dropFirst().drop(while: \.isWhitespace))
+        return food.isEmpty ? text : food
     }
 
     public static func waterAmountMl(_ text: String) -> Double? {

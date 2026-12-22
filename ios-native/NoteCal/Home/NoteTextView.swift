@@ -7,7 +7,6 @@ struct NoteTextView: UIViewRepresentable {
 
     let text: String
     let pills: [EntryPill]
-    let mode: EntryMode
     /// The toolbar covers this much of the text above the keyboard.
     let toolbarHeight: Double
     /// Asked before every focus, also by hardware keyboards and VoiceOver.
@@ -59,14 +58,6 @@ struct NoteTextView: UIViewRepresentable {
         func textViewDidBeginEditing(_ view: UITextView) { parent.onFocus(true) }
         func textViewDidEndEditing(_ view: UITextView) { parent.onFocus(false) }
         func textViewDidChange(_ view: UITextView) { parent.onEdit(view.text) }
-
-        func textView(_ view: UITextView, shouldChangeTextIn range: NSRange, replacementText replacement: String) -> Bool {
-            guard parent.mode == .dash, view.markedTextRange == nil,
-                  let rewrite = NoteEditing.dashRewrite(of: view.text, range: range, replacement: replacement) else { return true }
-            NoteTextView.show(rewrite.text, cursor: rewrite.cursor, in: view)
-            parent.onEdit(rewrite.text)
-            return false
-        }
     }
 }
 

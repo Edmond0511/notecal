@@ -11,7 +11,7 @@ import Testing
 
     @Test func appSettingsDefaultsMatchRN() throws {
         let settings = try AppSettings.load(from: defaults)
-        #expect(settings.preferredUnits == .metric && settings.entryMode == .freeform)
+        #expect(settings.preferredUnits == .metric)
         #expect(!settings.enterOnlyMode && !settings.notificationsEnabled && !settings.pendingPaywallAfterAuth)
         #expect(settings.mealReminders.map { "\($0.id) \($0.name) \($0.time) \($0.enabled) \($0.isDefault)" }
             == ["breakfast Breakfast 08:00 true true", "lunch Lunch 12:00 true true", "dinner Dinner 18:00 true true"])
@@ -20,7 +20,7 @@ import Testing
 
     @Test func appSettingsRoundTrip() throws {
         var settings = AppSettings()
-        (settings.preferredUnits, settings.entryMode) = (.imperial, .dash)
+        settings.preferredUnits = .imperial
         (settings.enterOnlyMode, settings.notificationsEnabled, settings.pendingPaywallAfterAuth) = (true, true, true)
         settings.mealReminders = [MealReminder(id: "1", name: "Snack", time: "15:30", enabled: false, isDefault: false)]
         (settings.profile, settings.recentlyLoggedClearedAt) = (UserProfile(firstName: "A", lastName: "B"), Date(timeIntervalSince1970: 1_768_465_800))

@@ -9,25 +9,23 @@ import SwiftData
 
     private let container: ModelContainer
     private let queue: NutritionQueue
-    private let defaults: UserDefaults
     private let userID: String?
     private let entryChanged: (_ id: String) async -> Void
     private var isStopped = false
     private var reports: [UUID: Task<Void, Never>] = [:]
 
-    init(container: ModelContainer, queue: NutritionQueue, defaults: UserDefaults, userID: String?,
+    init(container: ModelContainer, queue: NutritionQueue, userID: String?,
          entryChanged: @escaping (_ id: String) async -> Void) {
-        (self.container, self.queue, self.defaults) = (container, queue, defaults)
+        (self.container, self.queue) = (container, queue)
         (self.userID, self.entryChanged) = (userID, entryChanged)
     }
 
     func enqueueAll() async throws {
         guard !isStopped else { return }
-        let mode = try AppSettings.load(from: defaults).entryMode
         for entry in try entries(in: ModelContext(container)).map(\.value) where entry.status == .pending {
             // Water resolves on the device.
             if entry.items.count == 1, entry.items[0].source == .local { continue }
-            guard !isStopped, let text = EntryParsing.foodText(fromLine: entry.rawText, mode: mode) else { continue }
+            guard !isStopped, let text = EntryParsing.foodText(fromLine: entry.rawText) else { continue }
             await queue.enqueue(entryId: entry.id, text: text, userId: userID) { result in
                 Task { await self.finish(entry, with: result) }
             }

@@ -24,11 +24,11 @@ struct DayPage: View {
     }
 
     var body: some View {
-        NoteTextView(text: editor.text, pills: pills, mode: home.settings.entryMode, toolbarHeight: home.toolbarHeight,
+        NoteTextView(text: editor.text, pills: pills, toolbarHeight: home.toolbarHeight,
                      canEdit: canEdit, onEdit: editor.edit, onFocus: { home.isEditing = $0 }, onTap: openEntry)
             .overlay(alignment: .topLeading) {
                 if editor.text.isEmpty {
-                    Text(placeholder)
+                    Text("What did you eat today?")
                         .foregroundStyle(.tertiary)
                         .padding(EdgeInsets(NoteTextView.insets))
                         .allowsHitTesting(false)
@@ -39,16 +39,12 @@ struct DayPage: View {
             .frame(maxWidth: Self.maxWidth)
             .frame(maxWidth: .infinity)
             .onChange(of: documents.first?.content ?? "", initial: true) { _, content in editor.storeChanged(to: content) }
-            .onChange(of: home.settings, initial: true) { _, settings in (editor.mode, editor.enterOnly) = (settings.entryMode, settings.enterOnlyMode) }
+            .onChange(of: home.settings.enterOnlyMode, initial: true) { _, enterOnly in editor.enterOnly = enterOnly }
             .sensoryFeedback(.impact(weight: .light), trigger: entryTaps)
     }
 
     private var pills: [EntryPill] {
-        EntryPill.pills(for: editor.text, entries: entries.map(\.value), mode: home.settings.entryMode, isOnline: session.isOnline)
-    }
-
-    private var placeholder: String {
-        home.settings.entryMode == .freeform ? "What did you eat today?" : "Type \(EntryParsing.emDash) to start logging"
+        EntryPill.pills(for: editor.text, entries: entries.map(\.value), isOnline: session.isOnline)
     }
 
     private func openEntry(id: String) {

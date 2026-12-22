@@ -11,7 +11,6 @@ import os
     private static let logger = Logger(subsystem: "NoteCal", category: "editor")
 
     public private(set) var text: String
-    @ObservationIgnored public var mode = EntryMode.freeform
     /// Turning this on also drops a lookup that is already waiting.
     @ObservationIgnored public var enterOnly = false
 
@@ -30,7 +29,7 @@ import os
 
     public func edit(_ newText: String) {
         guard newText != text else { return }
-        let delay = NoteEditing.lookupDelay(from: text, to: newText, mode: mode, enterOnly: enterOnly)
+        let delay = NoteEditing.lookupDelay(from: text, to: newText, enterOnly: enterOnly)
         text = newText
         lookup?.cancel()
         write(using: delay == .zero ? apply : save)

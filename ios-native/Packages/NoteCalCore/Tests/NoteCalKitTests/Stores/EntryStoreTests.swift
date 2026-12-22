@@ -11,15 +11,11 @@ private let day = "20260115"
 
     init() async { fixture = await AppSessionFixture() }
 
-    private func launch(mode: EntryMode = .freeform, isPro: Bool = true) async throws -> (AppSession, EntryStore) {
+    private func launch(isPro: Bool = true) async throws -> (AppSession, EntryStore) {
         fixture.proUserID = isPro ? userA : nil
         let session = try await fixture.launch(as: userA)
         try await fixture.queueHealthMarks(for: userA)
         try await eventually { session.subscriptions?.isPro == isPro }
-        let defaults = fixture.stores.defaults(for: userA)
-        var settings = try AppSettings.load(from: defaults)
-        settings.entryMode = mode
-        try settings.save(to: defaults)
         return (session, try #require(EntryStore(session: session)))
     }
 
@@ -43,10 +39,10 @@ private let day = "20260115"
     }
 
     @Test func applyDocumentAddsResolvesAndRemovesEntries() async throws {
-        let (session, store) = try await launch(mode: .dash)
-        try await store.applyDocument(date: day, content: "Lunch\n- egg\n- 1l water\n-")
+        let (session, store) = try await launch()
+        try await store.applyDocument(date: day, content: "egg\n1l water\n ")
         var stored = try entries(session)
-        #expect(stored.map(\.rawText) == ["- egg", "- 1l water"] && stored.map(\.status) == [.pending, .ok])
+        #expect(stored.map(\.rawText) == ["egg", "1l water"] && stored.map(\.status) == [.pending, .ok])
         #expect(stored[1].items == [EntryParsing.waterItem(entryId: stored[1].id, amountMl: 1000)] && stored[1].inlineKcal == 0)
         #expect(try fixture.state(userA).dirty.food_entries == stored.map(\.id) && fixture.state(userA).dirty.documents == [day])
         #expect(try healthState().writes.food_entries == stored.map(\.id))
@@ -56,9 +52,9 @@ private let day = "20260115"
         #expect(await fixture.resolver.texts == ["egg"])
 
         let egg = stored[0].id
-        try await store.applyDocument(date: day, content: "- 1l water")
+        try await store.applyDocument(date: day, content: "1l water")
         stored = try entries(session)
-        #expect(stored.map(\.rawText) == ["- 1l water"])
+        #expect(stored.map(\.rawText) == ["1l water"])
         #expect(await fixture.remote.tombstones == [.foodEntries: ["id": egg]])
         #expect(try healthState().deletes.food_entries == [egg])
         #expect(try !fixture.state(userA).dirty.food_entries.contains(egg))
@@ -92,9 +88,9 @@ private let day = "20260115"
         #expect(try entries(session).isEmpty && healthState().deletes.food_entries == [id])
     }
 
-    @Test(arguments: [(EntryMode.dash, "- egg\n- 250ml water"), (.freeform, "- egg\n250ml water")])
-    func loggedWaterSurvivesTheNextReconcile(mode: EntryMode, note: String) async throws {
-        let (session, store) = try await launch(mode: mode)
+    @Test func loggedWaterSurvivesTheNextReconcile() async throws {
+        let note = "- egg\n250ml water"
+        let (session, store) = try await launch()
         try await store.applyDocument(date: day, content: "- egg")
         try await store.logWater(ml: 249.6, date: day)
         try await store.logWater(ml: 0.4, date: day)
@@ -108,7 +104,7 @@ private let day = "20260115"
     }
 
     @Test func resolvedEntriesAreKeptByTheNextReconcileAndNeverLookedUp() async throws {
-        let (session, store) = try await launch(mode: .dash)
+        let (session, store) = try await launch()
         try await store.applyDocument(date: day, content: "- egg")
         let item = EntryParsing.waterItem(entryId: "built", amountMl: 1)
         let built = Entry(id: "built", date: day, rawText: "\u{2014} Oats", inlineKcal: 150, status: .ok, items: [item],

@@ -64,7 +64,7 @@ actor GatedResolver: NutritionResolving {
     }
 
     private func makePending(_ changed: @escaping (String) async -> Void = { _ in }) -> PendingEntries {
-        PendingEntries(container: container, queue: queue, defaults: temporary.stores.defaults(for: "a"), userID: "a", entryChanged: changed)
+        PendingEntries(container: container, queue: queue, userID: "a", entryChanged: changed)
     }
 
     @Test func resolvesOnlyPendingEntriesAndReportsThem() async throws {

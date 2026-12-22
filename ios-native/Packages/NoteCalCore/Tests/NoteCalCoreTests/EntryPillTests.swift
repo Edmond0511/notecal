@@ -12,18 +12,13 @@ struct EntryPillTests {
     }
 
     private func content(_ entry: Entry, isOnline: Bool = true) -> EntryPill.Content? {
-        EntryPill.pills(for: entry.rawText, entries: [entry], mode: .freeform, isOnline: isOnline).first?.content
+        EntryPill.pills(for: entry.rawText, entries: [entry], isOnline: isOnline).first?.content
     }
 
     @Test func linesMatchTheirEntriesInOrder() {
         let entries = [entry("1", "egg"), entry("2", "egg "), entry("3", "toast"), entry("4", "gone")]
-        let pills = EntryPill.pills(for: "🥚\negg\n\n  toast\negg\negg", entries: entries, mode: .freeform, isOnline: true)
+        let pills = EntryPill.pills(for: "🥚\negg\n\n  toast\negg\negg", entries: entries, isOnline: true)
         #expect(pills.map(\.id) == ["1", "3", "2"] && pills.map(\.offset) == [3, 8, 16])
-    }
-
-    @Test func dashModeSkipsPlainLines() {
-        let pills = EntryPill.pills(for: "egg\n- egg", entries: [entry("1", "egg"), entry("2", "- egg")], mode: .dash, isOnline: true)
-        #expect(pills.map(\.id) == ["2"])
     }
 
     @Test func resolvedText() {

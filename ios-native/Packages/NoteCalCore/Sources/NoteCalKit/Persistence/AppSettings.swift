@@ -4,7 +4,6 @@ public struct AppSettings: Codable, Equatable, Sendable {
     static let key = "app-settings"
 
     public var preferredUnits = UnitSystem.metric
-    public var entryMode = EntryMode.freeform
     public var enterOnlyMode = false
     public var notificationsEnabled = false
     public var mealReminders = [

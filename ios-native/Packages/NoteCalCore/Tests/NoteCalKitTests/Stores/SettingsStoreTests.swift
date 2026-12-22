@@ -40,11 +40,10 @@ import UserNotifications
 
     @Test func preferencesAreSavedForTheUser() async throws {
         let fixture = await AppSessionFixture(), store = try await store(fixture)
-        try store.setEntryMode(.dash)
         try store.setEnterOnlyMode(true)
         try store.setProfile(firstName: " Sam ", lastName: "")
         let saved = try AppSettings.load(from: fixture.stores.defaults(for: userA))
-        #expect(saved.entryMode == .dash && saved.enterOnlyMode)
+        #expect(saved.enterOnlyMode)
         #expect(saved.profile == UserProfile(firstName: "Sam", lastName: ""))
         #expect(try store.current() == saved)
         try store.setProfile(firstName: " ", lastName: "")

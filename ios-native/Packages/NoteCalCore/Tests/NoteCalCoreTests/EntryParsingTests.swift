@@ -24,22 +24,17 @@ struct EntryParsingTests {
         #expect(item.macros == Macros(kcal: 0, protein: 0, fat: 0, carbs: 0, water: 500))
     }
 
-    @Test func freeformLinesAreEveryNonEmptyLine() {
+    @Test func everyNonEmptyLineIsAnEntry() {
         let doc = "  eggs \n\n- toast\n   \n\u{2014} coffee"
-        #expect(EntryParsing.entryLines(in: doc, mode: .freeform) == ["eggs", "- toast", "\u{2014} coffee"])
-        #expect(EntryParsing.foodText(fromLine: "  eggs  ", mode: .freeform) == "eggs")
-        #expect(EntryParsing.foodText(fromLine: "- toast", mode: .freeform) == "- toast")
-        #expect(EntryParsing.foodText(fromLine: "   ", mode: .freeform) == nil)
+        #expect(EntryParsing.entryLines(in: doc) == ["eggs", "- toast", "\u{2014} coffee"])
+        #expect(EntryParsing.foodText(fromLine: "  eggs  ") == "eggs")
+        #expect(EntryParsing.foodText(fromLine: "- toast") == "- toast")
+        #expect(EntryParsing.foodText(fromLine: "   ") == nil)
     }
 
-    @Test func dashLinesNeedDashOrEmDash() {
-        let doc = "Breakfast\n- eggs\n  -toast\n\u{2014} coffee\n-\nnotes"
-        #expect(EntryParsing.entryLines(in: doc, mode: .dash) == ["- eggs", "-toast", "\u{2014} coffee", "-"])
-        #expect(EntryParsing.foodText(fromLine: "- eggs", mode: .dash) == "eggs")
-        #expect(EntryParsing.foodText(fromLine: "-toast", mode: .dash) == "toast")
-        #expect(EntryParsing.foodText(fromLine: "\u{2014} coffee", mode: .dash) == "coffee")
-        #expect(EntryParsing.foodText(fromLine: "-  ", mode: .dash) == nil)
-        #expect(EntryParsing.foodText(fromLine: "Breakfast", mode: .dash) == nil)
+    @Test(arguments: [("- Egg", "Egg"), ("\u{2014}  Egg", "Egg"), ("Egg - fried", "Egg - fried"), ("-", "-")])
+    func dropsAListDash(text: String, expected: String) {
+        #expect(EntryParsing.withoutDash(text) == expected)
     }
 
     @Test func assignsIdsAndMapsSources() {

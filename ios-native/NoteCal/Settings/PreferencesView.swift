@@ -9,15 +9,6 @@ struct PreferencesView: View {
     var body: some View {
         Form {
             Section {
-                Picker(selection: Binding { settings.entryMode } set: { mode in update { try $0.setEntryMode(mode) } }) {
-                    Text("Freeform").tag(EntryMode.freeform)
-                    Text("Dash").tag(EntryMode.dash)
-                } label: { Label("Entry Mode", systemImage: "list.bullet") }
-            } footer: {
-                Text(settings.entryMode == .dash ? "Each food entry begins with a dash (- ). New lines auto-insert dashes."
-                    : "Any non-empty line is treated as a food entry. No dash prefix needed.")
-            }
-            Section {
                 Toggle(isOn: Binding { settings.enterOnlyMode } set: { isOn in update { try $0.setEnterOnlyMode(isOn) } }) {
                     Label("Submit on Enter", systemImage: "return")
                 }
@@ -28,7 +19,6 @@ struct PreferencesView: View {
         }
         .navigationTitle("Preferences")
         .navigationBarTitleDisplayMode(.inline)
-        .sensoryFeedback(.selection, trigger: settings.entryMode)
         .onAppear { update { _ in } }
         .settingsErrorAlert($errorMessage)
     }

@@ -37,7 +37,7 @@ import SwiftData
                                isPro: isPro, reconcile: backend.reconcile)
         photos = PhotoSyncService(container: container, storage: backend.photos, store: dependencies.photoStore,
                                   defaults: stores.defaults(for: userID), sleep: sleep) { try await pusher.markDirty(table: .weightEntries, id: $0) }
-        pending = PendingEntries(container: container, queue: queue, defaults: stores.defaults(for: userID), userID: userID) { id in
+        pending = PendingEntries(container: container, queue: queue, userID: userID) { id in
             await Self.logging("Marking an entry") {
                 try await pusher.markDirty(table: .foodEntries, id: id)
                 try await health.markEntryChanged(id: id)

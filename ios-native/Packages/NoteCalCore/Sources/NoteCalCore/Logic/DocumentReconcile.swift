@@ -7,8 +7,8 @@ public enum DocumentReconcile {
     }
 
     /// Compares a day's note with that day's entries, counting repeated lines.
-    public static func changes(document: String, entries: [Entry], mode: EntryMode) -> Changes {
-        let lines = EntryParsing.entryLines(in: document, mode: mode)
+    public static func changes(document: String, entries: [Entry]) -> Changes {
+        let lines = EntryParsing.entryLines(in: document)
         // The note may not have synced to this device yet. Removing its entries would delete them everywhere.
         if lines.isEmpty { return Changes() }
 

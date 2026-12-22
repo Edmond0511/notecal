@@ -38,14 +38,9 @@ import SwiftData
 
     /// Adds them to the day in the order they were saved.
     public func useSavedEntries(ids: Set<String>, date: DayKey) async throws {
-        let mode = try entryMode()
         for id in try savedRecords(Array(ids)).map(\.id) {
             guard let record = try savedRecords([id]).first else { continue }
-            var entry = EntryBuilders.entry(fromSaved: record.value, entryId: RecordIDs.shared.next(), date: date, mode: mode, now: .now)
-            // Text saved in freeform mode has no dash. Without one, the next reconcile in dash mode would delete the entry.
-            if mode == .dash, EntryParsing.foodText(fromLine: entry.rawText, mode: mode) == nil {
-                entry.rawText = "\(EntryParsing.emDash) \(entry.rawText)"
-            }
+            let entry = EntryBuilders.entry(fromSaved: record.value, entryId: RecordIDs.shared.next(), date: date, now: .now)
             (record.lastUsedAt, record.usageCount) = (.now, record.usageCount + 1)
             try await entryStore.addResolved(entry)
             try await services.pusher.markDirty(table: .savedEntries, id: id)
@@ -76,7 +71,7 @@ import SwiftData
 
     public func useMeal(id: String, date: DayKey) async throws {
         guard let record = try meal(id) else { return }
-        let entry = EntryBuilders.entry(fromMeal: record.value, entryId: RecordIDs.shared.next(), date: date, mode: try entryMode(), now: .now)
+        let entry = EntryBuilders.entry(fromMeal: record.value, entryId: RecordIDs.shared.next(), date: date, now: .now)
         (record.lastUsedAt, record.usageCount) = (.now, record.usageCount + 1)
         try await entryStore.addResolved(entry)
         try await services.pusher.markDirty(table: .customMeals, id: id)
@@ -91,8 +86,6 @@ import SwiftData
             total.carbs += macros.carbs
         }
     }
-
-    private func entryMode() throws -> EntryMode { try AppSettings.load(from: services.defaults).entryMode }
 
     private func savedRecord(matching rawText: String) throws -> SavedEntryRecord? {
         func normalized(_ text: String) -> String { text.lowercased().trimmingCharacters(in: .whitespacesAndNewlines) }
@@ -111,10 +104,7 @@ import SwiftData
 
 extension SavedEntry {
     /// The text without its dash.
-    public var label: String {
-        guard rawText.hasPrefix("-") || rawText.hasPrefix(EntryParsing.emDash) else { return rawText }
-        return String(rawText.dropFirst().drop(while: \.isWhitespace))
-    }
+    public var label: String { EntryParsing.withoutDash(rawText) }
 }
 
 extension CustomMealItem {

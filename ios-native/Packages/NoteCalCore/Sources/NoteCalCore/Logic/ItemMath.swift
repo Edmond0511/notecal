@@ -168,7 +168,7 @@ extension CustomMealItem {
         if let serving = fsServings?.first(where: { $0.servingId == fsSelectedServingId }), serving.metricAmount == grams { amount.select(serving) }
 
         let calculated = EntryBuilders.entry(fromSearch: food, servingId: amount.servingId, servingGrams: amount.customGrams, entryId: "",
-                                             date: "", mode: .freeform, now: .distantPast).items[0].macros
+                                             date: "", now: .distantPast).items[0].macros
         let rounded = { (macros: Macros) in EntryBuilders.scaled(macros) { $0 } }
         if rounded(calculated) != rounded(macros) {
             food.macrosPer100g = unrounded(by: 100 / grams)

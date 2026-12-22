@@ -12,14 +12,10 @@ private let longAgo = Date(timeIntervalSince1970: 1_700_000_000)
 
     init() async { fixture = await AppSessionFixture() }
 
-    private func launch(mode: EntryMode = .dash) async throws -> (AppSession, LibraryStore) {
+    private func launch() async throws -> (AppSession, LibraryStore) {
         // A failing push keeps the dirty mark, however long the test takes.
         await fixture.remote.fail(with: URLError(.notConnectedToInternet))
         let session = try await fixture.launch(as: userA)
-        let defaults = fixture.stores.defaults(for: userA)
-        var settings = try AppSettings.load(from: defaults)
-        settings.entryMode = mode
-        try settings.save(to: defaults)
         return (session, try #require(LibraryStore(session: session)))
     }
 
@@ -100,22 +96,22 @@ private let longAgo = Date(timeIntervalSince1970: 1_700_000_000)
         try insertSaved("other", "- tea", in: session)
         try await store.useSavedEntries(ids: ["a", "b", "c", "gone"], date: day)
         let added = try entries(session)
-        #expect(added.map(\.rawText) == ["- egg", "- toast", "- milk"] && added.allSatisfy { $0.status == .ok && $0.inlineKcal == 70 })
-        #expect(try note(session) == "- egg\n- toast\n- milk")
+        #expect(added.map(\.rawText) == ["egg", "toast", "milk"] && added.allSatisfy { $0.status == .ok && $0.inlineKcal == 70 })
+        #expect(try note(session) == "egg\ntoast\nmilk")
         #expect(try saved(session).map(\.usageCount) == [2, 2, 2, 1] && saved(session)[0].lastUsedAt > longAgo)
         #expect(try Set(dirty.saved_entries) == ["a", "b", "c"] && dirty.food_entries == added.map(\.id))
     }
 
-    @Test(arguments: [(EntryMode.freeform, "- egg", "egg"), (.dash, "egg", "\u{2014} egg"), (.dash, "\u{2014} egg", "\u{2014} egg")])
-    func usedEntriesFitTheEntryMode(mode: EntryMode, text: String, expected: String) async throws {
-        let (session, store) = try await launch(mode: mode)
+    @Test(arguments: ["egg", "- egg", "\u{2014} egg"])
+    func usedEntriesDropTheirDashAndSurviveTheNextReconcile(text: String) async throws {
+        let (session, store) = try await launch()
         try insertSaved("s", text, in: session)
         try await store.useSavedEntries(ids: ["s"], date: day)
         let id = try #require(entries(session).first).id
-        #expect(try note(session) == expected)
+        #expect(try note(session) == "egg")
         // The next edit of the note must not delete the entry.
-        try await #require(EntryStore(session: session)).applyDocument(date: day, content: "\(expected)\n- 1l water")
-        #expect(try entries(session).contains { $0.id == id && $0.rawText == expected })
+        try await #require(EntryStore(session: session)).applyDocument(date: day, content: "egg\n1l water")
+        #expect(try entries(session).contains { $0.id == id && $0.rawText == "egg" })
     }
 
     @Test func addsAndUpdatesMeals() async throws {
@@ -140,8 +136,8 @@ private let longAgo = Date(timeIntervalSince1970: 1_700_000_000)
         try await store.useMeal(id: meal.id, date: day)
         try await store.useMeal(id: "gone", date: day)
         let added = try entries(session)
-        #expect(added.map(\.rawText) == ["\u{2014} Bowl"] && added[0].inlineKcal == 100 && added[0].items.map(\.label) == ["a"])
-        #expect(try note(session) == "\u{2014} Bowl")
+        #expect(added.map(\.rawText) == ["Bowl"] && added[0].inlineKcal == 100 && added[0].items.map(\.label) == ["a"])
+        #expect(try note(session) == "Bowl")
         let used = try #require(meals(session).first)
         #expect(used.usageCount == 1 && used.lastUsedAt > meal.lastUsedAt && used.updatedAt == meal.updatedAt)
         #expect(try dirty.custom_meals == [meal.id] && dirty.food_entries == added.map(\.id))
@@ -151,6 +147,6 @@ private let longAgo = Date(timeIntervalSince1970: 1_700_000_000)
         let labels = ["- Egg", "\u{2014}  Egg", "Egg - fried", "-"].map {
             SavedEntry(id: "", rawText: $0, items: [], totalKcal: 0, createdAt: longAgo, lastUsedAt: longAgo, usageCount: 1).label
         }
-        #expect(labels == ["Egg", "Egg", "Egg - fried", ""])
+        #expect(labels == ["Egg", "Egg", "Egg - fried", "-"])
     }
 }

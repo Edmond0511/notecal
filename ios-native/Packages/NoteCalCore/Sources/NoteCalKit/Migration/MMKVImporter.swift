@@ -163,7 +163,6 @@ public enum MMKVImportError: Error, Equatable {
     private func importSettings(from state: inout RNState, clearedAtMs: Double, to defaults: UserDefaults) throws {
         var settings = AppSettings()
         settings.preferredUnits = state.value(UnitSystem.self, "preferredUnits") ?? settings.preferredUnits
-        settings.entryMode = state.value(EntryMode.self, "entryMode") ?? settings.entryMode
         settings.enterOnlyMode = state.value(Bool.self, "enterOnlyMode") ?? settings.enterOnlyMode
         settings.notificationsEnabled = state.value(Bool.self, "notificationsEnabled") ?? settings.notificationsEnabled
         settings.mealReminders = state.list(MealReminder.self, "mealReminders") ?? settings.mealReminders

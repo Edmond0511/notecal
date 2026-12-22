@@ -77,7 +77,7 @@ struct EntryDetailSheet: View {
     private func header(_ entry: Entry) -> some View {
         let isDay = (6..<18).contains(Calendar.current.component(.hour, from: entry.createdAt))
         return VStack(alignment: .leading, spacing: 8) {
-            Text(EntryParsing.foodText(fromLine: entry.rawText, mode: .dash) ?? entry.rawText).font(.title2.weight(.semibold))
+            Text(EntryParsing.withoutDash(entry.rawText)).font(.title2.weight(.semibold))
             HStack(spacing: 4) {
                 Image(systemName: isDay ? "sun.max.fill" : "moon.fill").accessibilityHidden(true)
                 Text(entry.createdAt.formatted(Date.FormatStyle(date: .omitted, time: .shortened, locale: Locale(identifier: "en_US"))))

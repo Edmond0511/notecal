@@ -78,7 +78,7 @@ import Testing
         #expect(expected.goals.manualTargets == ManualTargets(kcal: 2100, water: 2500))
 
         var settings = AppSettings()
-        (settings.preferredUnits, settings.entryMode, settings.enterOnlyMode) = (.imperial, .dash, true)
+        (settings.preferredUnits, settings.enterOnlyMode) = (.imperial, true)
         (settings.notificationsEnabled, settings.pendingPaywallAfterAuth) = (true, true)
         settings.mealReminders = [MealReminder(id: "5", name: "Snack", time: "15:30", enabled: false, isDefault: false)]
         settings.profile = UserProfile(firstName: "Sam", lastName: "Lee")
@@ -114,7 +114,7 @@ import Testing
         #expect(entries.map(\.id) == ["old"] && entries.first?.items.map(\.id) == ["old-0"])
         #expect(entries.first?.items.first?.citations == [] && entries.first?.items.first?.reasoning?.assumptions == [])
         let settings = try AppSettings.load(from: defaults)
-        #expect(settings.preferredUnits == .metric && settings.entryMode == .dash)
+        #expect(settings.preferredUnits == .metric)
         #expect(try SyncState.load(from: defaults).lastSignedInUserID == "user-1")
     }
 

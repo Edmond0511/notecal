@@ -27,7 +27,7 @@ struct SearchPick: Identifiable, Hashable {
     var servings: [FatSecretServing] { switch food { case .scanned(let product): product.servings; case .found(let result): result.fsServings ?? [] } }
     var portions: [CommonPortion] { if case .found(let result) = food { result.portions ?? [] } else { [] } }
     /// From the same builder that logs the food, so the preview always matches the entry.
-    var macros: Macros { entry(id: "", date: "", mode: .freeform, now: .distantPast).items[0].macros }
+    var macros: Macros { entry(id: "", date: "", now: .distantPast).items[0].macros }
 
     @MainActor var mealItem: CustomMealItem {
         var item = switch food {
@@ -43,24 +43,24 @@ struct SearchPick: Identifiable, Hashable {
         return (result.source, result.foodId, result.fdcId, result.offId) == (other.source, other.foodId, other.fdcId, other.offId)
     }
 
-    func entry(id: String, date: DayKey, mode: EntryMode, now: Date) -> Entry {
+    func entry(id: String, date: DayKey, now: Date) -> Entry {
         let overrides = overrides == .init() ? nil : overrides
         return switch food {
         case .scanned(let product):
             EntryBuilders.entry(fromBarcode: product, servingId: amount.servingId, grams: amount.customGrams, macroOverrides: overrides,
-                                entryId: id, date: date, mode: mode, now: now)
+                                entryId: id, date: date, now: now)
         case .found(let result):
             EntryBuilders.entry(fromSearch: result, servingId: amount.servingId, servingGrams: amount.customGrams, macroOverrides: overrides,
-                                entryId: id, date: date, mode: mode, now: now)
+                                entryId: id, date: date, now: now)
         }
     }
 }
 
 extension AppSession {
     func log(_ picks: [SearchPick], on date: DayKey) async throws {
-        guard let store = EntryStore(session: self), let settings = try SettingsStore(session: self)?.current() else { return }
+        guard let store = EntryStore(session: self) else { return }
         for pick in picks {
-            try await store.addResolved(pick.entry(id: RecordIDs.shared.next(), date: date, mode: settings.entryMode, now: .now))
+            try await store.addResolved(pick.entry(id: RecordIDs.shared.next(), date: date, now: .now))
         }
     }
 }

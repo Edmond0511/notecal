@@ -84,11 +84,9 @@ struct BarcodeResultView: View {
 private extension AppSession {
     /// Adds a line to the note, which the AI then looks up.
     func logText(_ text: String, on date: DayKey) async throws {
-        guard let store = EntryStore(session: self), let context = container?.mainContext,
-              let mode = try SettingsStore(session: self)?.current().entryMode else { return }
-        let line = mode == .freeform ? text : "\(EntryParsing.emDash) \(text)"
+        guard let store = EntryStore(session: self), let context = container?.mainContext else { return }
         let content = try context.fetch(FetchDescriptor<DocumentRecord>(predicate: #Predicate { $0.date == date })).first?.content ?? ""
-        try await store.applyDocument(date: date, content: content.isEmpty ? line : "\(content)\n\(line)")
+        try await store.applyDocument(date: date, content: content.isEmpty ? text : "\(content)\n\(text)")
     }
 }
 

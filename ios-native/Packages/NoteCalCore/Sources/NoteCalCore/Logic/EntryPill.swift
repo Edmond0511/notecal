@@ -16,11 +16,11 @@ public struct EntryPill: Equatable, Identifiable, Sendable {
     public let content: Content
 
     /// Repeated lines take entries in order. A line that is still being typed has no entry yet.
-    public static func pills(for document: String, entries: [Entry], mode: EntryMode, isOnline: Bool) -> [EntryPill] {
+    public static func pills(for document: String, entries: [Entry], isOnline: Bool) -> [EntryPill] {
         var unmatched = Dictionary(grouping: entries) { $0.rawText.trimmingCharacters(in: .whitespacesAndNewlines) }
         var pills: [EntryPill] = [], offset = 0
         for line in document.components(separatedBy: "\n") {
-            if let text = EntryParsing.entryLines(in: line, mode: mode).first, unmatched[text]?.isEmpty == false,
+            if let text = EntryParsing.entryLines(in: line).first, unmatched[text]?.isEmpty == false,
                let entry = unmatched[text]?.removeFirst(), let content = content(of: entry, isOnline: isOnline) {
                 pills.append(EntryPill(id: entry.id, offset: offset, content: content))
             }

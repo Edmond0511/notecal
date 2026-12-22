@@ -45,9 +45,8 @@ import UIKit
         try Task.checkCancellation()
         // Another user may have signed in meanwhile.
         guard session.services === services, let store = EntryStore(session: session) else { throw CancellationError() }
-        let mode = try SettingsStore(session: session)?.current().entryMode ?? .freeform
         try await store.addResolved(EntryBuilders.entry(
-            fromPhoto: response.resolved, totals: response.totals, entryId: RecordIDs.shared.next(), date: date, mode: mode, now: .now))
+            fromPhoto: response.resolved, totals: response.totals, entryId: RecordIDs.shared.next(), date: date, now: .now))
         return response.resolved.count
     }
 

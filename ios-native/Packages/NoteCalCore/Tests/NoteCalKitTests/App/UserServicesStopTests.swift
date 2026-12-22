@@ -71,7 +71,7 @@ import Testing
         let queue = NutritionQueue(resolver: fixture.resolver, cache: NutritionCache(defaults: fixture.stores.defaults(for: userA)),
                                    isPro: { false }, reconcile: { false })
         var (isReporting, hasReported) = (false, false)
-        let pending = PendingEntries(container: container, queue: queue, defaults: fixture.stores.defaults(for: userA), userID: userA) { _ in
+        let pending = PendingEntries(container: container, queue: queue, userID: userA) { _ in
             isReporting = true
             try? await Task.sleep(for: .milliseconds(50))
             hasReported = true

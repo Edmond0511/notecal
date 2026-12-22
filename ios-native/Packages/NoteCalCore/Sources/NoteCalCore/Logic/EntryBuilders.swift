@@ -4,7 +4,7 @@ public enum EntryBuilders {
     /// `grams` is a custom amount typed by the user; leave it nil when a serving is selected as is.
     /// `product.servings` must not be empty, which `BarcodeAPI.lookup` guarantees.
     public static func entry(fromBarcode product: BarcodeProduct, servingId: String? = nil, grams: Double? = nil,
-                             macroOverrides: MacroOverrides? = nil, entryId: String, date: DayKey, mode: EntryMode, now: Date) -> Entry {
+                             macroOverrides: MacroOverrides? = nil, entryId: String, date: DayKey, now: Date) -> Entry {
         let serving = servingId.map { id in product.servings.first { $0.servingId == id } ?? product.servings[0] }
             ?? defaultServing(product.servings)
         let brand = product.brand.map { " (\($0))" } ?? ""
@@ -12,12 +12,12 @@ public enum EntryBuilders {
                                  foodId: product.foodId, servings: product.servings, serving: serving, grams: grams,
                                  intro: "Scanned barcode \(product.barcode)\(brand)\n")
         item.barcode = product.barcode
-        return entry(named: product.name, item: item, macroOverrides: macroOverrides, entryId: entryId, date: date, mode: mode, now: now)
+        return entry(named: product.name, item: item, macroOverrides: macroOverrides, entryId: entryId, date: date, now: now)
     }
 
     /// `servingGrams` is a custom amount, as `grams` is for a barcode. Results without servings fall back to their default weight.
     public static func entry(fromSearch result: DatabaseSearchResult, servingId: String? = nil, servingGrams: Double? = nil,
-                             macroOverrides: MacroOverrides? = nil, entryId: String, date: DayKey, mode: EntryMode, now: Date) -> Entry {
+                             macroOverrides: MacroOverrides? = nil, entryId: String, date: DayKey, now: Date) -> Entry {
         let id = "\(entryId)-dbsearch-0"
         let item = if result.source == .fs, let servings = result.fsServings, !servings.isEmpty {
             fatSecretItem(id: id, entryId: entryId, name: result.name, brand: result.brand, foodId: result.foodId ?? "",
@@ -26,24 +26,20 @@ public enum EntryBuilders {
         } else {
             per100gItem(id: id, entryId: entryId, result: result, grams: servingGrams ?? result.defaultServingG ?? 100)
         }
-        return entry(named: result.name, item: item, macroOverrides: macroOverrides, entryId: entryId, date: date, mode: mode, now: now)
+        return entry(named: result.name, item: item, macroOverrides: macroOverrides, entryId: entryId, date: date, now: now)
     }
 
-    public static func entry(fromSaved saved: SavedEntry, entryId: String, date: DayKey, mode: EntryMode, now: Date) -> Entry {
-        var rawText = saved.rawText
-        if mode == .freeform, rawText.hasPrefix("-") || rawText.hasPrefix(EntryParsing.emDash) {
-            rawText = String(rawText.dropFirst().drop(while: \.isWhitespace))
-        }
+    public static func entry(fromSaved saved: SavedEntry, entryId: String, date: DayKey, now: Date) -> Entry {
         let items = saved.items.map { item in
             var item = item
             item.id = "\(entryId)-\(item.id)"
             item.entryId = entryId
             return item
         }
-        return okEntry(id: entryId, date: date, rawText: rawText, kcal: saved.totalKcal, items: items, now: now)
+        return okEntry(id: entryId, date: date, rawText: EntryParsing.withoutDash(saved.rawText), kcal: saved.totalKcal, items: items, now: now)
     }
 
-    public static func entry(fromMeal meal: CustomMeal, entryId: String, date: DayKey, mode: EntryMode, now: Date) -> Entry {
+    public static func entry(fromMeal meal: CustomMeal, entryId: String, date: DayKey, now: Date) -> Entry {
         let items = meal.items.enumerated().map { index, item in
             let provider = Provider(source: item.source, sourceId: item.sourceId, name: item.label)
             let servings = item.source == .fs ? item.fsServings ?? [] : []
@@ -57,16 +53,16 @@ public enum EntryBuilders {
                                               assumptions: [], dataSource: provider.dataSource),
                 fsServings: item.fsServings, fsSelectedServingId: item.fsSelectedServingId)
         }
-        return okEntry(id: entryId, date: date, rawText: line(meal.name, mode: mode), kcal: meal.totalMacros.kcal, items: items, now: now)
+        return okEntry(id: entryId, date: date, rawText: meal.name, kcal: meal.totalMacros.kcal, items: items, now: now)
     }
 
-    public static func entry(fromPhoto items: [FoodItem], totals: Macros, entryId: String, date: DayKey, mode: EntryMode, now: Date) -> Entry {
+    public static func entry(fromPhoto items: [FoodItem], totals: Macros, entryId: String, date: DayKey, now: Date) -> Entry {
         let photoItems = items.enumerated().map { index, item in
             var item = item
             item.id = "\(entryId)-photo-\(index)"
             return item
         }
-        return okEntry(id: entryId, date: date, rawText: line(items.map(\.label).joined(separator: ", "), mode: mode), kcal: totals.kcal,
+        return okEntry(id: entryId, date: date, rawText: items.map(\.label).joined(separator: ", "), kcal: totals.kcal,
                        items: EntryParsing.assignItemIds(photoItems, entryId: entryId, now: now), now: now)
     }
 
@@ -83,20 +79,16 @@ public enum EntryBuilders {
     }
 
     private static func entry(named name: String, item: FoodItem, macroOverrides: MacroOverrides?, entryId: String,
-                              date: DayKey, mode: EntryMode, now: Date) -> Entry {
+                              date: DayKey, now: Date) -> Entry {
         var item = item
         if let macroOverrides {
             item.originalMacros = item.originalMacros ?? item.macros
             item.macros = macroOverrides.applied(to: item.macros)
         }
-        return okEntry(id: entryId, date: date, rawText: line(name, mode: mode), kcal: item.macros.kcal, items: [item], now: now)
+        return okEntry(id: entryId, date: date, rawText: name, kcal: item.macros.kcal, items: [item], now: now)
     }
 
     private static func okEntry(id: String, date: DayKey, rawText: String, kcal: Double, items: [FoodItem], now: Date) -> Entry {
         Entry(id: id, date: date, rawText: rawText, inlineKcal: kcal, status: .ok, items: items, createdAt: now, updatedAt: now)
-    }
-
-    private static func line(_ text: String, mode: EntryMode) -> String {
-        mode == .freeform ? text : "\(EntryParsing.emDash) \(text)"
     }
 }

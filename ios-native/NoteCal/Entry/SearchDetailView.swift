@@ -172,15 +172,17 @@ struct SearchDetailView: View {
 struct SearchAddButton: View {
     let title: String
     let action: () -> Void
+    @State private var taps = 0
 
     var body: some View {
         Button {
-            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+            taps += 1
             action()
         } label: { Text(title).frame(maxWidth: .infinity) }
             .buttonStyle(.glassProminent)
             .controlSize(.large)
             .padding()
+            .sensoryFeedback(.impact(weight: .medium), trigger: taps)
     }
 }
 

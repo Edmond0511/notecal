@@ -5,9 +5,12 @@ struct ForgotPasswordView: View {
     @State var form: PasswordResetForm
     @Environment(\.dismiss) private var dismiss
     @FocusState private var isFocused: Bool
+    @State private var backTaps = 0
 
     var body: some View {
-        if form.isSent { sent } else { request }
+        Group { if form.isSent { sent } else { request } }
+            .sensoryFeedback(.success, trigger: form.isSent) { _, isSent in isSent }
+            .sensoryFeedback(.selection, trigger: backTaps)
     }
 
     private var request: some View {
@@ -45,12 +48,11 @@ struct ForgotPasswordView: View {
                     .disabled(seconds > 0 || form.isSubmitting)
             }
             Button("Back to sign in") {
-                UISelectionFeedbackGenerator().selectionChanged()
+                backTaps += 1
                 dismiss()
             }
             .buttonStyle(.glassProminent)
         }
-        .onAppear { UINotificationFeedbackGenerator().notificationOccurred(.success) }
     }
 
     private func send() { Task { await form.send() } }

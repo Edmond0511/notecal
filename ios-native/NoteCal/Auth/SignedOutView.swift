@@ -12,6 +12,7 @@ struct SignedOutView: View {
     @Environment(AppSession.self) private var session
     @State private var path: [Route] = []
     @State private var showsSheet = false
+    @State private var sheetDismissals = 0
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -24,12 +25,13 @@ struct SignedOutView: View {
                 path.append(.email)
             }
         }
+        .sensoryFeedback(.impact(weight: .light), trigger: sheetDismissals)
     }
 
     /// Only a drag or a tap outside gets here. Continue with email has its own haptic.
     private func closeSheet() {
         guard showsSheet else { return }
-        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        sheetDismissals += 1
         showsSheet = false
     }
 

@@ -27,6 +27,8 @@ struct WeightForm: View {
     @State private var deletingID: String?
     @State private var errorMessage: String?
     @State private var isSaving = false
+    @State private var saved = false
+    @State private var saveFailures = 0
     @FocusState private var isWeightFocused: Bool
 
     init(entry: WeightEntry?, units: UnitSystem, onDelete: @escaping (String) -> Void) {
@@ -99,6 +101,8 @@ struct WeightForm: View {
             dismiss()
         }
         .weightErrorAlert($errorMessage)
+        .sensoryFeedback(.success, trigger: saved)
+        .sensoryFeedback(.error, trigger: saveFailures)
     }
 
     private var photoStrip: some View {
@@ -130,7 +134,7 @@ struct WeightForm: View {
     private func save() {
         // The shown weight is rounded, so an untouched one keeps its stored value.
         let unchangedKg = weight == initialWeight ? entry?.weightKg : nil
-        guard let kg = unchangedKg ?? WeightFormat.kg(from: weight, units) else { return haptic(.error) }
+        guard let kg = unchangedKg ?? WeightFormat.kg(from: weight, units) else { saveFailures += 1; return }
         guard let store = WeightStore(session: session) else { return }
         isSaving = true
         Task {
@@ -143,16 +147,14 @@ struct WeightForm: View {
                 } else {
                     try await store.add(date: day, weightKg: kg, note: note, photos: newPhotos)
                 }
-                haptic(.success)
+                saved = true
                 dismiss()
             } catch {
-                haptic(.error)
+                saveFailures += 1
                 errorMessage = error.localizedDescription
             }
         }
     }
-
-    private func haptic(_ type: UINotificationFeedbackGenerator.FeedbackType) { UINotificationFeedbackGenerator().notificationOccurred(type) }
 
     private func openCamera() {
         Task { if await AVCaptureDevice.requestAccess(for: .video) { showsCamera = true } else { showsCameraDenied = true } }

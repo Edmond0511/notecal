@@ -10,6 +10,8 @@ struct OnboardingView: View {
     @State private var isForward = true
     @State private var isSaving = false
     @State private var saveFailed = false
+    @State private var continueTaps = 0
+    @State private var finishes = 0
 
     private var isSignedIn: Bool { session.user != nil }
 
@@ -28,6 +30,8 @@ struct OnboardingView: View {
         .toolbar(.hidden, for: .navigationBar)
         .onAppear(perform: loadUnits)
         .alert("Could not save your goals", isPresented: $saveFailed) {} message: { Text("Please try again.") }
+        .sensoryFeedback(.impact(weight: .light), trigger: continueTaps)
+        .sensoryFeedback(.success, trigger: finishes)
     }
 
     private var header: some View {
@@ -84,7 +88,7 @@ struct OnboardingView: View {
 
     private var continueButton: some View {
         Button {
-            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            continueTaps += 1
             if flow.step == .targets { finish() } else { advance(from: flow.step) }
         } label: {
             Text(flow.step.buttonTitle).font(.headline).frame(maxWidth: .infinity, minHeight: 34)
@@ -125,7 +129,7 @@ struct OnboardingView: View {
             do {
                 guard let store = OnboardingStore(session: session) else { return saveFailed = true }
                 let needsSignIn = try await store.finish(flow.data)
-                UINotificationFeedbackGenerator().notificationOccurred(.success)
+                finishes += 1
                 if needsSignIn { showSignIn() }
             } catch {
                 saveFailed = true

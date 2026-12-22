@@ -9,6 +9,8 @@ struct GoalsSetupView: View {
     @State private var flow: OnboardingFlow
     @State private var isSaving = false
     @State private var errorMessage: String?
+    @State private var moves = 0
+    @State private var saved = false
 
     init(goals: UserGoals?, units: UnitSystem) {
         let data = goals.map { OnboardingData(goals: $0, units: units) } ?? OnboardingData(heightUnit: units, weightUnit: units)
@@ -48,6 +50,8 @@ struct GoalsSetupView: View {
             .safeAreaBar(edge: .bottom) { if flow.step != .generating { continueButton } }
         }
         .settingsErrorAlert($errorMessage)
+        .sensoryFeedback(.impact(weight: .light), trigger: moves)
+        .sensoryFeedback(.success, trigger: saved)
     }
 
     @ViewBuilder private var stepContent: some View {
@@ -82,7 +86,7 @@ struct GoalsSetupView: View {
     }
 
     private func move(_ change: (inout OnboardingFlow) -> Void) {
-        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        moves += 1
         withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) { change(&flow) }
     }
 
@@ -94,7 +98,7 @@ struct GoalsSetupView: View {
             do {
                 try await goalsStore.setGoals(goals)
                 try await settingsStore.setPreferredUnits(flow.data.weightUnit)
-                UINotificationFeedbackGenerator().notificationOccurred(.success)
+                saved = true
                 dismiss()
             } catch { errorMessage = error.localizedDescription }
         }

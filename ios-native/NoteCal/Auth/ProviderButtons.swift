@@ -9,6 +9,8 @@ struct ProviderButtons: View {
     @Environment(AppSession.self) private var session
     @State private var signIn = ProviderSignIn()
     @State private var nonce = AppleNonce()
+    @State private var emailTaps = 0
+    @State private var signIns = 0
 
     var body: some View {
         VStack(spacing: 12) {
@@ -24,7 +26,7 @@ struct ProviderButtons: View {
             }
             if let showEmail {
                 Button {
-                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                    emailTaps += 1
                     showEmail()
                 } label: { Label("Continue with email", systemImage: "envelope") }
             }
@@ -33,6 +35,8 @@ struct ProviderButtons: View {
         .buttonStyle(AuthButtonStyle())
         .disabled(signIn.loading != nil)
         .sensoryFeedback(.impact(weight: .medium), trigger: signIn.loading) { _, loading in loading != nil }
+        .sensoryFeedback(.impact(weight: .light), trigger: emailTaps)
+        .sensoryFeedback(.success, trigger: signIns)
     }
 
     private var apple: some View {
@@ -50,7 +54,11 @@ struct ProviderButtons: View {
     }
 
     private func run(_ provider: AuthProvider, _ work: @escaping @MainActor () async throws -> Void) {
-        Task { if await signIn.run(provider, work) { await session.finishSignIn() } }
+        Task {
+            guard await signIn.run(provider, work) else { return }
+            signIns += 1
+            await session.finishSignIn()
+        }
     }
 
     private func signInWithApple(_ result: Result<ASAuthorization, any Error>) async throws {
@@ -82,7 +90,6 @@ struct ProviderButtons: View {
 
 extension AppSession {
     func finishSignIn() async {
-        UINotificationFeedbackGenerator().notificationOccurred(.success)
         guard let user = backend?.auth.currentUser else { return }
         // `RootView` shows the failure from `openError`.
         try? await didSignIn(user)

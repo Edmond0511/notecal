@@ -10,10 +10,13 @@ struct SearchMealsList: View {
     let onOpen: (CustomMeal?) -> Void
     let onLog: (String) -> Void
     let onDelete: (String) -> Void
+    @State private var deletes = 0
 
     var body: some View {
         let matches = meals.filter { query.isEmpty || $0.name.localizedCaseInsensitiveContains(query) }
         Button("New Meal", systemImage: "plus") { onOpen(nil) }
+            // On a row that stays, because the deleted one leaves at once.
+            .sensoryFeedback(.warning, trigger: deletes)
         if meals.isEmpty {
             ContentUnavailableView("No custom meals yet", systemImage: "fork.knife",
                                    description: Text("Create your first meal by tapping the + button above"))
@@ -39,7 +42,7 @@ struct SearchMealsList: View {
             .buttonStyle(.plain)
             .swipeActions {
                 Button("Delete", systemImage: "trash", role: .destructive) {
-                    UINotificationFeedbackGenerator().notificationOccurred(.warning)
+                    deletes += 1
                     onDelete(meal.id)
                 }
             }

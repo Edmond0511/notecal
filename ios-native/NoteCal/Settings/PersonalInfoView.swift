@@ -12,6 +12,7 @@ struct PersonalInfoView: View {
     @State private var newTarget: WeightTargetUpdate?
     @State private var isSaving = false
     @State private var errorMessage: String?
+    @State private var saved = false
 
     init(goals: UserGoals, settings: AppSettings) {
         (self.goals, profile) = (goals, settings.profile)
@@ -52,6 +53,7 @@ struct PersonalInfoView: View {
         .scrollDismissesKeyboard(.interactively)
         .navigationTitle("Personal Info")
         .navigationBarTitleDisplayMode(.inline)
+        .sensoryFeedback(.success, trigger: saved)
         .safeAreaBar(edge: .bottom) { if hasChanges { saveButton } }
         .alert("Update your target weight?", isPresented: $asksForTarget) {
             Button("Cancel", role: .cancel) {}
@@ -130,7 +132,7 @@ struct PersonalInfoView: View {
                 try settingsStore.setProfile(firstName: draft.firstName, lastName: draft.lastName)
                 try await goalsStore.updateProfile(sex: draft.sex, age: Double(draft.ageYears), heightCm: heightCm, weightKg: weightKg,
                                                    weightTarget: weightTarget)
-                UINotificationFeedbackGenerator().notificationOccurred(.success)
+                saved = true
                 dismiss()
             } catch { errorMessage = error.localizedDescription }
         }

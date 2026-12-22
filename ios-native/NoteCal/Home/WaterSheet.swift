@@ -11,6 +11,8 @@ struct WaterSheet: View {
     @State private var amount = ""
     @State private var unit = WaterUnits.WaterUnit.ml
     @State private var errorMessage: String?
+    @State private var presetTaps = 0
+    @State private var logs = 0
     @FocusState private var isFocused: Bool
 
     init(date: DayKey) {
@@ -43,6 +45,8 @@ struct WaterSheet: View {
             }
         }
         .weightErrorAlert($errorMessage)
+        .sensoryFeedback(.impact(weight: .light), trigger: presetTaps)
+        .sensoryFeedback(.success, trigger: logs)
     }
 
     private var ring: some View {
@@ -87,7 +91,7 @@ struct WaterSheet: View {
                 ForEach(WaterUnits.presets) { preset in
                     let value = WaterUnits.formatInUnit(preset.amountMl, unit)
                     Button {
-                        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                        presetTaps += 1
                         amount = value
                     } label: {
                         VStack(spacing: 4) {
@@ -113,7 +117,7 @@ struct WaterSheet: View {
         Task {
             do {
                 try await EntryStore(session: session)?.logWater(ml: ml, date: date)
-                UINotificationFeedbackGenerator().notificationOccurred(.success)
+                logs += 1
             } catch { errorMessage = error.localizedDescription }
         }
     }

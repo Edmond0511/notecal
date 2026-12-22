@@ -12,6 +12,7 @@ struct DayPage: View {
     @Query private var documents: [DocumentRecord]
     @Query private var entries: [FoodEntryRecord]
     @State private var editor: NoteEditor
+    @State private var entryTaps = 0
 
     init(day: DayKey, session: AppSession) {
         self.session = session
@@ -39,6 +40,7 @@ struct DayPage: View {
             .frame(maxWidth: .infinity)
             .onChange(of: documents.first?.content ?? "", initial: true) { _, content in editor.storeChanged(to: content) }
             .onChange(of: home.settings, initial: true) { _, settings in (editor.mode, editor.enterOnly) = (settings.entryMode, settings.enterOnlyMode) }
+            .sensoryFeedback(.impact(weight: .light), trigger: entryTaps)
     }
 
     private var pills: [EntryPill] {
@@ -50,7 +52,7 @@ struct DayPage: View {
     }
 
     private func openEntry(id: String) {
-        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        entryTaps += 1
         guard let entry = entries.first(where: { $0.id == id }) else { return }
         if entry.status != .error {
             home.sheet = .entry(id: id)

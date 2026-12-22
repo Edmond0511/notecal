@@ -1,9 +1,20 @@
 import SwiftUI
 
 /// The system camera. Unlike `CameraPicker`, it keeps the whole photo, so no food is cropped away.
-struct FoodPhotoCamera: UIViewControllerRepresentable {
-    @Environment(\.dismiss) private var dismiss
+struct FoodPhotoCamera: View {
     /// Has to close the camera too.
+    let onPhoto: (UIImage) -> Void
+    @State private var photos = 0
+
+    var body: some View {
+        // The system camera does not report its shutter, so this marks Use Photo.
+        SystemCamera { photos += 1; onPhoto($0) }
+            .sensoryFeedback(.impact(weight: .medium), trigger: photos)
+    }
+}
+
+private struct SystemCamera: UIViewControllerRepresentable {
+    @Environment(\.dismiss) private var dismiss
     let onPhoto: (UIImage) -> Void
 
     func makeUIViewController(context: Context) -> UIImagePickerController {
@@ -17,14 +28,12 @@ struct FoodPhotoCamera: UIViewControllerRepresentable {
     func makeCoordinator() -> Coordinator { Coordinator(parent: self) }
 
     final class Coordinator: NSObject, UIImagePickerControllerDelegate, UINavigationControllerDelegate {
-        let parent: FoodPhotoCamera
+        let parent: SystemCamera
 
-        init(parent: FoodPhotoCamera) { self.parent = parent }
+        init(parent: SystemCamera) { self.parent = parent }
 
         func imagePickerController(_: UIImagePickerController, didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey: Any]) {
             guard let image = info[.originalImage] as? UIImage else { return parent.dismiss() }
-            // The system camera does not report its shutter, so this marks Use Photo.
-            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
             parent.onPhoto(image)
         }
 

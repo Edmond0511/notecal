@@ -24,13 +24,15 @@ struct AuthButtonStyle: ButtonStyle {
 
 struct AuthErrorLabel: View {
     let message: String
+    @State private var hasAppeared = false
 
     var body: some View {
         Label(message, systemImage: "exclamationmark.circle.fill")
             .font(.subheadline.weight(.medium))
             .foregroundStyle(.red)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .onAppear { UINotificationFeedbackGenerator().notificationOccurred(.error) }
+            .onAppear { hasAppeared = true }
+            .sensoryFeedback(.error, trigger: hasAppeared)
     }
 }
 

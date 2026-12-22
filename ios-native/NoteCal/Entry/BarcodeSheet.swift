@@ -35,6 +35,7 @@ struct BarcodeSheet: View {
                 .presentationDetents(phase == .loading ? [.medium] : [.large])
                 .presentationDragIndicator(.visible)
         }
+        .sensoryFeedback(.success, trigger: phase) { old, new in old == .scanning && new == .loading }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
             access = AVCaptureDevice.authorizationStatus(for: .video)
         }
@@ -89,7 +90,6 @@ struct BarcodeSheet: View {
 
     private func scanned(_ code: String) {
         guard phase == .scanning, code != lastScan.code || .now > lastScan.ignoredUntil else { return }
-        UINotificationFeedbackGenerator().notificationOccurred(.success)
         (lastScan.code, phase) = (code, .loading)
         Task {
             let result = await lookUp(code)

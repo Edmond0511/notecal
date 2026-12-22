@@ -7,6 +7,7 @@ struct NutritionTargetsView: View {
     @State private var draft: NutritionTargetsDraft
     @State private var isSaving = false
     @State private var errorMessage: String?
+    @State private var saved = false
 
     init(goals: UserGoals) { _draft = State(initialValue: NutritionTargetsDraft(goals: goals)) }
 
@@ -36,6 +37,7 @@ struct NutritionTargetsView: View {
         .scrollDismissesKeyboard(.interactively)
         .navigationTitle("Nutrition Targets")
         .navigationBarTitleDisplayMode(.inline)
+        .sensoryFeedback(.success, trigger: saved)
         .safeAreaBar(edge: .bottom) {
             Button(action: save) { Text("Save Goals").frame(maxWidth: .infinity) }
                 .buttonStyle(.glassProminent)
@@ -85,7 +87,7 @@ struct NutritionTargetsView: View {
             defer { isSaving = false }
             do {
                 try await store.setManualTargets(draft.manualTargets)
-                UINotificationFeedbackGenerator().notificationOccurred(.success)
+                saved = true
                 dismiss()
             } catch { errorMessage = error.localizedDescription }
         }

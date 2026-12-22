@@ -38,7 +38,7 @@ struct EntryPillView: View {
                 button(message, .red).transition(change)
             }
         }
-        .font(.body)
+        .font(.subheadline.weight(.medium))
         .lineLimit(1)
         .fixedSize()
         .transition(.opacity)

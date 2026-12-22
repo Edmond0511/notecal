@@ -1,0 +1,96 @@
+import type { Candidate, FoodKind, Macros } from "./types.ts";
+
+const SEARCH_URL = "https://api.nal.usda.gov/fdc/v1/foods/search";
+const GENERIC_TYPES = ["Foundation", "SR Legacy", "Survey (FNDDS)"];
+const CALORIE_IDS = [1008, 2047, 2048];
+const NUTRIENT_IDS: Record<Exclude<keyof Macros, "kcal">, number> = {
+  protein: 1003,
+  fat: 1004,
+  carbs: 1005,
+  fiber: 1079,
+  sugar: 2000,
+  sodium: 1093,
+  potassium: 1092,
+};
+
+interface UsdaFood {
+  fdcId: number;
+  description: string;
+  dataType: string;
+  brandName?: string;
+  brandOwner?: string;
+  servingSize?: number;
+  servingSizeUnit?: string;
+  householdServingFullText?: string;
+  foodNutrients?: { nutrientId: number; value?: number }[];
+  foodMeasures?: { disseminationText?: string; gramWeight?: number }[];
+}
+
+function toCandidate(food: UsdaFood): Candidate | null {
+  const values = new Map(food.foodNutrients?.map((n) => [n.nutrientId, n.value]));
+  const kcal = CALORIE_IDS.map((id) => values.get(id)).find((v) => v != null);
+  if (kcal == null) return null;
+
+  const macros: Candidate["macros"] = { kcal };
+  for (const [name, id] of Object.entries(NUTRIENT_IDS)) {
+    const value = values.get(id);
+    if (value != null) macros[name as keyof Macros] = value;
+  }
+
+  const unit = food.servingSizeUnit?.toLowerCase() ?? "";
+  const isVolume = unit === "ml" || unit === "mlt";
+  const isWeight = unit === "g" || unit === "grm";
+  // For a 100ml basis this holds millilitres, so it scales the same way.
+  const servingGrams = isVolume || isWeight ? food.servingSize || null : null;
+
+  const portions: Candidate["portions"] = [];
+  if (food.householdServingFullText && servingGrams) {
+    portions.push({ label: food.householdServingFullText, grams: servingGrams });
+  }
+  for (const { disseminationText, gramWeight } of food.foodMeasures ?? []) {
+    if (disseminationText && gramWeight) {
+      portions.push({ label: disseminationText, grams: gramWeight });
+    }
+  }
+
+  return {
+    id: `usda:${food.fdcId}`,
+    tier: "government",
+    name: food.description,
+    brand: food.dataType === "Branded" ? food.brandName || food.brandOwner || null : null,
+    url: `https://fdc.nal.usda.gov/food-details/${food.fdcId}/nutrients`,
+    basis: isVolume ? "100ml" : "100g",
+    macros,
+    servingGrams,
+    portions,
+  };
+}
+
+export async function searchUsda(
+  query: string,
+  kind: FoodKind,
+  apiKey: string,
+  fetchFn: typeof fetch = fetch,
+): Promise<Candidate[]> {
+  try {
+    const response = await fetchFn(SEARCH_URL, {
+      method: "POST",
+      signal: AbortSignal.timeout(4000),
+      headers: { "Content-Type": "application/json", "X-Api-Key": apiKey },
+      body: JSON.stringify({
+        query,
+        dataType: kind === "packaged" ? ["Branded"] : GENERIC_TYPES,
+        pageSize: 12,
+      }),
+    });
+    if (!response.ok) {
+      console.error(`[USDA] Search failed: HTTP ${response.status}`);
+      return [];
+    }
+    const { foods = [] }: { foods?: UsdaFood[] } = await response.json();
+    return foods.map(toCandidate).filter((c) => c !== null);
+  } catch (error) {
+    console.error(`[USDA] Search failed: ${error instanceof Error ? error.name : "unknown error"}`);
+    return [];
+  }
+}

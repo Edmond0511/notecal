@@ -33,13 +33,12 @@ struct EntryPillView: View {
                     if let water { Text(water).capsule(.secondary) }
                     if let calories { button(calories, Self.resolvedStyle) }
                 }
-                .fontWeight(.semibold)
                 .transition(change)
             case .failed(let message):
                 button(message, .red).transition(change)
             }
         }
-        .font(.body.weight(.medium))
+        .font(.body)
         .lineLimit(1)
         .fixedSize()
         .transition(.opacity)

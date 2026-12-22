@@ -35,7 +35,7 @@ import Testing
     @Test func photoSendsImageAndMapsNotFood() async throws {
         let ok = #"{"resolved":[],"totals":\#(Self.macros)}"#
         _ = try await api(.http(200, ok)).resolvePhoto(base64: "a/b=", mimeType: "image/jpeg")
-        #expect(StubURLProtocol.lastBody == ["photoMode": true, "base64Image": "a/b=", "mimeType": "image/jpeg"])
+        #expect(StubURLProtocol.lastBody == ["photoMode": true, "base64Image": "a/b=", "mimeType": "image/jpeg", "lookup": true])
         await #expect(throws: NutritionAPIError.notFood) {
             try await api(.http(200, #"{"error":"not_food","resolved":[],"totals":null}"#)).resolvePhoto(base64: "x", mimeType: "image/png")
         }

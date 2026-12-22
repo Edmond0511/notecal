@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { askGemini } from "./gemini.ts";
+import { askGemini, type Photo } from "./gemini.ts";
 import { resolveFood, type Source } from "./resolve.ts";
 
 const macros = { kcal: 100, protein: 1, fat: 1, carbs: 22, fiber: 3, sugar: 14, sodium: 1, potassium: 400 };
@@ -21,18 +21,20 @@ const burgerSite = {
 
 async function run(
   foods: unknown,
-  { picks, rows = [usdaRow], hits = [], pages = {}, icons = {}, usdaKey = "key" }: {
-    picks?: unknown; rows?: unknown[]; hits?: unknown[]; usdaKey?: string;
+  { picks, rows = [usdaRow], hits = [], pages = {}, icons = {}, usdaKey = "key", entry = "entry" }: {
+    picks?: unknown; rows?: unknown[]; hits?: unknown[]; usdaKey?: string; entry?: string | Photo;
     pages?: Record<string, string>; icons?: Record<string, string>;
   } = {},
 ) {
   const events: Source[][] = [];
   const prompts: string[] = [];
+  const asks: { user: string; photo?: Photo }[] = [];
   const searches: string[] = [];
   const cached = new Map(Object.entries(icons).map(([host, icon]) => [`icon:${host}`, icon]));
   const answers = [{ foods }, picks];
-  const result = await resolveFood("entry", {
-    ask: async (_system, user) => {
+  const result = await resolveFood(entry, {
+    ask: async (_system, user, _timeoutMs, photo) => {
+      asks.push({ user, photo });
       prompts.push(user);
       const json = answers.shift();
       if (!json) throw new Error("no answer");
@@ -51,7 +53,7 @@ async function run(
     fetchPage: async (url) =>
       pages[url] === undefined ? null : { url, contentType: "text/html", body: new TextEncoder().encode(pages[url]) },
   });
-  return { ...result, events, prompts, searches };
+  return { ...result, events, prompts, searches, asks };
 }
 
 test("uses a picked USDA row and fills its gaps from the estimate", async () => {
@@ -159,9 +161,25 @@ test("askGemini retries broken JSON and rate limits on the backup model", async 
       isRateLimited: async () => false,
       setRateLimited: async (seconds: number) => void limits.push(seconds),
     };
-    const ask = askGemini(config, "s", "u", 1000, async (url) => (urls.push(String(url)), replies.shift()!));
+    const ask = askGemini(config, "s", "u", 1000, undefined, async (url) => (urls.push(String(url)), replies.shift()!));
     assert.deepEqual(await ask, { json: { a: 1 }, tokens });
     assert.deepEqual(urls.map((url) => url.match(/models\/(\w+)/)![1]), ["main", "backup"]);
     assert.deepEqual(limits, waits);
   }
+});
+
+test("a photo is sent to the AI, keeps its visible portion and never sounds certain", async () => {
+  const photo = { base64: "AAAA", mimeType: "image/jpeg" };
+  const { items, asks } = await run([{ ...banana, confidence: 0.95 }], { picks: pick("usda:7", 110), entry: photo });
+  assert.equal(asks[0].photo, photo);
+  assert.equal(asks[1].photo, undefined);
+  assert.match(asks[1].user, /"amount":"110g"/);
+  assert.equal(items[0].source, "USDA");
+  assert.equal(items[0].confidence, 0.8);
+  assert.match(items[0].reasoning.confidenceExplanation, /photo/);
+});
+
+test("a photo without food has no items", async () => {
+  const { items } = await run([{ ...banana, kind: "none" }], { entry: { base64: "AAAA", mimeType: "image/jpeg" } });
+  assert.deepEqual(items, []);
 });

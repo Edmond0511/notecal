@@ -5,14 +5,21 @@ export interface GeminiConfig {
   setRateLimited(seconds: number): Promise<void>;
 }
 
+export interface Photo {
+  base64: string;
+  mimeType: string;
+}
+
 export async function askGemini(
   config: GeminiConfig,
   system: string,
   user: string,
   timeoutMs: number,
+  photo?: Photo,
   fetchFn: typeof fetch = fetch,
 ): Promise<{ json: unknown; tokens: number }> {
   const { primary, fallback } = config.models;
+  const image = photo ? [{ inline_data: { mime_type: photo.mimeType, data: photo.base64 } }] : [];
   const signal = AbortSignal.timeout(timeoutMs);
   const models = (await config.isRateLimited()) ? [fallback] : [primary, fallback];
   let tokens = 0;
@@ -27,7 +34,7 @@ export async function askGemini(
         headers: { "Content-Type": "application/json", "x-goog-api-key": config.apiKey },
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: system }] },
-          contents: [{ role: "user", parts: [{ text: user }] }],
+          contents: [{ role: "user", parts: [...image, { text: user }] }],
           generationConfig: { responseMimeType: "application/json" },
         }),
       },

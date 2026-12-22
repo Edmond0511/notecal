@@ -2,8 +2,8 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { z } from "https://esm.sh/zod@3";
 import { stripLinks } from "./strip-links.ts";
-import { askGemini } from "./lookup/gemini.ts";
-import { resolveFood } from "./lookup/resolve.ts";
+import { askGemini, type Photo } from "./lookup/gemini.ts";
+import { resolveFood, type Services } from "./lookup/resolve.ts";
 import { siteCache } from "./lookup/site-cache.ts";
 
 // Strict allowlist for CORS. Mobile apps don't send Origin so the empty-string
@@ -123,6 +123,8 @@ interface NutritionRequest {
   mimeType?: string;
   // Typed food only: look foods up and answer with server-sent events
   stream?: boolean;
+  // Photos only: look the foods up
+  lookup?: boolean;
 }
 
 interface RateLimitDecision {
@@ -424,6 +426,7 @@ serve(async (req) => {
       base64Image,
       mimeType,
       stream,
+      lookup,
     }: NutritionRequest = await req.json();
 
     // Input size caps. Reject oversized inputs before any AI work.
@@ -528,6 +531,7 @@ serve(async (req) => {
         supabase,
         rl.pendingRowId,
         cors,
+        lookup === true,
       );
     }
 
@@ -703,6 +707,38 @@ async function lookUpFood(
   supabase: any,
   send: (event: string, data: unknown) => void,
 ): Promise<NutritionData | Awaited<ReturnType<typeof resolveFood>>> {
+  try {
+    return await lookUp(foodText, supabase, (sources) => {
+      send("sources", { sources });
+      // siteIcon gives up waiting before its fetch ends, so keep running until the icon is cached.
+      if (sources.some(({ icon }) => icon === null)) {
+        (globalThis as any).EdgeRuntime?.waitUntil(new Promise((done) => setTimeout(done, 4000)));
+      }
+    });
+  } catch (error) {
+    console.warn(`[Lookup] Failed: ${error instanceof Error ? error.message : "unknown error"}`);
+    return (await callAIService(foodText)).data;
+  }
+}
+
+async function lookUpPhoto(
+  photo: Photo,
+  supabase: any,
+): Promise<{ data: NutritionData & { notFood?: boolean }; tokens?: number }> {
+  try {
+    const { tokens, ...data } = await lookUp(photo, supabase, () => {});
+    return { data: { ...data, notFood: data.items.length === 0 }, tokens };
+  } catch (error) {
+    console.warn(`[Lookup] Photo failed: ${error instanceof Error ? error.message : "unknown error"}`);
+    return await callGeminiWithPhoto(photo.base64, photo.mimeType);
+  }
+}
+
+function lookUp(
+  entry: string | Photo,
+  supabase: any,
+  onSources: Services["onSources"],
+): ReturnType<typeof resolveFood> {
   const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
   const gemini = {
@@ -711,23 +747,12 @@ async function lookUpFood(
     isRateLimited: () => isRateLimited(supabaseUrl, serviceKey),
     setRateLimited: (seconds: number) => setRateLimited(supabaseUrl, serviceKey, seconds),
   };
-  try {
-    return await resolveFood(foodText, {
-      ask: (system, user, timeoutMs) => askGemini(gemini, system, user, timeoutMs),
-      cache: siteCache(supabase),
-      usdaKey: Deno.env.get("USDA_API_KEY"),
-      onSources(sources) {
-        send("sources", { sources });
-        // siteIcon gives up waiting before its fetch ends, so keep running until the icon is cached.
-        if (sources.some(({ icon }) => icon === null)) {
-          (globalThis as any).EdgeRuntime?.waitUntil(new Promise((done) => setTimeout(done, 4000)));
-        }
-      },
-    });
-  } catch (error) {
-    console.warn(`[Lookup] Failed: ${error instanceof Error ? error.message : "unknown error"}`);
-    return (await callAIService(foodText)).data;
-  }
+  return resolveFood(entry, {
+    ask: (system, user, timeoutMs, image) => askGemini(gemini, system, user, timeoutMs, image),
+    cache: siteCache(supabase),
+    usdaKey: Deno.env.get("USDA_API_KEY"),
+    onSources,
+  });
 }
 
 async function callAIService(
@@ -1189,11 +1214,14 @@ async function handlePhotoRequest(
   supabase: any,
   pendingRowId: number | null,
   cors: Record<string, string>,
+  lookup: boolean,
 ): Promise<Response> {
   const startTime = Date.now();
 
   try {
-    const result = await callGeminiWithPhoto(base64Image, mimeType);
+    const result = lookup
+      ? await lookUpPhoto({ base64: base64Image, mimeType }, supabase)
+      : await callGeminiWithPhoto(base64Image, mimeType);
     const tokens = result.tokens || 0;
 
     // Check for not_food response — return 200 so Supabase client

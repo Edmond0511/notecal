@@ -88,7 +88,7 @@ final class PillTextView: UITextView {
         }
         for pill in newPills where pillViews[pill.id] == nil || !pills.contains(pill) {
             if let model = pillModels[pill.id] {
-                model.update(to: pill.content)
+                model.content = pill.content
             } else {
                 let model = EntryPillModel(content: pill.content)
                 let view = UIHostingConfiguration { EntryPillView(model: model) { onTap(pill.id) } }.margins(.all, 0).makeContentView()

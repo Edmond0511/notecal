@@ -10,6 +10,7 @@ struct HomeView: View {
     @Environment(AppSession.self) private var session
     @Environment(\.modelContext) private var modelContext
     @State private var home = HomeState()
+    @Namespace private var sheetZoom
 
     var body: some View {
         NavigationStack {
@@ -24,7 +25,7 @@ struct HomeView: View {
                 .ignoresSafeArea(.keyboard)
                 .overlay(alignment: .top) { fade(to: .bottom) }
                 .background(Color(.systemGroupedBackground))
-                HomeToolbar(home: home, isOnline: session.isOnline, isPro: session.subscriptions?.isPro == true)
+                HomeToolbar(home: home, sheetZoom: sheetZoom, isOnline: session.isOnline, isPro: session.subscriptions?.isPro == true)
                     .onGeometryChange(for: Double.self) { $0.size.height } action: { home.toolbarHeight = $0 }
                     .background {
                         VStack(spacing: 0) {
@@ -48,6 +49,7 @@ struct HomeView: View {
                 ToolbarItem(placement: .primaryAction) {
                     Button("Settings", systemImage: "gearshape") { home.sheet = .settings }
                 }
+                .matchedTransitionSource(id: HomeSheet.settings, in: sheetZoom)
             }
         }
         .onAppear {
@@ -57,7 +59,7 @@ struct HomeView: View {
         .onChange(of: home.day) { dismissKeyboard() }
         .sensoryFeedback(.impact(weight: .light), trigger: home.day)
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in home.refreshToday() }
-        .sheet(item: $home.sheet, onDismiss: loadSettings) { HomeSheetView(sheet: $0, home: home) }
+        .sheet(item: $home.sheet, onDismiss: loadSettings) { HomeSheetView(sheet: $0, home: home, sheetZoom: sheetZoom) }
         .fullScreenCover(isPresented: $home.showsPaywall) { PaywallView { home.showsPaywall = false } }
     }
 
@@ -67,6 +69,7 @@ struct HomeView: View {
             Button(DayKeys.title(for: home.day, today: home.today)) { home.sheet = .calendar }
                 .font(.headline)
                 .foregroundStyle(.primary)
+                .matchedTransitionSource(id: HomeSheet.calendar, in: sheetZoom)
             Button("Next day", systemImage: "chevron.right") { slide(days: 1) }
         }
         .labelStyle(.iconOnly)

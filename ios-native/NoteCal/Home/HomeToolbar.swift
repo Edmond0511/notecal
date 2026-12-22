@@ -5,6 +5,7 @@ import SwiftUI
 /// Floats above the keyboard.
 struct HomeToolbar: View {
     let home: HomeState
+    let sheetZoom: Namespace.ID
     let isOnline: Bool
     let isPro: Bool
 
@@ -19,7 +20,7 @@ struct HomeToolbar: View {
                         .buttonStyle(.glassProminent)
                         .buttonBorderShape(.circle)
                     // A new identity per day, so the digits only roll when the totals of the same day change.
-                    TotalsBar(date: home.day) { home.sheet = .goals }.id(home.day)
+                    TotalsBar(date: home.day, sheetZoom: sheetZoom) { home.sheet = .goals }.id(home.day)
                 }
                 .controlSize(.large)
             }
@@ -62,4 +63,4 @@ struct OfflinePill: View {
     }
 }
 
-#Preview { HomeToolbar(home: HomeState(), isOnline: false, isPro: true).modelContainer(for: FoodEntryRecord.self, inMemory: true) }
+#Preview { @Previewable @Namespace var zoom; HomeToolbar(home: HomeState(), sheetZoom: zoom, isOnline: false, isPro: true).modelContainer(for: FoodEntryRecord.self, inMemory: true) }

@@ -12,8 +12,16 @@ struct HomeSheetView: View {
     @Environment(AppSession.self) private var session
     let sheet: HomeSheet
     @Bindable var home: HomeState
+    let sheetZoom: Namespace.ID
 
     var body: some View {
+        switch sheet {
+        case .settings, .calendar, .goals: content.navigationTransition(.zoom(sourceID: sheet, in: sheetZoom))
+        default: content
+        }
+    }
+
+    @ViewBuilder private var content: some View {
         switch sheet {
         case .settings: SettingsView()
         case .calendar: CalendarSheet(selection: $home.day)

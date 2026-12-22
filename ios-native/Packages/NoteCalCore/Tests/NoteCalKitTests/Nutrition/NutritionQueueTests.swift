@@ -10,6 +10,7 @@ private actor FakeResolver: NutritionResolving {
     private(set) var started: [String] = []
     private(set) var maxActive = 0
     private var waiting: [String: CheckedContinuation<NutritionResolveResponse, any Error>] = [:]
+    private var onSources: [String: @Sendable ([LookupSource]) async -> Void] = [:]
 
     func resolve(text: String) async throws -> NutritionResolveResponse {
         try await withCheckedThrowingContinuation {
@@ -18,6 +19,13 @@ private actor FakeResolver: NutritionResolving {
             maxActive = max(maxActive, waiting.count)
         }
     }
+
+    func resolve(text: String, onSources: @escaping @Sendable ([LookupSource]) async -> Void) async throws -> NutritionResolveResponse {
+        self.onSources[text] = onSources
+        return try await resolve(text: text)
+    }
+
+    func send(_ sources: [LookupSource], for text: String) async { await onSources[text]?(sources) }
 
     func waitForStarts(_ count: Int) async throws {
         while started.count < count { try await Task.sleep(for: .milliseconds(1)) }
@@ -107,6 +115,52 @@ private actor FakeResolver: NutritionResolving {
         for id in ["a", "b", "c", "e"] { try await resolver.finish(id) }
         #expect(await Set(next(3).keys) == ["b", "c", "e"])
         #expect(await resolver.started.count == 4)
+    }
+
+    @Test func publishesSourcesOnlyWhileAnEntryResolves() async throws {
+        let (queue, sources) = (makeQueue(), [LookupSource(host: "a.com", icon: Data([1])), LookupSource(host: "b.com")])
+        await enqueue("a", "b", "c", on: queue)
+        try await resolver.waitForStarts(3)
+        for id in ["a", "b", "c"] { await resolver.send(sources, for: id) }
+        for id in ["a", "b", "c"] { #expect(await queue.sources[id] == sources) }
+
+        try await resolver.finish("a")
+        _ = await next(1)
+        #expect(await queue.sources["a"].isEmpty)
+        #expect(await queue.sources["b"] == sources)
+        try await resolver.finish("b", .failure(.timeout))
+        _ = await next(1)
+        #expect(await queue.sources["b"].isEmpty)
+        #expect(await queue.sources["c"] == sources)
+        await queue.cancel(entryId: "c")
+        #expect(await queue.sources["c"].isEmpty)
+        await resolver.send(sources, for: "c")
+        #expect(await queue.sources["c"].isEmpty)
+
+        await queue.enqueue(entryId: "cached", text: "a", userId: nil) { [report] in report.yield(("cached", $0)) }
+        _ = await next(1)
+        #expect(await resolver.started.count == 3)
+        #expect(await queue.sources["cached"].isEmpty)
+        try await resolver.finish("c")
+    }
+
+    @Test func aCancelledJobKeepsTheSourcesOfItsReplacement() async throws {
+        let (queue, sources) = (makeQueue(), [LookupSource(host: "a.com")])
+        await enqueue("a", on: queue)
+        try await resolver.waitForStarts(1)
+        await queue.cancel(entryId: "a")
+        await queue.enqueue(entryId: "a", text: "edited", userId: nil) { [report] in report.yield(("a", $0)) }
+        try await resolver.waitForStarts(2)
+        await resolver.send(sources, for: "edited")
+        try await resolver.finish("a")
+        // Fills the slots, so the last one starts only once the cancelled job has ended.
+        await enqueue("b", "c", on: queue)
+        try await resolver.waitForStarts(4)
+        #expect(await queue.sources["a"] == sources)
+
+        await queue.clearAll()
+        #expect(await queue.sources["a"].isEmpty)
+        for id in ["edited", "b", "c"] { try await resolver.finish(id) }
     }
 
     @Test func rateLimitFailsQueuedAndNewItemsUntilTheCooldownEnds() async throws {

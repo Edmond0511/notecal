@@ -68,16 +68,22 @@ final class PillTextView: UITextView {
     var toolbarHeight = 0.0
     private var pills: [EntryPill] = []
     private var pillViews: [EntryPill.ID: UIView & UIContentView] = [:]
+    // Updated in place so SwiftUI sees a state change and can animate it; a new configuration would replace the view.
+    private var pillModels: [EntryPill.ID: EntryPillModel] = [:]
 
     func show(_ newPills: [EntryPill], onTap: @escaping (EntryPill.ID) -> Void) {
         for (id, view) in pillViews where !newPills.contains(where: { $0.id == id }) {
             view.removeFromSuperview()
             pillViews[id] = nil
+            pillModels[id] = nil
         }
         for pill in newPills where pillViews[pill.id] == nil || !pills.contains(pill) {
-            let configuration = UIHostingConfiguration { EntryPillView(content: pill.content) { onTap(pill.id) } }.margins(.all, 0)
-            if let view = pillViews[pill.id] { view.configuration = configuration } else {
-                let view = configuration.makeContentView()
+            if let model = pillModels[pill.id] {
+                model.content = pill.content
+            } else {
+                let model = EntryPillModel(content: pill.content)
+                let view = UIHostingConfiguration { EntryPillView(model: model) { onTap(pill.id) } }.margins(.all, 0).makeContentView()
+                pillModels[pill.id] = model
                 pillViews[pill.id] = view
                 addSubview(view)
             }

@@ -1,0 +1,172 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { askGemini } from "./gemini.ts";
+import { resolveFood, type Source } from "./resolve.ts";
+
+const macros = { kcal: 100, protein: 1, fat: 1, carbs: 22, fiber: 3, sugar: 14, sodium: 1, potassium: 400 };
+const banana = { name: "Banana", brand: null, kind: "generic", query: "banana raw", amount: null, count: 1, grams: 110, macros, confidence: 0.85 };
+const burger = {
+  ...banana, name: "Burger Hut Big Stack", brand: "Burger Hut", kind: "restaurant", count: 2, grams: 400,
+  macros: { ...macros, kcal: 1150, protein: 50, fat: 60, carbs: 100 }, brandDomain: "burgerhut.com",
+};
+const usdaRow = {
+  fdcId: 7, description: "Bananas, raw", dataType: "SR Legacy",
+  foodNutrients: [[1008, 89], [1003, 1.1], [1004, 0.3], [1005, 22.8]].map(([nutrientId, value]) => ({ nutrientId, value })),
+};
+const pick = (id: string | null, grams = 118) => ({ picks: [{ item: 0, id, grams }] });
+const burgerSite = {
+  "https://www.burgerhut.com/sitemap.xml": "<loc>https://www.burgerhut.com/menu/big-stack</loc>",
+  "https://www.burgerhut.com/menu/big-stack": "<p>Big Stack has 550 calories</p>",
+};
+
+async function run(
+  foods: unknown,
+  { picks, rows = [usdaRow], hits = [], pages = {}, icons = {}, usdaKey = "key" }: {
+    picks?: unknown; rows?: unknown[]; hits?: unknown[]; usdaKey?: string;
+    pages?: Record<string, string>; icons?: Record<string, string>;
+  } = {},
+) {
+  const events: Source[][] = [];
+  const prompts: string[] = [];
+  const searches: string[] = [];
+  const cached = new Map(Object.entries(icons).map(([host, icon]) => [`icon:${host}`, icon]));
+  const answers = [{ foods }, picks];
+  const result = await resolveFood("entry", {
+    ask: async (_system, user) => {
+      prompts.push(user);
+      const json = answers.shift();
+      if (!json) throw new Error("no answer");
+      return { json, tokens: 10 };
+    },
+    cache: {
+      get: async (key) => cached.has(key) ? { value: cached.get(key)!, fetchedAt: Date.now() } : null,
+      set: async () => {},
+    },
+    usdaKey,
+    onSources: (sources) => void events.push(sources),
+    fetchFn: async (url) => {
+      searches.push(new URL(String(url)).host);
+      return Response.json(String(url).includes("usda") ? { foods: rows } : { hits });
+    },
+    fetchPage: async (url) =>
+      pages[url] === undefined ? null : { url, contentType: "text/html", body: new TextEncoder().encode(pages[url]) },
+  });
+  return { ...result, events, prompts, searches };
+}
+
+test("uses a picked USDA row and fills its gaps from the estimate", async () => {
+  const { items, totals, events, tokens } = await run([banana], {
+    picks: pick("usda:7"),
+    icons: { "fdc.nal.usda.gov": "PNG" },
+  });
+  const [item] = items;
+  assert.equal(item.source, "USDA");
+  assert.equal(item.qty, 118);
+  assert.equal(item.confidence, 0.9);
+  assert.deepEqual(item.macros, { ...macros, kcal: 105, protein: 1.3, fat: 0.4, carbs: 26.9 });
+  assert.equal(item.reasoning.dataSource, "[USDA FoodData Central](https://fdc.nal.usda.gov/food-details/7/nutrients)");
+  assert.deepEqual(totals, item.macros);
+  assert.deepEqual(events, [[{ host: "fdc.nal.usda.gov", icon: "PNG" }]]);
+  assert.equal(tokens, 20);
+});
+
+test("an official page wins without a second AI call", async () => {
+  const { items, prompts, events } = await run([burger], { pages: burgerSite });
+  assert.equal(items[0].source, "brand");
+  assert.equal(items[0].macros.kcal, 1100);
+  assert.equal(items[0].reasoning.dataSource, "[burgerhut.com](https://www.burgerhut.com/menu/big-stack)");
+  assert.equal(prompts.length, 1);
+  assert.equal(events[0][0].host, "www.burgerhut.com");
+});
+
+test("says so when a branded food gets an unbranded row", async () => {
+  const food = { ...burger, count: 1, grams: 110, macros };
+  const { items } = await run([food], { picks: pick("usda:7") });
+  assert.equal(items[0].confidence, 0.8);
+  assert.match(items[0].reasoning.confidenceExplanation, /general match/i);
+  const named = await run([food], { picks: pick("usda:7"), rows: [{ ...usdaRow, description: "BURGER HUT, banana" }] });
+  assert.doesNotMatch(named.items[0].reasoning.confidenceExplanation, /general match/i);
+});
+
+test("a packaged food can come from Open Food Facts", async () => {
+  const hit = { code: "123", product_name: "Bar", nutriments: { "energy-kcal_100g": 90 } };
+  const { items, searches } = await run([{ ...banana, kind: "packaged" }], { picks: pick("off:123", 100), rows: [], hits: [hit] });
+  assert.equal(items[0].source, "OFF");
+  assert.equal(items[0].confidence, 0.85);
+  assert.deepEqual(searches, ["api.nal.usda.gov", "search.openfoodfacts.org"]);
+});
+
+test("keeps the estimate when nothing fits", async () => {
+  const cases = {
+    "no match": { picks: pick(null) },
+    "unknown id": { picks: pick("usda:999") },
+    "far from the estimate": { picks: pick("usda:7", 900) },
+    "pick failed": {},
+    "nothing found": { rows: [] },
+    "no USDA key": { usdaKey: "", picks: pick("usda:7") },
+  };
+  for (const [name, options] of Object.entries(cases)) {
+    const { items, events } = await run([banana], options);
+    assert.equal(items[0].source, "ai-estimate", name);
+    assert.deepEqual(items[0].macros, macros, name);
+    assert.equal(items[0].confidence, 0.85, name);
+    assert.equal(items[0].reasoning.dataSource, "AI estimate based on typical USDA values", name);
+    if (name === "nothing found" || name === "no USDA key") assert.deepEqual(events, [], name);
+  }
+});
+
+test("shows a site only when it returned a likely match", async () => {
+  const { events } = await run([{ ...banana, name: "Greggs sausage roll" }], { picks: pick(null) });
+  assert.deepEqual(events, []);
+});
+
+test("water and non-food are not looked up", async () => {
+  const { items, totals, searches } = await run([
+    { name: "Water", kind: "water", macros: { water: 500 }, confidence: 0.95 },
+    { name: "hello", kind: "none", macros, confidence: 0.4 },
+  ]);
+  assert.equal(items[0].macros.water, 500);
+  assert.equal(items[1].macros.kcal, 0);
+  assert.equal(items[1].confidence, 0);
+  assert.equal(items[1].qty, 0);
+  assert.equal(totals.water, 500);
+  assert.deepEqual(searches, []);
+});
+
+test("looks up at most 6 foods and adds up all of them", async () => {
+  const { searches, totals } = await run(Array(8).fill(banana), { rows: [] });
+  assert.equal(searches.length, 6);
+  assert.equal(totals.kcal, 800);
+});
+
+test("a late icon is sent as null and links from the AI are removed", async () => {
+  const food = { ...banana, interpretation: "See https://evil.example/x now" };
+  const { items, events } = await run([food], { picks: pick("usda:7") });
+  assert.equal(events[0][0].icon, null);
+  assert.equal(items[0].reasoning.interpretation, "See now");
+});
+
+test("rejects a split without foods or with impossible numbers", async () => {
+  await assert.rejects(run([]), /no foods/);
+  await assert.rejects(run([{ ...banana, macros: { ...macros, kcal: 1e308 } }]), /malformed/);
+});
+
+test("askGemini retries broken JSON and rate limits on the backup model", async () => {
+  const good = Response.json({ candidates: [{ content: { parts: [{ text: '{"a":1}' }] } }], usageMetadata: { totalTokenCount: 5 } });
+  const broken = Response.json({ candidates: [{ content: { parts: [{ text: '{"a":' }] } }], usageMetadata: { totalTokenCount: 5 } });
+  for (const [first, tokens, waits] of [[broken, 10, []], [new Response("", { status: 429 }), 5, [60]]] as const) {
+    const replies = [first, good.clone()];
+    const urls: string[] = [];
+    const limits: number[] = [];
+    const config = {
+      apiKey: "k",
+      models: { primary: "main", fallback: "backup" },
+      isRateLimited: async () => false,
+      setRateLimited: async (seconds: number) => void limits.push(seconds),
+    };
+    const ask = askGemini(config, "s", "u", 1000, async (url) => (urls.push(String(url)), replies.shift()!));
+    assert.deepEqual(await ask, { json: { a: 1 }, tokens });
+    assert.deepEqual(urls.map((url) => url.match(/models\/(\w+)/)![1]), ["main", "backup"]);
+    assert.deepEqual(limits, waits);
+  }
+});

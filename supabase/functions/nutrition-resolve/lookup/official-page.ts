@@ -1,10 +1,6 @@
 import { safeFetch } from "./safe-fetch.ts";
+import type { SiteCache } from "./site-cache.ts";
 import type { Candidate, LookupFood } from "./types.ts";
-
-interface SiteCache {
-  get(key: string): Promise<{ value: string; fetchedAt: number } | null>;
-  set(key: string, value: string): Promise<void>;
-}
 
 interface Reading {
   macros: Candidate["macros"];

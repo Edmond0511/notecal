@@ -62,6 +62,15 @@ struct EntryPillView: View {
     }
 }
 
+extension EntryPill.Content {
+    var isTappable: Bool {
+        switch self {
+        case .calories, .failed: true
+        case .calculating, .queued, .water: false
+        }
+    }
+}
+
 private extension View {
     func capsule(_ color: some ShapeStyle) -> some View {
         foregroundStyle(color)

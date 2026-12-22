@@ -28,6 +28,7 @@ struct NoteTextView: UIViewRepresentable {
         view.adjustsFontForContentSizeCategory = true
         view.typingAttributes = Self.attributes
         view.followKeyboard()
+        view.addTapsNearPills()
         return view
     }
 
@@ -66,6 +67,8 @@ struct NoteTextView: UIViewRepresentable {
 final class PillTextView: UITextView {
     private static let trailing = 10.0
     private static let gap = 8.0
+    private static let hitHeight = 44.0
+    private static let hitLeading = 24.0
 
     var toolbarHeight = 0.0 { didSet { if toolbarHeight != oldValue { updateBottomInset() } } }
     private var keyboardOverlap = 0.0
@@ -73,8 +76,12 @@ final class PillTextView: UITextView {
     private var pillViews: [EntryPill.ID: UIView & UIContentView] = [:]
     // Updated in place so SwiftUI sees a state change and can animate it; a new configuration would replace the view.
     private var pillModels: [EntryPill.ID: EntryPillModel] = [:]
+    private var onTap: (EntryPill.ID) -> Void = { _ in }
+    /// Takes the taps near a pill. A tap recognizer on the text view itself stops its taps from starting an edit.
+    private let nearPillTarget = UIView()
 
     func show(_ newPills: [EntryPill], sources: [EntryPill.ID: [LookupSource]], onTap: @escaping (EntryPill.ID) -> Void) {
+        self.onTap = onTap
         for (id, view) in pillViews where !newPills.contains(where: { $0.id == id }) {
             view.removeFromSuperview()
             pillViews[id] = nil
@@ -135,9 +142,37 @@ final class PillTextView: UITextView {
         }
     }
 
-    /// A tap on a pill must not move the cursor or open the keyboard.
+    func addTapsNearPills() {
+        nearPillTarget.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(tappedNearPill)))
+        addSubview(nearPillTarget)
+    }
+
+    override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+        let hit = super.hitTest(point, with: event)
+        guard hit != nil, !isOnPill(point), pill(near: point) != nil else { return hit }
+        return nearPillTarget
+    }
+
+    @objc private func tappedNearPill(_ tap: UITapGestureRecognizer) {
+        if let id = pill(near: tap.location(in: self)) { onTap(id) }
+    }
+
+    /// Like keyboard keys, pills take taps around them, and the nearest one wins. The food text keeps its own taps.
+    private func pill(near point: CGPoint) -> EntryPill.ID? {
+        pillViews.filter { id, view in
+            guard let model = pillModels[id], model.content.isTappable else { return false }
+            let left = view.frame.minX - min(Self.hitLeading, max(0, model.room))
+            return point.x >= left && abs(point.y - view.frame.midY) <= max(Self.hitHeight, view.frame.height) / 2
+        }
+        .min { abs($0.value.frame.midY - point.y) < abs($1.value.frame.midY - point.y) }?.key
+    }
+
+    private func isOnPill(_ point: CGPoint) -> Bool { pillViews.values.contains { $0.frame.contains(point) } }
+
+    /// A tap on or near a pill must not move the cursor or open the keyboard.
     override func gestureRecognizerShouldBegin(_ gesture: UIGestureRecognizer) -> Bool {
-        if gesture is UITapGestureRecognizer, pillViews.values.contains(where: { $0.frame.contains(gesture.location(in: self)) }) { return false }
+        let point = gesture.location(in: self)
+        if gesture is UITapGestureRecognizer, isOnPill(point) || pill(near: point) != nil { return false }
         return super.gestureRecognizerShouldBegin(gesture)
     }
 }

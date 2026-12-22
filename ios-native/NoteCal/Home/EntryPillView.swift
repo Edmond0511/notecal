@@ -5,6 +5,8 @@ struct EntryPillView: View {
     let content: EntryPill.Content
     let onTap: () -> Void
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     var body: some View {
         HStack(spacing: 4) {
             switch content {
@@ -14,7 +16,7 @@ struct EntryPillView: View {
                 Text("queued").capsule(.secondary)
             case .resolved(let calories, let water):
                 if let water { Text(water).capsule(.primary) }
-                if let calories { button(calories, .primary) }
+                if let calories { button(calories, .primary, value: Double(calories.prefix { $0.isNumber || $0 == "." })) }
             case .failed(let message):
                 button(message, .red)
             }
@@ -26,8 +28,13 @@ struct EntryPillView: View {
         .animation(.easeInOut(duration: 0.3), value: content)
     }
 
-    private func button(_ title: String, _ color: Color) -> some View {
-        Button(action: onTap) { Text(title).capsule(color) }.buttonStyle(.plain)
+    private func button(_ title: String, _ color: Color, value: Double? = nil) -> some View {
+        Button(action: onTap) {
+            Text(title)
+                .contentTransition(reduceMotion || value == nil ? .opacity : .numericText(value: value ?? 0))
+                .capsule(color)
+        }
+        .buttonStyle(.plain)
     }
 }
 

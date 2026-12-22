@@ -25,6 +25,7 @@ struct MealBuilderSheet: View {
     @State private var confirmsDelete = false
     @State private var isSaving = false
     @State private var errorMessage: String?
+    @State private var deleted = false
 
     private enum Sheet: Identifiable {
         case search, barcode, facts, ingredient(CustomMealItem)
@@ -101,6 +102,7 @@ struct MealBuilderSheet: View {
         .alert("Something went wrong", isPresented: Binding { errorMessage != nil } set: { if !$0 { errorMessage = nil } }) {} message: {
             Text(errorMessage ?? "")
         }
+        .sensoryFeedback(.warning, trigger: deleted)
     }
 
     @ViewBuilder private func content(_ sheet: Sheet) -> some View {
@@ -137,7 +139,7 @@ struct MealBuilderSheet: View {
     /// Closes at once: the store waits for the server after the local delete.
     private func delete() {
         guard let meal else { return }
-        UINotificationFeedbackGenerator().notificationOccurred(.warning)
+        deleted = true
         Task {
             do { try await LibraryStore(session: session)?.deleteMeal(id: meal.id) } catch {
                 Self.logger.error("Could not delete a meal: \(error.localizedDescription)")

@@ -90,6 +90,8 @@ struct AccountActions: View {
     @State private var prompt: Prompt?
     @State private var showsPrompt = false
     @State private var managesSubscriptions = false
+    @State private var successes = 0
+    @State private var failures = 0
 
     var body: some View {
         Section {
@@ -103,6 +105,8 @@ struct AccountActions: View {
         .disabled(isBusy)
         .alert(prompt?.title ?? "", isPresented: $showsPrompt, presenting: prompt, actions: buttons) { Text($0.message) }
         .manageSubscriptionsSheet(isPresented: $managesSubscriptions)
+        .sensoryFeedback(.success, trigger: successes)
+        .sensoryFeedback(.error, trigger: failures)
     }
 
     private func row(_ title: String, isWorking: Bool = false, role: ButtonRole? = nil, action: @escaping () -> Void) -> some View {
@@ -140,14 +144,14 @@ struct AccountActions: View {
     private func clearCache() {
         guard let services = session.services else { return }
         let count = NutritionCache(defaults: services.defaults).clear(userId: services.userID)
-        haptic(.success)
+        successes += 1
         ask(.cacheCleared(count))
     }
 
     private func signOut() {
         run(.signingOut) {
             // A failed switch shows on the launch screen, which replaces this sheet.
-            do { try await session.signOut() } catch { haptic(.error) }
+            do { try await session.signOut() } catch { failures += 1 }
         }
     }
 
@@ -155,9 +159,10 @@ struct AccountActions: View {
         run(.deleting) {
             do {
                 try await session.deleteAccount()
-                haptic(.success)
+                // The deletion signs out and tears down this sheet, so a `.sensoryFeedback` here would not play.
+                UINotificationFeedbackGenerator().notificationOccurred(.success)
             } catch {
-                haptic(.error)
+                failures += 1
                 ask(.deleteFailed(error.localizedDescription))
             }
         }
@@ -170,6 +175,4 @@ struct AccountActions: View {
             (self.work, isBusy) = (nil, false)
         }
     }
-
-    private func haptic(_ type: UINotificationFeedbackGenerator.FeedbackType) { UINotificationFeedbackGenerator().notificationOccurred(type) }
 }

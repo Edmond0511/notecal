@@ -6,6 +6,7 @@ struct SignInView: View {
     let showEmail: () -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var index = 0
+    @State private var backTaps = 0
 
     var body: some View {
         VStack(spacing: 20) {
@@ -19,10 +20,11 @@ struct SignInView: View {
         .readableWidth()
         // Hiding the system button also turns off swipe-back, as in RN.
         .navigationBarBackButtonHidden()
+        .sensoryFeedback(.selection, trigger: backTaps)
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
                 Button("Back", systemImage: "chevron.backward") {
-                    UISelectionFeedbackGenerator().selectionChanged()
+                    backTaps += 1
                     dismiss()
                 }
             }

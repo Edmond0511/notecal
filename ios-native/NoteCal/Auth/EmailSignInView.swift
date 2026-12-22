@@ -9,6 +9,7 @@ struct EmailSignInView: View {
     @Environment(AppSession.self) private var session
     @FocusState private var focus: Field?
     @State private var showsPassword = false
+    @State private var forgotTaps = 0
 
     private var isSignIn: Bool { form.mode == .signIn }
 
@@ -39,7 +40,7 @@ struct EmailSignInView: View {
                     if let error = form.error { AuthErrorLabel(message: error) }
                     if isSignIn {
                         Button("Forgot password?") {
-                            UISelectionFeedbackGenerator().selectionChanged()
+                            forgotTaps += 1
                             forgotPassword()
                         }
                         .font(.subheadline)
@@ -60,6 +61,7 @@ struct EmailSignInView: View {
         .sheet(isPresented: Binding { form.confirmationEmail != nil } set: { if !$0 { form.finishConfirmation() } }) {
             if let email = form.confirmationEmail { ConfirmEmailView(email: email, done: form.finishConfirmation) }
         }
+        .sensoryFeedback(.selection, trigger: forgotTaps)
     }
 
     private var passwordField: some View {

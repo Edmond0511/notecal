@@ -10,6 +10,8 @@ struct EntryDetailCorrection: View {
     @State private var feedback = ""
     @State private var isUpdating = false
     @State private var failure: Failure?
+    @State private var submitted = false
+    @State private var submitFailures = 0
     @FocusState private var isFocused: Bool
 
     private struct Failure {
@@ -54,6 +56,8 @@ struct EntryDetailCorrection: View {
         .alert(failure?.title ?? "", isPresented: Binding { failure != nil } set: { if !$0 { failure = nil } }, presenting: failure) { _ in
         } message: { Text($0.message) }
         .presentationDetents([.medium, .large])
+        .sensoryFeedback(.success, trigger: submitted)
+        .sensoryFeedback(.error, trigger: submitFailures)
     }
 
     private func submit() {
@@ -62,10 +66,10 @@ struct EntryDetailCorrection: View {
             defer { isUpdating = false }
             do {
                 try await onSubmit(feedback)
-                UINotificationFeedbackGenerator().notificationOccurred(.success)
+                submitted = true
                 dismiss()
             } catch {
-                UINotificationFeedbackGenerator().notificationOccurred(.error)
+                submitFailures += 1
                 failure = Failure(error)
             }
         }

@@ -33,11 +33,6 @@ struct PreferencesView: View {
             } footer: {
                 Text("Log Water opens in your water unit.")
             }
-            Section("Calendar") {
-                picker("Week Starts On", .calendar, WeekStart.allCases, selected: settings.weekStart ?? .sunday, name: \.rawValue.capitalized) {
-                    try $0.setWeekStart($1)
-                }
-            }
             Section {
                 if let lastSynced {
                     LabeledContent { Text(SettingsFormat.syncTime(lastSynced)) } label: { label("Last Synced", .cloud) }

@@ -24,7 +24,7 @@ struct HomeSheetView: View {
     @ViewBuilder private var content: some View {
         switch sheet {
         case .settings: SettingsView()
-        case .calendar: CalendarSheet(selection: $home.day, weekStart: home.settings.weekStart ?? .sunday)
+        case .calendar: CalendarSheet(selection: $home.day)
         case .goals: GoalsPopupView(date: home.day)
         case .barcode: BarcodeSheet(date: home.day)
         case .photo: FoodPhotoSheet { home.photoAnalysis.start(session: session, date: home.day, load: $0) }

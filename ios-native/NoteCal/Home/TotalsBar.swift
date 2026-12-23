@@ -19,10 +19,10 @@ struct TotalsBar: View {
         let totals = DailyTotals.compute(for: date, entries: entries.map(\.value))
         Button(action: action) {
             HStack(spacing: 0) {
-                total(totals.kcal, maxDigits: 5, "flame.fill", .onboardingCalories)
-                total(totals.protein, maxDigits: 4, "fish.fill", .onboardingProtein)
-                total(totals.fat, maxDigits: 4, "drop.fill", .onboardingFat)
-                total(totals.carbs, maxDigits: 4, "leaf.fill", .onboardingCarbs)
+                total(totals.kcal, maxDigits: 5, .kcal)
+                total(totals.protein, maxDigits: 4, .protein)
+                total(totals.fat, maxDigits: 4, .fat)
+                total(totals.carbs, maxDigits: 4, .carbs)
             }
             .padding(.vertical, 16)
             .padding(.horizontal, 16)
@@ -36,7 +36,7 @@ struct TotalsBar: View {
         .accessibilityValue("\(text(totals.kcal, 5)) calories, \(text(totals.protein, 4)) grams protein, \(text(totals.fat, 4)) grams fat, \(text(totals.carbs, 4)) grams carbs")
     }
 
-    private func total(_ value: Double, maxDigits: Int, _ symbol: String, _ color: Color) -> some View {
+    private func total(_ value: Double, maxDigits: Int, _ nutrient: ItemMath.Nutrient) -> some View {
         VStack(spacing: 2) {
             Text(text(value, maxDigits))
                 .font(.callout.weight(.semibold))
@@ -45,7 +45,7 @@ struct TotalsBar: View {
                 .minimumScaleFactor(0.6)
                 .contentTransition(.numericText(value: value))
                 .animation(.easeOut(duration: 0.3), value: value)
-            Image(systemName: symbol).font(.caption).foregroundStyle(color)
+            NutrientIcon(nutrient, size: 18)
         }
         .frame(maxWidth: .infinity)
     }

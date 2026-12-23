@@ -46,9 +46,9 @@ struct GoalsPopupView: View {
         return VStack(spacing: 12) {
             calories(totals.kcal, target: manual?.kcal ?? goals.targetKcal)
             HStack(spacing: 10) {
-                macro("Protein", totals.protein, manual?.protein ?? goals.targetProtein, "fish.fill", .onboardingProtein)
-                macro("Fat", totals.fat, manual?.fat ?? goals.targetFat, "drop.fill", .onboardingFat)
-                macro("Carbs", totals.carbs, manual?.carbs ?? goals.targetCarbs, "leaf.fill", .onboardingCarbs)
+                macro("Protein", totals.protein, manual?.protein ?? goals.targetProtein, .protein)
+                macro("Fat", totals.fat, manual?.fat ?? goals.targetFat, .fat)
+                macro("Carbs", totals.carbs, manual?.carbs ?? goals.targetCarbs, .carbs)
             }
             if let manual, [manual.fiber, manual.sugar, manual.sodium, manual.potassium, manual.water].contains(where: { $0 != nil }) {
                 VStack(spacing: 14) {
@@ -90,16 +90,16 @@ struct GoalsPopupView: View {
         .padding()
         .background(.quaternary.opacity(0.5), in: .rect(cornerRadius: 20))
         .overlay(alignment: .topTrailing) {
-            Image(systemName: "flame.fill").foregroundStyle(Color.onboardingCalories).padding(12).accessibilityHidden(true)
+            NutrientIcon(.kcal).padding(12)
         }
         .accessibilityElement(children: .combine)
     }
 
-    private func macro(_ title: String, _ current: Double, _ target: Double, _ symbol: String, _ color: Color) -> some View {
+    private func macro(_ title: String, _ current: Double, _ target: Double, _ nutrient: ItemMath.Nutrient) -> some View {
         VStack(spacing: 6) {
             ProgressRing(value: current, target: target, lineWidth: 6, color: .primary)
                 .frame(width: 64, height: 64)
-                .overlay { Image(systemName: symbol).foregroundStyle(color) }
+                .overlay { NutrientIcon(nutrient, size: 26) }
                 .accessibilityHidden(true)
             Text(title).font(.subheadline.weight(.semibold))
             Text("\(text(current, 4))g / \(text(target, 4))g").font(.caption).foregroundStyle(current > target ? .red : .secondary)

@@ -9,14 +9,15 @@ struct WaterSheet: View {
     @Query private var entries: [FoodEntryRecord]
     @Query private var goals: [GoalsRecord]
     @State private var amount = ""
-    @State private var unit = WaterUnits.WaterUnit.ml
+    @State private var unit: WaterUnits.WaterUnit
     @State private var errorMessage: String?
     @State private var presetTaps = 0
     @State private var logs = 0
     @FocusState private var isFocused: Bool
 
-    init(date: DayKey) {
+    init(date: DayKey, unit: WaterUnits.WaterUnit) {
         self.date = date
+        _unit = State(initialValue: unit)
         _entries = Query(filter: #Predicate { $0.date == date })
     }
 

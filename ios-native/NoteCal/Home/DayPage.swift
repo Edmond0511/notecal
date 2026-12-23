@@ -7,6 +7,7 @@ struct DayPage: View {
     private static let maxWidth = 560.0
     private static let logger = Logger(subsystem: "NoteCal", category: "home")
 
+    private let day: DayKey
     private let session: AppSession
     @Environment(HomeState.self) private var home
     @Query private var documents: [DocumentRecord]
@@ -15,6 +16,7 @@ struct DayPage: View {
     @State private var entryTaps = 0
 
     init(day: DayKey, session: AppSession) {
+        self.day = day
         self.session = session
         _documents = Query(filter: #Predicate { $0.date == day })
         _entries = Query(filter: #Predicate { $0.date == day }, sort: [SortDescriptor(\.createdAt), SortDescriptor(\.id)])
@@ -29,7 +31,7 @@ struct DayPage: View {
             .ignoresSafeArea()
             .overlay(alignment: .topLeading) {
                 if editor.text.isEmpty {
-                    Text("What did you eat today?")
+                    Text(DayKeys.placeholder(for: day, today: home.today))
                         .foregroundStyle(.tertiary)
                         .padding(EdgeInsets(NoteTextView.insets))
                         .allowsHitTesting(false)

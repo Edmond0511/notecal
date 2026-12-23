@@ -17,7 +17,7 @@ import Testing
         #expect(settings.mealReminders.map { "\($0.id) \($0.name) \($0.time) \($0.enabled) \($0.isDefault)" }
             == ["breakfast Breakfast 08:00 true true", "lunch Lunch 12:00 true true", "dinner Dinner 18:00 true true"])
         #expect(settings.profile == nil && settings.recentlyLoggedClearedAt == nil)
-        #expect(settings.waterUnit == nil && settings.weekStart == nil)
+        #expect(settings.waterUnit == nil)
     }
 
     @Test func appSettingsRoundTrip() throws {
@@ -26,12 +26,12 @@ import Testing
         (settings.enterOnlyMode, settings.notificationsEnabled, settings.pendingPaywallAfterAuth) = (true, true, true)
         settings.mealReminders = [MealReminder(id: "1", name: "Snack", time: "15:30", enabled: false, isDefault: false)]
         (settings.profile, settings.recentlyLoggedClearedAt) = (UserProfile(firstName: "A", lastName: "B"), Date(timeIntervalSince1970: 1_768_465_800))
-        (settings.waterUnit, settings.weekStart) = (.oz, .monday)
+        settings.waterUnit = .oz
         try settings.save(to: defaults)
         #expect(try AppSettings.load(from: defaults) == settings)
     }
 
-    @Test func settingsSavedWithoutWaterUnitAndWeekStartStillLoad() throws {
+    @Test func settingsSavedWithoutWaterUnitStillLoad() throws {
         let json = #"""
         {"preferredUnits":"imperial","enterOnlyMode":true,"notificationsEnabled":true,"pendingPaywallAfterAuth":true,
         "mealReminders":[{"id":"1","name":"Snack","time":"15:30","enabled":false,"isDefault":false}],

@@ -16,7 +16,6 @@ public struct AppSettings: Codable, Equatable, Sendable {
     public var profile: UserProfile?
     public var recentlyLoggedClearedAt: Date?
     public var waterUnit: WaterUnits.WaterUnit?
-    public var weekStart: WeekStart?
 
     public init() {}
 

@@ -751,7 +751,7 @@ function lookUp(
   return resolveFood(entry, {
     ask: (system, user, timeoutMs, image) => askGemini(gemini, system, user, timeoutMs, image),
     cache: siteCache(supabase),
-    usdaKey: Deno.env.get("USDA_API_KEY"),
+    usdaKey: Deno.env.get("FDC_API_KEY"),
     onSources,
   });
 }

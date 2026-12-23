@@ -35,20 +35,31 @@ struct PersonalInfoDraftTests {
         #expect(draft.heightCm == nil)
         draft.weight = "999999999999999999999"
         #expect(draft.weightKg == nil)
-        #expect(draft.bmi(stored: goals) == 23.9)
+        #expect(draft.bmi == nil)
     }
 
-    @Test func validatesLikeRN() {
+    @Test func validates() {
         var draft = draft()
         #expect(draft.validationError == nil)
         draft.weight = "0"
-        #expect(draft.validationError == "Weight must be greater than 0")
+        #expect(draft.validationError == "Enter a valid weight")
         draft.cm = ""
-        #expect(draft.validationError == "Height must be greater than 0")
+        #expect(draft.validationError == "Enter a valid height")
         for age in ["12", "101", ""] {
             draft.age = age
             #expect(draft.validationError == "Age must be between 13 and 100")
         }
+    }
+
+    @Test func bmiFollowsWhatIsTyped() {
+        var draft = draft()
+        #expect(draft.bmi == 23.9)
+        draft.weight = "90"
+        #expect(draft.bmi == 27.2)
+        draft.cm = "5"
+        #expect(draft.bmi == nil && draft.validationError == "Enter a valid height")
+        (draft.cm, draft.weight) = ("180", "7")
+        #expect(draft.bmi == nil && draft.validationError == "Enter a valid weight")
     }
 
     @Test func comparesTrimmedNames() {

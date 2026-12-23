@@ -26,7 +26,7 @@ struct AppleHealthView: View {
             Section {
                 Toggle(isOn: Binding { settings.healthEnabled || isAuthorizing } set: { isOn in
                     if isOn { Task { await connect() } } else { confirmsDisconnect = true }
-                }) { Label("Connect to Apple Health", systemImage: "heart") }
+                }) { Label { Text("Connect to Apple Health") } icon: { SettingsIcon.heart } }
                     .disabled(isAuthorizing)
             } footer: {
                 Text(settings.healthEnabled ? "NoteCal is reading and writing weight & nutrition data with Apple Health."
@@ -51,7 +51,7 @@ struct AppleHealthView: View {
     @ViewBuilder private var connectedSections: some View {
         Section {
             Toggle(isOn: Binding { settings.pushNutritionEnabled } set: { isOn in update { $0.pushNutritionEnabled = isOn } }) {
-                Label("Push Nutrition", systemImage: "fork.knife")
+                Label { Text("Push Nutrition") } icon: { SettingsIcon.meal }
             }
         } footer: {
             Text(settings.pushNutritionEnabled
@@ -60,7 +60,7 @@ struct AppleHealthView: View {
         }
         Section {
             Toggle(isOn: Binding { settings.weightSyncEnabled } set: { isOn in update { $0.weightSyncEnabled = isOn } }) {
-                Label("Sync Weight", systemImage: "scalemass")
+                Label { Text("Sync Weight") } icon: { SettingsIcon.scale }
             }
         } footer: {
             Text(settings.weightSyncEnabled ? "Weights flow both directions. Tap Open Health below to set NoteCal as the default source."
@@ -70,7 +70,7 @@ struct AppleHealthView: View {
             Section {
                 Button {
                     openURL(URL(string: "x-apple-health://")!) { if !$0 { failure = .noHealthApp } }
-                } label: { Label("Open Health App", systemImage: "arrow.up.forward.app") }
+                } label: { Label { Text("Open Health App") } icon: { SettingsIcon.open } }
             } footer: {
                 Text("Set NoteCal as the default weight source under Browse → Body Measurements → Weight.")
             }

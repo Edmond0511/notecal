@@ -225,7 +225,7 @@ function withSource(food: Food, { candidate, grams, scaled }: Match, isPhoto: bo
     macros: roundMacros(macros),
     reasoning: {
       ...item.reasoning,
-      portionNotes: isGeneral ? `${portionNotes} Uses a general match, not ${food.brand}'s own numbers.`.trim() : portionNotes,
+      portionNotes: isGeneral ? `${portionNotes} Uses a general match, not numbers from ${food.brand}.`.trim() : portionNotes,
       dataSource: `[${name}](${url})`,
       confidenceExplanation: isGeneral
         ? `General match in ${name}, not numbers from ${food.brand}`

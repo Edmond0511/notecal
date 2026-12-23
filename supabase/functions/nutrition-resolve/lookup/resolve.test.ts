@@ -83,7 +83,7 @@ test("an official page wins without a second AI call", async () => {
 
 test("says so when a branded food gets an unbranded row", async () => {
   const food = { ...burger, count: 1, grams: 110, macros, portionNotes: "Assumed one burger." };
-  const general = "Uses a general match, not Burger Hut's own numbers.";
+  const general = "Uses a general match, not numbers from Burger Hut.";
   const { items } = await run([food], { picks: pick("usda:7") });
   assert.equal(items[0].confidence, 0.8);
   assert.match(items[0].reasoning.confidenceExplanation, /general match/i);

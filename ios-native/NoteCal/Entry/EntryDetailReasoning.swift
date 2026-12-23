@@ -96,7 +96,6 @@ struct EntryDetailReasoning: View {
 }
 
 struct EntryDetailConfidence: View {
-    @Environment(\.dismiss) private var dismiss
     let item: FoodItem
 
     static func colors(_ confidence: Double) -> (tint: Color, text: Color) {
@@ -105,42 +104,28 @@ struct EntryDetailConfidence: View {
         return (Color(hex: 0xF7A35C), Color(hex: 0x9C4F14))
     }
 
-    static func text(_ confidence: Double) -> String { "\(NumberFormat.jsString(NumberFormat.jsRound(confidence * 100)))%" }
+    private var level: String { item.confidence >= 0.8 ? "High" : item.confidence >= 0.5 ? "Medium" : "Low" }
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 12) {
-                    Text(Self.text(item.confidence)).font(.title.bold()).foregroundStyle(Self.colors(item.confidence).text)
-                    Text(explanation)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding()
+        let text = ConfidenceText(item)
+        EntryDetailPopup("\(level) Confidence", initialHeight: 200) {
+            VStack(alignment: .leading, spacing: 12) {
+                Text(ConfidenceText.percent(item.confidence)).font(.largeTitle.bold()).foregroundStyle(Self.colors(item.confidence).text)
+                Text(linked(text.facts))
+                if !text.score.isEmpty { Text(linked(text.score)).foregroundStyle(.secondary) }
             }
-            .navigationTitle("\(item.confidence >= 0.8 ? "High" : item.confidence >= 0.5 ? "Medium" : "Low") Confidence")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Close", systemImage: "xmark") { dismiss() } }
-            }
+            .font(.subheadline)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 8)
         }
-        .presentationDetents([.medium])
     }
 
-    private var explanation: AttributedString {
-        let texts = [item.reasoning?.confidenceAnalysis, item.reasoning?.confidenceExplanation].compactMap(\.self)
-        return SourceText.parts(of: texts.first { !$0.isEmpty } ?? fallback).reduce(into: AttributedString()) { result, part in
+    private func linked(_ text: String) -> AttributedString {
+        SourceText.parts(of: text).reduce(into: AttributedString()) { result, part in
             var text = AttributedString(part.text)
             text.link = part.url
             result += text
         }
-    }
-
-    private var fallback: String {
-        if item.confidence >= 0.8 { return "This food item was matched with high certainty using reliable nutrition databases." }
-        if item.confidence >= 0.5 {
-            return "This estimate is based on similar foods or general nutritional data. The portion size or specific variety may affect accuracy."
-        }
-        return "Limited data available for this item. The nutrition values are rough estimates based on similar foods."
     }
 }
 

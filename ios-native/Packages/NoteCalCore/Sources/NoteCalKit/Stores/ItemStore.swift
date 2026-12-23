@@ -54,7 +54,10 @@ import SwiftData
         (item.macros, item.originalMacros) = (response.correctedMacros, nil)
         item.confidence = response.confidence ?? item.confidence
         var reasoning = response.reasoning ?? item.reasoning ?? NutritionReasoning(interpretation: "", assumptions: [])
-        if response.reasoning == nil { reasoning.interpretation = response.explanation }
+        if response.reasoning == nil {
+            // The old reasons describe the numbers before the correction.
+            (reasoning.interpretation, reasoning.confidenceExplanation, reasoning.confidenceAnalysis) = (response.explanation, nil, nil)
+        }
         reasoning.dataSource = item.reasoning?.dataSource
         item.reasoning = reasoning
         return item

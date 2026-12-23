@@ -1,4 +1,5 @@
 import NoteCalKit
+import StoreKit
 import SwiftUI
 
 struct SettingsView: View {
@@ -8,9 +9,10 @@ struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var goals: UserGoals?
     @State private var settings = AppSettings()
-    @State private var lastSynced: Date?
     @State private var showsGoalsSetup = false
     @State private var showsWeight = false
+    @State private var showsPaywall = false
+    @State private var managesSubscriptions = false
     @State private var isBusy = false
     @State private var errorMessage: String?
     @State private var showsNutritionTargets = false
@@ -24,14 +26,13 @@ struct SettingsView: View {
                 if let user = session.user {
                     Section {
                         AccountRow(user: user, profile: settings.profile, isPro: session.subscriptions?.isPro == true)
-                    } footer: {
-                        if let lastSynced { Label("Last synced \(SettingsFormat.syncTime(lastSynced))", systemImage: "checkmark.icloud") }
                     }
                 }
                 Section("Account") {
                     if let goals {
                         link("Personal Info", .person) { PersonalInfoView(goals: goals, settings: settings) }
                     }
+                    if session.user != nil { proRow }
                     link("Preferences", .sliders) { PreferencesView() }
                 }
                 Section("General") {
@@ -45,12 +46,10 @@ struct SettingsView: View {
                 }
                 Section("About") {
                     LabeledContent { Text(Self.version) } label: { label("Version", .info) }
-                }
-                Section("Legal") {
                     Link(destination: URL(string: "https://notecal.app/terms")!) { label("Terms of Service", .document) }.opensLinksInApp()
                     Link(destination: URL(string: "https://notecal.app/privacy")!) { label("Privacy Policy", .shield) }.opensLinksInApp()
                 }
-                if session.user != nil { AccountActions(isBusy: $isBusy) }
+                if session.user != nil { AccountActions(isBusy: $isBusy, managesSubscriptions: $managesSubscriptions) }
             }
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
@@ -70,20 +69,32 @@ struct SettingsView: View {
         .onChange(of: session.firstSyncDone) { load() }
         .sheet(isPresented: $showsGoalsSetup, onDismiss: load) { GoalsSetupView(goals: goals, units: settings.preferredUnits) }
         .sheet(isPresented: $showsWeight, onDismiss: load) { WeightView() }
+        .fullScreenCover(isPresented: $showsPaywall) { PaywallView { showsPaywall = false } }
+        .manageSubscriptionsSheet(isPresented: $managesSubscriptions)
         .settingsErrorAlert($errorMessage)
     }
 
     private static var version: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "" }
 
+    @ViewBuilder private var proRow: some View {
+        if session.subscriptions?.isPro != true {
+            sheetRow("Upgrade to Pro", .pro) { showsPaywall = true }
+        } else if session.subscriptions?.hasActiveSubscription == true {
+            sheetRow("NoteCal Pro", .pro, value: "Active") { managesSubscriptions = true }
+        } else {
+            LabeledContent { Text("Active") } label: { label("NoteCal Pro", .pro) }
+        }
+    }
+
     private func link(_ title: String, _ icon: SettingsIcon, @ViewBuilder destination: @escaping () -> some View) -> some View {
         NavigationLink(destination: destination) { label(title, icon) }
     }
 
-    private func sheetRow(_ title: String, _ icon: SettingsIcon, action: @escaping () -> Void) -> some View {
+    private func sheetRow(_ title: String, _ icon: SettingsIcon, value: String? = nil, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack {
-                label(title, icon)
-                Spacer()
+                LabeledContent { if let value { Text(value).foregroundStyle(Color.secondary) } } label: { label(title, icon) }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 Image(systemName: "chevron.forward").font(.footnote.weight(.semibold)).foregroundStyle(Color(.tertiaryLabel)).accessibilityHidden(true)
             }
         }
@@ -97,7 +108,7 @@ struct SettingsView: View {
     private func openInitialDestination() {
         switch initialDestination {
         case .nutritionTargets where goals != nil:
-            var transaction = Transaction()
+            var transaction = SwiftUI.Transaction()
             transaction.disablesAnimations = true
             withTransaction(transaction) { showsNutritionTargets = true }
         case nil: break
@@ -111,7 +122,6 @@ struct SettingsView: View {
         do {
             goals = try GoalsStore(session: session)?.current()
             settings = try AppSettings.load(from: services.defaults)
-            lastSynced = try SyncState.load(from: services.defaults).lastPull
         } catch { errorMessage = error.localizedDescription }
     }
 }

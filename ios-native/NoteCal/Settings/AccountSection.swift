@@ -9,26 +9,19 @@ struct AccountRow: View {
     let isPro: Bool
 
     var body: some View {
+        let lines = [name, email, "Signed in with \(provider)"].compactMap { $0 }
         HStack(spacing: 14) {
-            avatar.frame(width: 48, height: 48).clipShape(.circle).accessibilityHidden(true)
+            ProfilePicture(url: photoURL, name: name ?? email)
             VStack(alignment: .leading, spacing: 2) {
-                HStack {
-                    Text(name ?? user.email ?? "").font(.headline).lineLimit(1)
-                    if isPro {
-                        HStack(spacing: 3) {
-                            Image(systemName: "sparkles")
-                            Text("Pro")
-                        }
-                            .font(.caption2.weight(.semibold))
-                            .foregroundStyle(.tint)
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 3)
-                            .background(.tint.opacity(0.12), in: .capsule)
-                            .fixedSize()
-                    }
+                HStack(spacing: 8) {
+                    Text(lines[0]).font(.headline)
+                    if isPro { ProBadge().dynamicTypeSize(...DynamicTypeSize.xxLarge) }
                 }
-                Text("Signed in with \(provider)").font(.subheadline).foregroundStyle(.secondary)
+                if lines.count > 1 {
+                    Text(lines[1]).font(.subheadline).foregroundStyle(.secondary)
+                }
             }
+            .lineLimit(1)
         }
         .accessibilityElement(children: .combine)
     }
@@ -38,19 +31,17 @@ struct AccountRow: View {
         return name.isEmpty ? nil : name
     }
 
+    private var email: String? {
+        user.email.flatMap { $0.isEmpty ? nil : $0 }
+    }
+
     private var provider: String {
         let provider = user.appMetadata["provider"]?.stringValue ?? "email"
         return provider.prefix(1).uppercased() + provider.dropFirst()
     }
 
-    private var avatar: some View {
-        let url = (user.userMetadata["avatar_url"] ?? user.userMetadata["picture"])?.stringValue.flatMap(URL.init)
-        return AsyncImage(url: url) { $0.resizable().scaledToFill() } placeholder: {
-            Text((name ?? user.email ?? "").prefix(1).uppercased())
-                .font(.title3.weight(.semibold))
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(Color(.systemGray5))
-        }
+    private var photoURL: URL? {
+        (user.userMetadata["avatar_url"] ?? user.userMetadata["picture"])?.stringValue.flatMap(URL.init)
     }
 }
 

@@ -63,6 +63,8 @@ struct HomeView: View {
             showPendingPaywall()
         }
         .onChange(of: home.day) { dismissKeyboard() }
+        // `onDismiss` is skipped when another sheet opens while Settings is closing.
+        .onChange(of: home.sheet) { loadSettings() }
         .sensoryFeedback(.impact(weight: .light), trigger: home.day)
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in home.refreshToday() }
         .sheet(item: $home.sheet, onDismiss: loadSettings) { HomeSheetView(sheet: $0, home: home, sheetZoom: sheetZoom) }

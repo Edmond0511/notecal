@@ -37,7 +37,7 @@ struct SettingsView: View {
                 Section("General") {
                     sheetRow("Goals Setup", "flag") { showsGoalsSetup = true }
                     if let goals {
-                        link("Nutrition Targets", "carrot") { NutritionTargetsView(goals: goals) }
+                        link("Nutrition Targets", "target") { NutritionTargetsView(goals: goals) }
                     }
                     sheetRow("Weight Tracking", "scalemass") { showsWeight = true }
                     link("Notifications", "bell") { NotificationsView() }

@@ -97,6 +97,13 @@ test("says so when a branded food gets an unbranded row", async () => {
   assert.equal(named.items[0].reasoning.portionNotes, "Counted as 118 g in total.");
 });
 
+test("drops filler assumptions and keeps specific ones", async () => {
+  const kept = ["Standard handful portion of 30g", "Dressed with standard Caesar dressing", "Cooked in 1 tbsp butter"];
+  const filler = ["Standard restaurant preparation", "No modifications made to ingredients", "Standard size slice"];
+  const { items } = await run([{ ...banana, assumptions: [...filler, ...kept] }]);
+  assert.deepEqual(items[0].reasoning.assumptions, kept);
+});
+
 test("a packaged food can come from Open Food Facts", async () => {
   const hit = { code: "123", product_name: "Bar", nutriments: { "energy-kcal_100g": 90 } };
   const { items, searches } = await run([{ ...banana, kind: "packaged" }], { picks: pick("off:123", 100), rows: [], hits: [hit] });

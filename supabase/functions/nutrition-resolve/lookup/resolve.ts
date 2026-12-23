@@ -17,6 +17,8 @@ const MAX_SOURCES = 4;
 const MAX_MEAL_NAME = 60;
 const USDA_URL = "https://fdc.nal.usda.gov/";
 const OFF_URL = "https://world.openfoodfacts.org/";
+// The model keeps writing these despite the prompt. A line with a number, such as "Standard portion of 30g", is useful.
+const FILLER = /^(?!.*\d).*(\bstandard\b.*\b(preparation|portions?|servings?|size|recipe)\b|\bno (modifications|changes)\b)/i;
 
 export interface Source {
   host: string;
@@ -301,7 +303,7 @@ function parseFood(raw: Record<string, unknown>): Food {
       macros: roundMacros(macros),
       reasoning: {
         interpretation: words(raw.interpretation, 2000),
-        assumptions: list(raw.assumptions).map((text) => words(text, 500)).filter(Boolean).slice(0, 20),
+        assumptions: list(raw.assumptions).map((text) => words(text, 500)).filter((text) => text && !FILLER.test(text)).slice(0, 20),
         portionNotes: words(raw.portionNotes, 2000),
         dataSource: estimateBasis(brand, isFood && !isWater && kind !== "dish"),
         confidenceExplanation: isFood ? `${level} confidence, AI estimate` : "Low confidence, not recognized as food",

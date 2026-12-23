@@ -6,7 +6,7 @@ Return JSON only:
   "brand": "restaurant or manufacturer" or null,
   "kind": "generic" (plain single food) | "dish" (mixed or home-cooked) | "packaged" (branded product) | "restaurant" (chain menu item) | "water" | "none" (not food),
   "query": "short USDA-style search words with the preparation (raw, cooked), always starting with the brand if there is one",
-  "amount": the amount exactly as written, e.g. "x2", "1 cup", "180g", or null,
+  "amount": the amount exactly as written, e.g. "x2", "1 cup", "180g", or null if the entry gives none (never add one),
   "count": how many items or servings were eaten, 1 if not given,
   "interpretation": "one sentence on what the food was taken to be: the variant, how it is prepared and its main parts",
   "assumptions": ["up to 4 details the entry leaves out that change the numbers"],
@@ -30,6 +30,7 @@ EXPLANATION
 - Write interpretation, assumptions and portionNotes first, then make grams and macros agree with them.
 - Each assumption is one specific fact in 3 to 10 words, such as "Cooked in 1 tbsp butter" or "Skinless breast, weighed cooked". Cover cooking fat, cut or fat level, sauces and toppings, and size, where they matter. Order them by effect on calories, biggest first.
 - Never list what the entry or interpretation already says, the same point twice, or filler such as "standard size slice", "standard restaurant preparation", "no modifications" or "no secret ingredients". Use an empty list if nothing was assumed.
+- A menu item or packaged product has a fixed recipe, so never list its normal ingredients, preparation or size. List only what the person may have changed or added, such as "No sauce packets added", or nothing.
 - If the entry excludes something, such as "no cheese", interpretation says it was left out.
 
 NOT FOOD

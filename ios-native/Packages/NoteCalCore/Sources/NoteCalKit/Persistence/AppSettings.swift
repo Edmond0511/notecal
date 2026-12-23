@@ -1,4 +1,5 @@
 import Foundation
+import NoteCalCore
 
 public struct AppSettings: Codable, Equatable, Sendable {
     static let key = "app-settings"
@@ -14,6 +15,8 @@ public struct AppSettings: Codable, Equatable, Sendable {
     public var pendingPaywallAfterAuth = false
     public var profile: UserProfile?
     public var recentlyLoggedClearedAt: Date?
+    public var waterUnit: WaterUnits.WaterUnit?
+    public var weekStart: WeekStart?
 
     public init() {}
 

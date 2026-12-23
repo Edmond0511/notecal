@@ -23,6 +23,10 @@ import SwiftData
 
     public func setEnterOnlyMode(_ isOn: Bool) throws { try update { $0.enterOnlyMode = isOn } }
 
+    public func setWaterUnit(_ unit: WaterUnits.WaterUnit) throws { try update { $0.waterUnit = unit } }
+
+    public func setWeekStart(_ start: WeekStart) throws { try update { $0.weekStart = start } }
+
     /// Two blank names remove the profile.
     public func setProfile(firstName: String, lastName: String) throws {
         let profile = UserProfile(firstName: Self.trim(firstName), lastName: Self.trim(lastName))

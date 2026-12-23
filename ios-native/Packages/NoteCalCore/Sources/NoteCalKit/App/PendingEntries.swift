@@ -62,7 +62,7 @@ import SwiftData
             switch result {
             case .success(let response):
                 (record.status, record.errorReason) = (response.errors == nil ? .ok : .error, nil)
-                (record.inlineKcal, record.items) = (response.totals.kcal, response.resolved)
+                (record.inlineKcal, record.items, record.mealName) = (response.totals.kcal, response.resolved, response.mealName)
             case .failure(let error):
                 (record.status, record.errorReason) = (.error, Self.reason(for: error))
             }

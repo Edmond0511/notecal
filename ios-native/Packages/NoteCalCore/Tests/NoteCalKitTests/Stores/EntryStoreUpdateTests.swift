@@ -27,7 +27,7 @@ private let day = "20260115"
         try await store.applyDocument(date: day, content: original)
         let id = try #require(try entries(session).first).id
         try await store.updateEntry(id: id, rawText: "toast")
-        #expect(try entries(session).first?.status == .pending)
+        #expect(try entries(session).first?.status == .pending && entries(session).first?.mealName == nil)
         await fixture.resolver.open()
         try await eventually { try entries(session).first?.status == .ok }
         #expect(try entries(session).first?.rawText == "toast" && fixture.state(userA).dirty.food_entries == [id])

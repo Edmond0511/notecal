@@ -7,6 +7,8 @@ public struct Entry: Codable, Equatable, Sendable {
     public var id: String
     public var date: DayKey
     public var rawText: String
+    /// A short name for `rawText`, which stays the source of truth.
+    public var mealName: String?
     public var inlineKcal: Double?
     public var status: EntryStatus
     public var errorReason: ErrorReason?
@@ -14,9 +16,10 @@ public struct Entry: Codable, Equatable, Sendable {
     public var createdAt: Date
     public var updatedAt: Date
 
-    public init(id: String, date: DayKey, rawText: String, inlineKcal: Double? = nil, status: EntryStatus,
+    public init(id: String, date: DayKey, rawText: String, mealName: String? = nil, inlineKcal: Double? = nil, status: EntryStatus,
                 errorReason: ErrorReason? = nil, items: [FoodItem], createdAt: Date, updatedAt: Date) {
         (self.id, self.date, self.rawText, self.inlineKcal, self.status) = (id, date, rawText, inlineKcal, status)
+        self.mealName = mealName
         (self.errorReason, self.items, self.createdAt, self.updatedAt) = (errorReason, items, createdAt, updatedAt)
     }
 }

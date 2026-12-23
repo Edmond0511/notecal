@@ -42,7 +42,7 @@ import SwiftData
     public func updateEntry(id: String, rawText: String) async throws {
         guard let record = try entries([id]).first else { return }
         let hasFood = EntryParsing.foodText(fromLine: rawText) != nil
-        (record.rawText, record.updatedAt) = (rawText, .now)
+        (record.rawText, record.mealName, record.updatedAt) = (rawText, nil, .now)
         if hasFood {
             (record.status, record.errorReason) = (.pending, nil)
             // `PendingEntries` skips entries that still hold a water item.

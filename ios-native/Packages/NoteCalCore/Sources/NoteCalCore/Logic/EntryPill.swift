@@ -15,6 +15,12 @@ public struct EntryPill: Equatable, Identifiable, Sendable {
     /// Where the line starts in the note, in UTF-16 units.
     public let offset: Int
     public let content: Content
+    /// A short name that can stand in for the line.
+    public let name: String?
+
+    public init(id: String, offset: Int, content: Content, name: String? = nil) {
+        (self.id, self.offset, self.content, self.name) = (id, offset, content, name)
+    }
 
     /// Repeated lines take entries in order. A line that is still being typed has no entry yet.
     public static func pills(for document: String, entries: [Entry], isOnline: Bool) -> [EntryPill] {
@@ -23,7 +29,7 @@ public struct EntryPill: Equatable, Identifiable, Sendable {
         for line in document.components(separatedBy: "\n") {
             if let text = EntryParsing.entryLines(in: line).first, unmatched[text]?.isEmpty == false,
                let entry = unmatched[text]?.removeFirst(), let content = content(of: entry, isOnline: isOnline) {
-                pills.append(EntryPill(id: entry.id, offset: offset, content: content))
+                pills.append(EntryPill(id: entry.id, offset: offset, content: content, name: entry.status == .ok ? entry.mealName : nil))
             }
             offset += line.utf16.count + 1
         }

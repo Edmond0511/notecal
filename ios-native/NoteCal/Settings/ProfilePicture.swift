@@ -6,7 +6,7 @@ struct ProfilePicture: View {
 
     var body: some View {
         AsyncImage(url: url) { $0.resizable().scaledToFill() } placeholder: { placeholder }
-            .frame(width: 52, height: 52)
+            .frame(width: 44, height: 44)
             .clipShape(.circle)
             .dynamicTypeSize(.large)
             .accessibilityHidden(true)
@@ -15,7 +15,7 @@ struct ProfilePicture: View {
     @ViewBuilder private var placeholder: some View {
         if let letter = name?.first {
             Text(letter.uppercased())
-                .font(.title2.weight(.semibold))
+                .font(.title3.weight(.semibold))
                 .foregroundStyle(.white)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(LinearGradient(

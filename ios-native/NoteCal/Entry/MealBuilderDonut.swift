@@ -5,10 +5,10 @@ import SwiftUI
 struct MealBuilderDonut: View {
     let macros: Macros
 
-    private var rows: [(name: String, grams: Double, kcal: Double, icon: String, color: Color)] {
-        [("Protein", macros.protein, macros.protein * 4, "fish.fill", .onboardingProtein),
-         ("Carbs", macros.carbs, macros.carbs * 4, "laurel.leading", .onboardingCarbs),
-         ("Fat", macros.fat, macros.fat * 9, "drop.fill", .onboardingFat)]
+    private var rows: [(name: String, grams: Double, kcal: Double, nutrient: ItemMath.Nutrient)] {
+        [("Protein", macros.protein, macros.protein * 4, .protein),
+         ("Carbs", macros.carbs, macros.carbs * 4, .carbs),
+         ("Fat", macros.fat, macros.fat * 9, .fat)]
     }
 
     private func rounded(_ value: Double) -> String { NumberFormat.jsString(NumberFormat.jsRound(value)) }
@@ -21,7 +21,7 @@ struct MealBuilderDonut: View {
                     SectorMark(angle: .value("Calories", 1), innerRadius: .ratio(0.84)).foregroundStyle(Color(.systemGray5))
                 } else {
                     ForEach(rows, id: \.name) { row in
-                        SectorMark(angle: .value("Calories", row.kcal), innerRadius: .ratio(0.84), angularInset: 1).foregroundStyle(row.color)
+                        SectorMark(angle: .value("Calories", row.kcal), innerRadius: .ratio(0.84), angularInset: 1).foregroundStyle(row.nutrient.color)
                     }
                 }
             }
@@ -38,7 +38,7 @@ struct MealBuilderDonut: View {
             VStack(spacing: 8) {
                 ForEach(rows, id: \.name) { row in
                     HStack {
-                        Image(systemName: row.icon).foregroundStyle(row.color).frame(width: 20).accessibilityHidden(true)
+                        NutrientIcon(row.nutrient, size: 20)
                         Text(row.name).foregroundStyle(.secondary)
                         Spacer()
                         Text("\(rounded(row.grams))g").fontWeight(.semibold)

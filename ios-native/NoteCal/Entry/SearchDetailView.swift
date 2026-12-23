@@ -126,9 +126,9 @@ struct SearchDetailView: View {
     private var nutrition: some View {
         let macros = pick.macros
         let rows: [(name: String, grams: Double, kcal: Double, color: Color, value: WritableKeyPath<EntryBuilders.MacroOverrides, Double?>)] = [
-            ("Protein", macros.protein, macros.protein * 4, .onboardingProtein, \.protein),
-            ("Carbs", macros.carbs, macros.carbs * 4, .onboardingCarbs, \.carbs),
-            ("Fat", macros.fat, macros.fat * 9, .onboardingFat, \.fat),
+            ("Protein", macros.protein, macros.protein * 4, ItemMath.Nutrient.protein.color, \.protein),
+            ("Carbs", macros.carbs, macros.carbs * 4, ItemMath.Nutrient.carbs.color, \.carbs),
+            ("Fat", macros.fat, macros.fat * 9, ItemMath.Nutrient.fat.color, \.fat),
         ]
         return HStack(spacing: 24) {
             Button { edit("Calories", macros.kcal, \.kcal) } label: {

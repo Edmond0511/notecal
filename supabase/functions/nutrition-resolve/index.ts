@@ -314,6 +314,7 @@ interface FoodItem {
 interface NutritionData {
   items: FoodItem[];
   totals: Macros;
+  mealName?: string;
   tokens?: number;
 }
 
@@ -676,9 +677,9 @@ function streamFood(
         );
       };
       try {
-        const { items, totals, tokens = 0 } = await lookUpFood(foodText, supabase, send);
+        const { items, totals, tokens = 0, mealName } = await lookUpFood(foodText, supabase, send);
         logApiUsage(supabase, pendingRowId, tokens, calculateCost(tokens), "success", startTime);
-        send("result", { resolved: items, totals });
+        send("result", { resolved: items, totals, mealName });
       } catch (error) {
         const details = error instanceof Error ? error.message : "Unknown error";
         console.error(`[Stream] len=${foodText.length} | Error: ${details}`);

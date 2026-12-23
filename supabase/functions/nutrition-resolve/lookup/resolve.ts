@@ -14,6 +14,7 @@ const SPLIT_MS = 8000;
 const TOTAL_MS = 10_000;
 const MAX_LOOKUPS = 6;
 const MAX_SOURCES = 3;
+const MAX_MEAL_NAME = 60;
 const USDA_URL = "https://fdc.nal.usda.gov/";
 const OFF_URL = "https://world.openfoodfacts.org/";
 
@@ -65,7 +66,7 @@ interface Match {
 export async function resolveFood(
   entry: string | Photo,
   services: Services,
-): Promise<{ items: Item[]; totals: ItemMacros; tokens: number }> {
+): Promise<{ items: Item[]; totals: ItemMacros; mealName?: string; tokens: number }> {
   const { ask, cache, fetchPage } = services;
   const deadline = Date.now() + TOTAL_MS;
   const isPhoto = typeof entry !== "string";
@@ -122,7 +123,8 @@ export async function resolveFood(
     const match = matches.get(food);
     return match ? withSource(food, match, isPhoto) : food.item;
   });
-  return { items, totals: addUp(items), tokens };
+  const mealName = words(record(split.json).mealName, MAX_MEAL_NAME);
+  return { items, totals: addUp(items), ...(mealName && { mealName }), tokens };
 }
 
 async function lookUp(

@@ -21,8 +21,8 @@ const burgerSite = {
 
 async function run(
   foods: unknown,
-  { picks, rows = [usdaRow], hits = [], pages = {}, icons = {}, usdaKey = "key", entry = "entry" }: {
-    picks?: unknown; rows?: unknown[]; hits?: unknown[]; usdaKey?: string; entry?: string | Photo;
+  { picks, mealName, rows = [usdaRow], hits = [], pages = {}, icons = {}, usdaKey = "key", entry = "entry" }: {
+    picks?: unknown; mealName?: unknown; rows?: unknown[]; hits?: unknown[]; usdaKey?: string; entry?: string | Photo;
     pages?: Record<string, string>; icons?: Record<string, string>;
   } = {},
 ) {
@@ -31,7 +31,7 @@ async function run(
   const asks: { user: string; photo?: Photo }[] = [];
   const searches: string[] = [];
   const cached = new Map(Object.entries(icons).map(([host, icon]) => [`icon:${host}`, icon]));
-  const answers = [{ foods }, picks];
+  const answers = [{ foods, mealName }, picks];
   const result = await resolveFood(entry, {
     ask: async (_system, user, _timeoutMs, photo) => {
       asks.push({ user, photo });
@@ -182,4 +182,10 @@ test("a photo is sent to the AI, keeps its visible portion and never sounds cert
 test("a photo without food has no items", async () => {
   const { items } = await run([{ ...banana, kind: "none" }], { entry: { base64: "AAAA", mimeType: "image/jpeg" } });
   assert.deepEqual(items, []);
+});
+
+test("passes on a meal name without links, and leaves out a missing one", async () => {
+  assert.equal((await run([banana], { mealName: "Banana [bowl](https://evil.example)" })).mealName?.includes("http"), false);
+  assert.equal((await run([banana], { mealName: "Banana bowl" })).mealName, "Banana bowl");
+  for (const mealName of [null, undefined, "", 5]) assert.equal("mealName" in await run([banana], { mealName }), false);
 });

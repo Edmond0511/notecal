@@ -24,16 +24,16 @@ struct FoldedLineView: View {
             ForEach(Array(model.rows.enumerated()), id: \.offset) { row, image in
                 let shown = motion.row(row)
                 Image(uiImage: image)
-                    .blur(radius: reduceMotion ? 0 : 6 * (1 - shown))
-                    .opacity(shown)
+                    .blur(radius: reduceMotion ? 0 : 4.5 * (1 - shown))
+                    .opacity(FoldMotion.opacity(shown))
                     .offset(y: Double(row) * model.rowHeight * (reduceMotion ? 1 : shown))
             }
             Text(model.name)
                 .font(.body)
                 .lineLimit(1)
                 .fixedSize()
-                .blur(radius: reduceMotion ? 0 : 7 * (1 - motion.name))
-                .opacity(motion.name)
+                .blur(radius: reduceMotion ? 0 : 4.5 * (1 - motion.name))
+                .opacity(FoldMotion.opacity(motion.name))
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         // The text view already reads out what the user typed.

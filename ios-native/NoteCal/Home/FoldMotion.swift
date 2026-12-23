@@ -3,7 +3,7 @@ enum FoldMotion {
     case folding(Double)
     case opening(Double)
 
-    static let foldTime = 0.85
+    static let foldTime = 0.65
     private static let openTime = 0.5
 
     var isDone: Bool {
@@ -23,21 +23,21 @@ enum FoldMotion {
     /// 1 while the typed row is sharp and in its place, 0 once it is gone. The first row waits for the others.
     func row(_ row: Int) -> Double {
         switch self {
-        case .folding(let time): row == 0 ? 1 - ramp(time, 0.2, 0.72) : 1 - ramp(time, 0, 0.48)
+        case .folding(let time): row == 0 ? 1 - ramp(time, 0.15, 0.55) : 1 - ramp(time, 0, 0.37)
         case .opening(let time): ramp(time, 0.1, 0.5)
         }
     }
 
     var name: Double {
         switch self {
-        case .folding(let time): ramp(time, 0.25, 0.85)
+        case .folding(let time): ramp(time, 0.19, 0.65)
         case .opening(let time): 1 - ramp(time, 0, 0.25)
         }
     }
 
     func openHeight(isReduced: Bool) -> Double {
         switch self {
-        case .folding(let time): isReduced ? 0 : 1 - ramp(time, 0.08, 0.68)
+        case .folding(let time): isReduced ? 0 : 1 - ramp(time, 0.06, 0.52)
         case .opening(let time): isReduced ? 1 : ramp(time, 0, 0.45)
         }
     }

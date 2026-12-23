@@ -13,7 +13,7 @@ import { searchUsda } from "./usda.ts";
 const SPLIT_MS = 8000;
 const TOTAL_MS = 10_000;
 const MAX_LOOKUPS = 6;
-const MAX_SOURCES = 3;
+const MAX_SOURCES = 4;
 const MAX_MEAL_NAME = 60;
 const USDA_URL = "https://fdc.nal.usda.gov/";
 const OFF_URL = "https://world.openfoodfacts.org/";

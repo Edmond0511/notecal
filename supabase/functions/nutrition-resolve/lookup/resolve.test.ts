@@ -189,3 +189,15 @@ test("passes on a meal name without links, and leaves out a missing one", async 
   assert.equal((await run([banana], { mealName: "Banana bowl" })).mealName, "Banana bowl");
   for (const mealName of [null, undefined, "", 5]) assert.equal("mealName" in await run([banana], { mealName }), false);
 });
+
+test("reports at most four sites", async () => {
+  const names = ["One", "Two", "Three", "Four", "Five"];
+  const foods = names.map((name) => ({ ...burger, name: `${name} Big Stack`, brand: name, brandDomain: `${name.toLowerCase()}.com` }));
+  const pages = Object.fromEntries(foods.flatMap(({ brandDomain }) => {
+    const page = `https://www.${brandDomain}/menu/big-stack`;
+    return [[`https://www.${brandDomain}/sitemap.xml`, `<loc>${page}</loc>`], [page, "<p>Big Stack has 550 calories</p>"]];
+  }));
+  const { items, events } = await run(foods, { pages });
+  assert.deepEqual(items.map(({ source }) => source), Array(5).fill("brand"));
+  assert.equal(events[0].length, 4);
+});

@@ -4,15 +4,14 @@ import SwiftUI
 struct NutritionTargetsView: View {
     @Environment(AppSession.self) private var session
     @Environment(\.dismiss) private var dismiss
-    private let goals: UserGoals
-
+    @State private var goals: UserGoals
     @State private var draft: NutritionTargetsDraft
     @State private var isSaving = false
     @State private var errorMessage: String?
     @State private var saved = false
 
     init(goals: UserGoals) {
-        self.goals = goals
+        _goals = State(initialValue: goals)
         _draft = State(initialValue: NutritionTargetsDraft(goals: goals))
     }
 

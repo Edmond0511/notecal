@@ -12,7 +12,7 @@ struct TargetsStep: View {
         VStack(spacing: 12) {
             VStack(spacing: 4) {
                 HStack {
-                    Image(systemName: "flame.fill").font(.title).foregroundStyle(Color.onboardingCalories)
+                    NutrientIcon(.kcal, size: 34)
                     Text(text(goals.targetKcal)).font(.system(size: 48, weight: .bold)).monospacedDigit()
                 }
                 Text("Calories").foregroundStyle(.secondary)
@@ -21,9 +21,9 @@ struct TargetsStep: View {
             .onboardingCard()
             .accessibilityElement(children: .combine)
             HStack(spacing: 12) {
-                macro("Protein", goals.targetProtein, "fish.fill", .onboardingProtein)
-                macro("Fat", goals.targetFat, "drop.fill", .onboardingFat)
-                macro("Carbs", goals.targetCarbs, "leaf.fill", .onboardingCarbs)
+                macro("Protein", goals.targetProtein, .protein)
+                macro("Fat", goals.targetFat, .fat)
+                macro("Carbs", goals.targetCarbs, .carbs)
             }
             breakdown
             profile
@@ -33,9 +33,9 @@ struct TargetsStep: View {
         } message: { Text("\($0.description)\n\n\($0.formula)") }
     }
 
-    private func macro(_ title: String, _ grams: Double, _ symbol: String, _ color: Color) -> some View {
+    private func macro(_ title: String, _ grams: Double, _ nutrient: ItemMath.Nutrient) -> some View {
         VStack(spacing: 6) {
-            Image(systemName: symbol).foregroundStyle(color)
+            NutrientIcon(nutrient, size: 24)
             Text("\(text(grams))g").font(.title3.bold()).monospacedDigit()
             Text(title).font(.subheadline).foregroundStyle(.secondary)
         }

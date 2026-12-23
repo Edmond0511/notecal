@@ -1,12 +1,5 @@
 import SwiftUI
 
-extension Color {
-    static let onboardingCalories = Color(red: 1, green: 107 / 255, blue: 53 / 255)
-    static let onboardingProtein = Color(red: 74 / 255, green: 144 / 255, blue: 217 / 255)
-    static let onboardingFat = Color(red: 245 / 255, green: 166 / 255, blue: 35 / 255)
-    static let onboardingCarbs = Color(red: 155 / 255, green: 107 / 255, blue: 158 / 255)
-}
-
 extension View {
     func onboardingCard() -> some View {
         frame(maxWidth: .infinity, alignment: .leading)

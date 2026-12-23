@@ -30,7 +30,7 @@ struct EntryPillView: View {
             Text(Self.thinking).capsule(.clear).hidden()
                 // An overlay adds no width; a wider pill would make the whole note wrap again.
                 .overlay(alignment: .leading) {
-                    SourceFan(sources: Array(model.sources.prefix(SourceFan.capacity(in: model.room))), isOpen: model.content == .calculating)
+                    SourceFan(sources: model.sources, isOpen: model.content == .calculating, room: model.room)
                         .fixedSize()
                         .alignmentGuide(.leading) { $0[.trailing] - 3 }
                 }

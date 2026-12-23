@@ -7,14 +7,17 @@ struct SourceFan: View {
     static let spacing = 13.0
     private static let closedOffset = 24.0
     private static let behindWord = 40.0
+    private static let fade = 28.0
 
     let sources: [LookupSource]
     let isOpen: Bool
+    /// Free width between the food text and "Thinking".
+    let room: Double
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    /// How many circles fit in `room` points.
-    static func capacity(in room: Double) -> Int { room < size ? 0 : 1 + Int((room - size) / spacing) }
+    private var width: Double { Self.size + Double(sources.count - 1) * Self.spacing }
+    private var coversText: Bool { !sources.isEmpty && width > room }
 
     var body: some View {
         ZStack(alignment: .trailing) {
@@ -29,11 +32,22 @@ struct SourceFan: View {
             }
         }
         .blur(radius: isOpen || reduceMotion ? 0 : 5)
+        .background(alignment: .trailing) { if coversText { textFade } }
         .opacity(isOpen ? 1 : 0)
         .animation(.smooth(duration: 0.4), value: isOpen)
         .animation(reduceMotion ? .smooth(duration: 0.4) : .spring(duration: 0.55, bounce: 0.3), value: sources)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+    }
+
+    /// Fades the food text into the page before it reaches the circles.
+    private var textFade: some View {
+        HStack(spacing: 0) {
+            LinearGradient(colors: [Color(.systemGroupedBackground).opacity(0), Color(.systemGroupedBackground)], startPoint: .leading, endPoint: .trailing)
+                .frame(width: Self.fade)
+            Color(.systemGroupedBackground)
+        }
+        .frame(width: width + Self.fade, height: Self.size + 4)
     }
 
     @ViewBuilder private func icon(of source: LookupSource) -> some View {

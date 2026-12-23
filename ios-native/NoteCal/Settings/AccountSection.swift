@@ -9,19 +9,19 @@ struct AccountRow: View {
 
     var body: some View {
         let lines = [name, email, "Signed in with \(provider)"].compactMap { $0 }
-        HStack(spacing: 14) {
+        HStack(spacing: 12) {
             ProfilePicture(url: photoURL, name: name ?? email)
             VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 8) {
-                    Text(lines[0]).font(.headline)
-                    if isPro { ProBadge().dynamicTypeSize(...DynamicTypeSize.xxLarge) }
-                }
+                Text(lines[0]).font(.headline)
                 if lines.count > 1 {
                     Text(lines[1]).font(.subheadline).foregroundStyle(.secondary)
                 }
             }
             .lineLimit(1)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if isPro { ProBadge().dynamicTypeSize(...DynamicTypeSize.xxLarge) }
         }
+        .padding(.vertical, 4)
         .accessibilityElement(children: .combine)
     }
 

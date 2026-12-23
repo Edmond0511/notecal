@@ -4,12 +4,16 @@ import SwiftUI
 struct NutritionTargetsView: View {
     @Environment(AppSession.self) private var session
     @Environment(\.dismiss) private var dismiss
+    @State private var goals: UserGoals
     @State private var draft: NutritionTargetsDraft
     @State private var isSaving = false
     @State private var errorMessage: String?
     @State private var saved = false
 
-    init(goals: UserGoals) { _draft = State(initialValue: NutritionTargetsDraft(goals: goals)) }
+    init(goals: UserGoals) {
+        _goals = State(initialValue: goals)
+        _draft = State(initialValue: NutritionTargetsDraft(goals: goals))
+    }
 
     var body: some View {
         Form {
@@ -38,14 +42,16 @@ struct NutritionTargetsView: View {
         .navigationTitle("Nutrition Targets")
         .navigationBarTitleDisplayMode(.inline)
         .sensoryFeedback(.success, trigger: saved)
-        .safeAreaBar(edge: .bottom) {
-            Button(action: save) { Text("Save Goals").frame(maxWidth: .infinity) }
-                .buttonStyle(.glassProminent)
-                .controlSize(.large)
-                .disabled(isSaving)
-                .padding()
-        }
+        .safeAreaBar(edge: .bottom) { if draft.hasChanges(from: goals) { saveButton } }
         .settingsErrorAlert($errorMessage)
+    }
+
+    private var saveButton: some View {
+        Button(action: save) { Text("Save Goals").frame(maxWidth: .infinity) }
+            .buttonStyle(.glassProminent)
+            .controlSize(.large)
+            .disabled(isSaving)
+            .padding()
     }
 
     private var waterTip: some View {

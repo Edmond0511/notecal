@@ -57,6 +57,11 @@ public struct NutritionTargetsDraft: Equatable, Sendable {
 
     public var isModified: Bool { NutrientTarget.allCases.contains { isShown($0) && number($0) != calculated[$0] } }
 
+    public func hasChanges(from goals: UserGoals) -> Bool {
+        let stored = Self(goals: goals)
+        return enabled != stored.enabled || NutrientTarget.allCases.contains { isShown($0) && number($0) != stored.number($0) }
+    }
+
     public mutating func reset() { texts = calculated.mapValues(NumberFormat.jsString) }
 
     /// Leaves out macros that match the calculated ones, so they keep following the goals. Nil when nothing is left.

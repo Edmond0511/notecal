@@ -47,4 +47,43 @@ struct NutritionTargetsDraftTests {
         #expect(!draft.isModified && draft.enabled == [.fiber])
         #expect(draft.manualTargets == ManualTargets(fiber: 25))
     }
+
+    @Test(arguments: [nil, ManualTargets(kcal: 1900.4, sodium: 2000, water: 2500), ManualTargets(kcal: 2300, protein: 128)])
+    func hasNoChangesWhenOpened(manual: ManualTargets?) {
+        let goals = goals(manual: manual)
+        #expect(!NutritionTargetsDraft(goals: goals).hasChanges(from: goals))
+    }
+
+    @Test func editingAValueIsAChangeUntilUndone() {
+        let goals = goals(manual: ManualTargets(kcal: 1900, water: 2500))
+        var draft = NutritionTargetsDraft(goals: goals)
+        for (target, edited, original) in [(NutrientTarget.kcal, "2000", "1900"), (.protein, "", "128"), (.water, "3", "2,5")] {
+            draft[target] = edited
+            #expect(draft.hasChanges(from: goals))
+            draft[target] = original
+            #expect(!draft.hasChanges(from: goals))
+        }
+    }
+
+    @Test func switchingANutrientIsAChangeUntilUndone() {
+        let goals = goals(manual: ManualTargets(fiber: 40))
+        var draft = NutritionTargetsDraft(goals: goals)
+        draft.enabled = [.fiber, .sugar]
+        #expect(draft.hasChanges(from: goals))
+        draft[.sugar] = "30"
+        draft.enabled = [.fiber]
+        #expect(!draft.hasChanges(from: goals))
+        draft.enabled = []
+        #expect(draft.hasChanges(from: goals))
+    }
+
+    @Test func resetIsAChangeOnlyWithStoredManualTargets() {
+        for (manual, isChange) in [(ManualTargets(kcal: 1900), true), (ManualTargets(kcal: 0), true), (nil, false)] {
+            let goals = goals(manual: manual)
+            var draft = NutritionTargetsDraft(goals: goals)
+            draft[.protein] = "150"
+            draft.reset()
+            #expect(draft.hasChanges(from: goals) == isChange)
+        }
+    }
 }

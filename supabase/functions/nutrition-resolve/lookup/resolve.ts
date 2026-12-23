@@ -17,8 +17,8 @@ const MAX_SOURCES = 4;
 const MAX_MEAL_NAME = 60;
 const USDA_URL = "https://fdc.nal.usda.gov/";
 const OFF_URL = "https://world.openfoodfacts.org/";
-// The model keeps writing these despite the prompt. A line with a number, such as "Standard portion of 30g", is useful.
-const FILLER = /^(?!.*\d).*(\bstandard\b.*\b(preparation|portions?|servings?|size|recipe)\b|\bno (modifications|changes)\b)/i;
+// The model keeps writing these despite the prompt. Only a line that is all filler may match.
+const FILLER = /^(standard( \S+){0,3} (preparation|portions?|servings?|sizes?|recipe)( slice| (was |were )?used)?|no (modifications|changes)( made( to \S+)?)?)\.?$/i;
 
 export interface Source {
   host: string;

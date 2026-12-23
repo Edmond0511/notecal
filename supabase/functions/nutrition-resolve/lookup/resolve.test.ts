@@ -98,8 +98,8 @@ test("says so when a branded food gets an unbranded row", async () => {
 });
 
 test("drops filler assumptions and keeps specific ones", async () => {
-  const kept = ["Standard handful portion of 30g", "Dressed with standard Caesar dressing", "Cooked in 1 tbsp butter"];
-  const filler = ["Standard restaurant preparation", "No modifications made to ingredients", "Standard size slice"];
+  const kept = ["Standard handful portion of 30g", "Cooked in butter, standard portion", "Standard recipe with butter and cream"];
+  const filler = ["Standard restaurant preparation", "No modifications made to ingredients", "Standard size slice", "Standard Chipotle portion sizes used"];
   const { items } = await run([{ ...banana, assumptions: [...filler, ...kept] }]);
   assert.deepEqual(items[0].reasoning.assumptions, kept);
 });

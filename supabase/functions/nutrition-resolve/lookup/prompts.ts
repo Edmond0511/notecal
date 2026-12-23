@@ -2,7 +2,7 @@ export const SPLIT_PROMPT = `You are an expert nutritionist. Split a food entry 
 
 Return JSON only:
 {"foods":[{
-  "name": "food name with brand, size, variant and how it was cooked, but no quantity, e.g. \\"McDonald's Medium French Fries\\"",
+  "name": "food name with brand, size and variant, but no quantity, e.g. \\"McDonald's Medium French Fries\\"",
   "brand": "restaurant or manufacturer" or null,
   "kind": "generic" (plain single food) | "dish" (mixed or home-cooked) | "packaged" (branded product) | "restaurant" (chain menu item) | "water" | "none" (not food),
   "query": "short USDA-style search words with the preparation (raw, cooked), always starting with the brand if there is one",
@@ -20,7 +20,7 @@ Return JSON only:
 "mealName": "short name for the whole entry" or null if it names no food}
 
 RULES
-- The name stays the dish the person wrote, including how it was cooked: "2 eggs scrambled w butter" is "Scrambled eggs with butter", never "Large chicken eggs".
+- A generic food or dish keeps the name the person wrote, including how it was cooked: "2 eggs scrambled w butter" is "Scrambled eggs with butter", never "Large chicken eggs". A restaurant or packaged item uses its official product name, with no added cooking words.
 - Use official values for brands and restaurants. For a range, use the median. Check kcal against 4 x protein + 4 x carbs + 9 x fat, plus alcohol.
 - Use a standard portion if no amount is given. "8 piece nuggets" is one item: put the size in the name and count 1.
 - A meal or combo becomes one food per part. A dish with its listed fillings stays one food.
@@ -31,7 +31,7 @@ EXPLANATION
 - Each assumption is one specific fact in 3 to 10 words, such as "Cooked in 1 tbsp butter" or "Skinless breast, weighed cooked". Cover cooking fat, cut or fat level, sauces and toppings, and size, where they matter. Order them by effect on calories, biggest first.
 - Never list what the entry or interpretation already says, the same point twice, or filler such as "standard size slice", "standard restaurant preparation", "no modifications" or "no secret ingredients". Use an empty list if nothing was assumed.
 - A menu item or packaged product has a fixed recipe, so never list its normal ingredients, preparation or size. List only what the person may have changed or added, such as "No sauce packets added", or nothing.
-- If the entry excludes something, such as "no cheese", interpretation says it was left out.
+- If the entry excludes something, such as "no cheese", both name and interpretation say it was left out.
 
 NOT FOOD
 - For a bare number, a random word, gibberish, a question, or anything else that names no food, return one food with kind "none", the original text as name, count, grams, confidence and all macros 0, and the reason in interpretation. Do not stretch: "3" is not "3 eggs".
@@ -64,6 +64,7 @@ export const PICK_PROMPT = `For each item choose the database candidate that is 
 - For plain unbranded foods prefer type "Foundation or SR Legacy". For mixed dishes prefer "Survey".
 - A plain food must never match a branded or flavoured product.
 - A branded item may match an unbranded candidate only if it is the same kind of food.
+- Reject a candidate that includes a calorie-heavy part the item leaves out, such as cheese for "no cheese".
 - If no candidate truly matches, use null.
 
 "grams" is the total the person ate, or ml if the candidate is per 100ml. If the item's amount gives a weight or volume, use it. Otherwise, if the candidate lists the size of that amount (its serving or portions), use that size times the count. Otherwise use the item's grams.

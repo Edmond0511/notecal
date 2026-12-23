@@ -42,7 +42,6 @@ struct SettingsView: View {
                     sheetRow("Weight Tracking", "scalemass") { showsWeight = true }
                     link("Notifications", "bell") { NotificationsView() }
                     link("Apple Health", "heart") { AppleHealthView() }
-                    link("Calendar Legend", "calendar") { CalendarLegendView() }
                 }
                 Section("About") {
                     LabeledContent { Text(Self.version) } label: { label("Version", "info.circle") }

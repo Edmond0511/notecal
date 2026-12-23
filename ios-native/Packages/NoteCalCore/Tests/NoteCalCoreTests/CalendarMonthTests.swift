@@ -2,17 +2,17 @@ import Foundation
 import Testing
 @testable import NoteCalCore
 
-struct CalendarDotsTests {
+struct CalendarMonthTests {
     @Test(arguments: [
-        (900, .green), (5000, .green), (899, .yellow), (500, .yellow), (499, .red), (1, .red), (0, nil), (-5, nil),
-    ] as [(Double, CalendarDots.Dot?)])
-    func colorFollowsTheShareOfTheTarget(consumed: Double, dot: CalendarDots.Dot?) {
-        #expect(CalendarDots.dot(consumed: consumed, target: 1000) == dot)
+        (1, .under), (899, .under), (900, .onGoal), (1000, .onGoal), (1001, .over), (0, nil), (-5, nil),
+    ] as [(Double, CalendarMonth.Status?)])
+    func statusFollowsTheShareOfTheTarget(consumed: Double, status: CalendarMonth.Status?) {
+        #expect(CalendarMonth.Status(consumed: consumed, target: 1000) == status)
     }
 
-    @Test func noDotWithoutATarget() {
-        #expect(CalendarDots.dot(consumed: 500, target: 0) == nil)
-        #expect(CalendarDots.dot(consumed: 500, target: -1) == nil)
+    @Test func noStatusWithoutATarget() {
+        #expect(CalendarMonth.Status(consumed: 500, target: 0) == nil)
+        #expect(CalendarMonth.Status(consumed: 500, target: -1) == nil)
     }
 
     @Test(arguments: [
@@ -22,7 +22,7 @@ struct CalendarDotsTests {
         ("20240229", "20240128", "20240302", 35),
     ] as [(DayKey, DayKey, DayKey, Int)])
     func gridHasWholeWeeksFromSunday(day: DayKey, first: DayKey, last: DayKey, count: Int) {
-        let days = CalendarDots.monthGrid(containing: day)
+        let days = CalendarMonth.grid(containing: day)
         #expect(days.first == first)
         #expect(days.last == last)
         #expect(days.count == count)
@@ -30,6 +30,6 @@ struct CalendarDotsTests {
     }
 
     @Test func malformedDayHasNoGrid() {
-        #expect(CalendarDots.monthGrid(containing: "abc").isEmpty)
+        #expect(CalendarMonth.grid(containing: "abc").isEmpty)
     }
 }

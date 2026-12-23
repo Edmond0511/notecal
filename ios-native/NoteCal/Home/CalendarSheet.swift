@@ -34,7 +34,7 @@ struct CalendarSheet: View {
         .sensoryFeedback(.impact(weight: .light), trigger: monthOffset)
         .sensoryFeedback(.impact(weight: .light), trigger: showsWheel)
         // Fits six weeks on the smallest phone, where half the screen does not.
-        .presentationDetents([.height(430), .large])
+        .presentationDetents([.height(480), .large])
     }
 
     private var shownDate: Date {
@@ -57,15 +57,11 @@ struct CalendarSheet: View {
     }
 
     private var month: some View {
-        VStack(spacing: 12) {
-            MonthGrid(month: DayKeys.key(for: shownDate), selection: selection, select: select)
-                .highPriorityGesture(DragGesture(minimumDistance: 20).onEnded { drag in
-                    guard abs(drag.translation.width) > abs(drag.translation.height) else { return }
-                    monthOffset += drag.translation.width < 0 ? 1 : -1
-                })
-            NavigationLink { CalendarLegendView() } label: { Label("Calendar Legend", systemImage: "info.circle") }
-                .font(.subheadline)
-        }
+        MonthView(month: DayKeys.key(for: shownDate), selection: selection, select: select)
+            .highPriorityGesture(DragGesture(minimumDistance: 20).onEnded { drag in
+                guard abs(drag.translation.width) > abs(drag.translation.height) else { return }
+                monthOffset += drag.translation.width < 0 ? 1 : -1
+            })
     }
 
     private var wheel: some View {
@@ -87,7 +83,7 @@ struct CalendarSheet: View {
     }
 }
 
-private struct MonthGrid: View {
+private struct MonthView: View {
     let month: DayKey
     let selection: DayKey
     let select: (DayKey) -> Void
@@ -97,7 +93,7 @@ private struct MonthGrid: View {
 
     init(month: DayKey, selection: DayKey, select: @escaping (DayKey) -> Void) {
         (self.month, self.selection, self.select) = (month, selection, select)
-        days = CalendarDots.monthGrid(containing: month)
+        days = CalendarMonth.grid(containing: month)
         let (first, last) = (days.first ?? month, days.last ?? month)
         _entries = Query(filter: #Predicate { $0.date >= first && $0.date <= last })
     }
@@ -108,43 +104,80 @@ private struct MonthGrid: View {
         let kcal = entries.reduce(into: [DayKey: Double]()) { sums, entry in
             if entry.status == .ok { sums[entry.date, default: 0] += entry.inlineKcal ?? 0 }
         }
-        LazyVGrid(columns: Array(repeating: GridItem(spacing: 0), count: 7), spacing: 0) {
-            ForEach(["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], id: \.self) {
-                Text($0).font(.footnote.weight(.semibold)).foregroundStyle(.secondary).accessibilityHidden(true)
+        VStack(spacing: 12) {
+            LazyVGrid(columns: Array(repeating: GridItem(spacing: 0), count: 7), spacing: 2) {
+                ForEach(["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], id: \.self) {
+                    Text($0).font(.footnote.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.6).foregroundStyle(.secondary).accessibilityHidden(true)
+                }
+                ForEach(days, id: \.self) { day in
+                    cell(day, isToday: day == today, kcal: target > 0 ? kcal[day] ?? 0 : 0, target: target)
+                }
             }
-            ForEach(days, id: \.self) { day in
-                cell(day, isToday: day == today, kcal: target > 0 ? kcal[day] ?? 0 : 0, target: target)
+            Divider()
+            HStack(spacing: 24) {
+                key("Under", .under, fill: 0.6)
+                key("On goal", .onGoal, fill: 1)
+                key("Over", .over, fill: 1)
             }
+            .font(.caption)
+            .foregroundStyle(.secondary)
         }
     }
 
     private func cell(_ day: DayKey, isToday: Bool, kcal: Double, target: Double) -> some View {
         let isSelected = day == selection, isInMonth = day.prefix(6) == month.prefix(6)
-        let dot = isInMonth ? CalendarDots.dot(consumed: kcal, target: target) : nil
+        let status = isInMonth ? CalendarMonth.Status(consumed: kcal, target: target) : nil
         return Button { select(day) } label: {
-            VStack(spacing: 2) {
-                Text(String(Int(day.suffix(2)) ?? 0))
-                    .font(.system(size: 16, weight: isSelected || isToday ? .semibold : .regular))
-                    .monospacedDigit()
-                    .foregroundStyle(isSelected ? AnyShapeStyle(.background) : isInMonth || isToday ? AnyShapeStyle(.primary) : AnyShapeStyle(.tertiary))
-                    .frame(width: 34, height: 34)
-                    .background { if isSelected { Circle().fill(Color.primary) } }
-                    .overlay { if isToday, !isSelected { Circle().strokeBorder(Color.primary, lineWidth: 1.5) } }
-                Circle().fill(dot?.color ?? .clear).frame(width: 5, height: 5)
-            }
-            .frame(maxWidth: .infinity, minHeight: 44)
-            .contentShape(.rect)
+            Text(String(Int(day.suffix(2)) ?? 0))
+                .font(.callout.weight(isSelected || isToday ? .semibold : .regular))
+                .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                .foregroundStyle(isSelected ? AnyShapeStyle(.white) : isInMonth || isToday ? AnyShapeStyle(.primary) : AnyShapeStyle(.tertiary))
+                .frame(width: 26, height: 26)
+                .frame(width: 38, height: 38)
+                .background {
+                    // The sheet's glass washes `.primary` fills out to grey.
+                    if isSelected { Circle().fill(Color.accentColor).padding(status == nil ? 0 : 5) }
+                    else if isToday { Circle().fill(.quaternary).padding(status == nil ? 0 : 5) }
+                }
+                .overlay { if let status { ProgressRing(value: kcal, target: target, lineWidth: 3, color: status.color) } }
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(label(day, isToday: isToday, isSelected: isSelected, kcal: kcal))
+        .accessibilityLabel(label(day, isToday: isToday, isSelected: isSelected, kcal: kcal, status: status))
     }
 
-    private func label(_ day: DayKey, isToday: Bool, isSelected: Bool, kcal: Double) -> String {
+    private func key(_ title: String, _ status: CalendarMonth.Status, fill: Double) -> some View {
+        HStack(spacing: 4) {
+            ProgressRing(value: fill, target: 1, lineWidth: 3, color: status.color).frame(width: 16, height: 16).accessibilityHidden(true)
+            Text(title)
+        }
+    }
+
+    private func label(_ day: DayKey, isToday: Bool, isSelected: Bool, kcal: Double, status: CalendarMonth.Status?) -> String {
         var parts = [DayKeys.date(from: day)?.formatted(.dateTime.month(.wide).day().locale(.calendar)) ?? day]
         if isToday { parts.append("today") }
         if isSelected { parts.append("selected") }
         if kcal > 0 { parts.append("\(NumberFormat.jsString(NumberFormat.jsRound(kcal))) calories") }
+        switch status {
+        case .under: parts.append("under goal")
+        case .onGoal: parts.append("on goal")
+        case .over: parts.append("over goal")
+        case nil: break
+        }
         return parts.joined(separator: ", ")
+    }
+}
+
+private extension CalendarMonth.Status {
+    var color: Color {
+        switch self {
+        case .under: Color(hex: 0xF7A35C)
+        case .onGoal: Color(hex: 0x4FB5A5)
+        case .over: Color(hex: 0xF56F7C)
+        }
     }
 }
 

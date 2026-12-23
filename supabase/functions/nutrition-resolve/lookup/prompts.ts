@@ -16,7 +16,8 @@ Return JSON only:
   "assumptions": ["up to 3 short assumptions, e.g. raw weight, standard portion"],
   "portionNotes": "one short sentence on how the amount was read",
   "commonPortions": [{"label": "1 cup", "grams": 240}] with 3 to 5 portions that suit the food, one of them "100g"
-}]}
+}],
+"mealName": "short name for the whole entry" or null if it names no food}
 
 RULES
 - Use official values for brands and restaurants. For a range, use the median. Check kcal against 4 x protein + 4 x carbs + 9 x fat, plus alcohol.
@@ -31,7 +32,13 @@ WATER
 - Kind "water" is plain drinking water only, including typos and other names: watr, h2o, agua, sparkling, mineral or soda water, seltzer, club soda, and water with a slice of lemon or cucumber and no sweetener.
 - Give macros.water in ml: 1 L = 1000, 1 fl oz = 29.5735, 1 cup = 240, 1 glass = 250, 1 bottle = 500. With no amount assume 250 and say so. Confidence is at least 0.9.
 - Coconut water, watermelon, water chestnuts, rose water, vitamin or sweetened water, juice, milk, soda, tea, coffee, alcohol, shakes, sports and energy drinks are normal foods, never water.
-- In a mixed entry, water is its own food.`;
+- In a mixed entry, water is its own food.
+
+MEAL NAME
+- What a person would call this entry, in sentence case, without amounts, calories or filler words. Fix typos.
+- It must fit in 30 characters. If it is longer, drop words: first drinks and sides, then toppings and variants, never the brand.
+- Name one or two real foods from the entry, the ones with the most calories. "whopper, fries, nachos, apple" is "Whopper and nachos". Never use "combo", "meal", "mix", "snacks" or "fast food", and never add a food that is not in the entry.
+- Keep a restaurant or brand that the entry names, spelled properly, and shorten a long product name: "wendys classic asiago ranch chicken sandwich" is "Wendy's asiago ranch sandwich".`;
 
 export const PHOTO_PROMPT = `${SPLIT_PROMPT}
 

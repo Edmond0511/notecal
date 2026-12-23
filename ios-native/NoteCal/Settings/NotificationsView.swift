@@ -11,9 +11,9 @@ struct NotificationsView: View {
     var body: some View {
         Form {
             Section {
-                Toggle("Enable Notifications", isOn: Binding { settings.notificationsEnabled } set: { isOn in
+                Toggle(isOn: Binding { settings.notificationsEnabled } set: { isOn in
                     update { isDenied = try await $0.setNotificationsEnabled(isOn) != isOn }
-                })
+                }) { Label { Text("Enable Notifications") } icon: { SettingsIcon.bell } }
             }
             if settings.notificationsEnabled {
                 Section("Meal Reminders") {

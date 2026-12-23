@@ -65,7 +65,7 @@ struct EntryDetailTotal: View {
                         HStack(spacing: 8) { title; Spacer(minLength: 0); calories }
                         VStack(alignment: .leading, spacing: 2) { title; calories }.frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    Image(systemName: isExpanded ? "chevron.up" : "chevron.down").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
+                    Image(systemName: isExpanded ? "chevron.up" : "chevron.down").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary).accessibilityHidden(true)
                 }
                 .font(.headline)
                 .tapArea(top: 16, leading: 16, bottom: isExpanded ? 8 : 16, trailing: 16)

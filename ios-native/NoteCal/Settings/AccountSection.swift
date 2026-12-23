@@ -1,6 +1,5 @@
 import Auth
 import NoteCalKit
-import StoreKit
 import SwiftUI
 
 struct AccountRow: View {
@@ -47,12 +46,10 @@ struct AccountRow: View {
 
 struct AccountActions: View {
     private enum Prompt {
-        case clearCache, cacheCleared(Int), deleteAccount, subscriptionContinues, deleteForGood, deleteFailed(String)
+        case deleteAccount, subscriptionContinues, deleteForGood, deleteFailed(String)
 
         var title: String {
             switch self {
-            case .clearCache: "Clear nutrition cache?"
-            case .cacheCleared: "Cache cleared"
             case .deleteAccount: "Delete Account?"
             case .subscriptionContinues: "Your subscription will continue"
             case .deleteForGood: "Are you sure?"
@@ -62,8 +59,6 @@ struct AccountActions: View {
 
         var message: String {
             switch self {
-            case .clearCache: "This removes cached AI nutrition resolutions on this device. Future entries will be re-resolved by the AI."
-            case .cacheCleared(let count): "\(count) cached entr\(count == 1 ? "y" : "ies") removed."
             case .deleteAccount: "This will permanently delete your account and all associated data. This action cannot be undone."
             case .subscriptionContinues:
                 "Deleting your account won't cancel your subscription. It's managed by Apple and will keep billing until you cancel it in Settings → Apple ID → Subscriptions."
@@ -77,16 +72,14 @@ struct AccountActions: View {
 
     @Environment(AppSession.self) private var session
     @Binding var isBusy: Bool
+    @Binding var managesSubscriptions: Bool
     @State private var work: Work?
     @State private var prompt: Prompt?
     @State private var showsPrompt = false
-    @State private var managesSubscriptions = false
-    @State private var successes = 0
     @State private var failures = 0
 
     var body: some View {
         Section {
-            row("Clear Cache") { ask(.clearCache) }
             row("Sign Out", isWorking: work == .signingOut, action: signOut)
             row("Delete Account", isWorking: work == .deleting, role: .destructive) {
                 // Apple keeps billing a subscription after the account is gone.
@@ -95,8 +88,6 @@ struct AccountActions: View {
         }
         .disabled(isBusy)
         .alert(prompt?.title ?? "", isPresented: $showsPrompt, presenting: prompt, actions: buttons) { Text($0.message) }
-        .manageSubscriptionsSheet(isPresented: $managesSubscriptions)
-        .sensoryFeedback(.success, trigger: successes)
         .sensoryFeedback(.error, trigger: failures)
     }
 
@@ -109,9 +100,6 @@ struct AccountActions: View {
 
     @ViewBuilder private func buttons(_ prompt: Prompt) -> some View {
         switch prompt {
-        case .clearCache:
-            Button("Cancel", role: .cancel) {}
-            Button("Clear", role: .destructive, action: clearCache)
         case .deleteAccount:
             Button("Cancel", role: .cancel) {}
             Button("Delete Account", role: .destructive) { ask(.deleteForGood) }
@@ -122,7 +110,7 @@ struct AccountActions: View {
         case .deleteForGood:
             Button("Cancel", role: .cancel) {}
             Button("Yes, Delete Everything", role: .destructive, action: deleteAccount)
-        case .cacheCleared, .deleteFailed:
+        case .deleteFailed:
             Button("OK") {}
         }
     }
@@ -130,13 +118,6 @@ struct AccountActions: View {
     /// Waits a turn, because an alert cannot open while the button of another one is still closing it.
     private func ask(_ next: Prompt) {
         Task { (prompt, showsPrompt) = (next, true) }
-    }
-
-    private func clearCache() {
-        guard let services = session.services else { return }
-        let count = NutritionCache(defaults: services.defaults).clear(userId: services.userID)
-        successes += 1
-        ask(.cacheCleared(count))
     }
 
     private func signOut() {

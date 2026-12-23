@@ -14,7 +14,7 @@ struct SettingsFormatTests {
     }
 
     @Test(arguments: [
-        ("en_US", 15, "3:05 PM"), ("en_US", 14, "yesterday at 3:05 PM"), ("en_US", 5, "Jan 5 at 3:05 PM"),
+        ("en_US", 15, "3:05 PM"), ("en_US", 14, "Yesterday at 3:05 PM"), ("en_US", 5, "Jan 5 at 3:05 PM"),
         ("en_GB", 15, "15:05"), ("en_GB", 5, "5 Jan at 15:05"),
     ])
     func showsTheLastSyncInTheDeviceLocale(locale: String, day: Int, expected: String) {

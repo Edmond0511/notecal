@@ -1,12 +1,12 @@
 import Foundation
 
 public enum SettingsFormat {
-    /// "3:05 PM", "yesterday at 3:05 PM" or "Jan 5 at 3:05 PM", with the time and date as `locale` writes them.
+    /// "3:05 PM", "Yesterday at 3:05 PM" or "Jan 5 at 3:05 PM", with the time and date as `locale` writes them.
     public static func syncTime(_ date: Date, now: Date = .now, calendar: Calendar = .current, locale: Locale = .current) -> String {
         var style = Date.FormatStyle(locale: locale, calendar: calendar, timeZone: calendar.timeZone)
         let time = date.formatted(style.hour().minute())
         if calendar.isDate(date, inSameDayAs: now) { return time }
-        if let yesterday = calendar.date(byAdding: .day, value: -1, to: now), calendar.isDate(date, inSameDayAs: yesterday) { return "yesterday at \(time)" }
+        if let yesterday = calendar.date(byAdding: .day, value: -1, to: now), calendar.isDate(date, inSameDayAs: yesterday) { return "Yesterday at \(time)" }
         style = style.month(.abbreviated).day()
         return "\(date.formatted(style)) at \(time)"
     }

@@ -1,4 +1,4 @@
-The nutrient icons in NoteCal/Assets.xcassets are adapted from Lucide, Tabler Icons and Phosphor Icons.
+The nutrient and Settings icons in NoteCal/Assets.xcassets are adapted from Lucide, Tabler Icons and Phosphor Icons.
 
 === Lucide ===
 

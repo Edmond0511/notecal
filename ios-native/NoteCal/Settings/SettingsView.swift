@@ -30,25 +30,25 @@ struct SettingsView: View {
                 }
                 Section("Account") {
                     if let goals {
-                        link("Personal Info", "person") { PersonalInfoView(goals: goals, settings: settings) }
+                        link("Personal Info", .person) { PersonalInfoView(goals: goals, settings: settings) }
                     }
-                    link("Preferences", "slider.horizontal.3") { PreferencesView() }
+                    link("Preferences", .sliders) { PreferencesView() }
                 }
                 Section("General") {
-                    sheetRow("Goals Setup", "flag") { showsGoalsSetup = true }
+                    sheetRow("Goals Setup", .flag) { showsGoalsSetup = true }
                     if let goals {
-                        link("Nutrition Targets", "target") { NutritionTargetsView(goals: goals) }
+                        link("Nutrition Targets", .target) { NutritionTargetsView(goals: goals) }
                     }
-                    sheetRow("Weight Tracking", "scalemass") { showsWeight = true }
-                    link("Notifications", "bell") { NotificationsView() }
-                    link("Apple Health", "heart") { AppleHealthView() }
+                    sheetRow("Weight Tracking", .scale) { showsWeight = true }
+                    link("Notifications", .bell) { NotificationsView() }
+                    link("Apple Health", .heart) { AppleHealthView() }
                 }
                 Section("About") {
-                    LabeledContent { Text(Self.version) } label: { label("Version", "info.circle") }
+                    LabeledContent { Text(Self.version) } label: { label("Version", .info) }
                 }
                 Section("Legal") {
-                    Link(destination: URL(string: "https://notecal.app/terms")!) { label("Terms of Service", "doc.text") }.opensLinksInApp()
-                    Link(destination: URL(string: "https://notecal.app/privacy")!) { label("Privacy Policy", "checkmark.shield") }.opensLinksInApp()
+                    Link(destination: URL(string: "https://notecal.app/terms")!) { label("Terms of Service", .document) }.opensLinksInApp()
+                    Link(destination: URL(string: "https://notecal.app/privacy")!) { label("Privacy Policy", .shield) }.opensLinksInApp()
                 }
                 if session.user != nil { AccountActions(isBusy: $isBusy) }
             }
@@ -75,21 +75,23 @@ struct SettingsView: View {
 
     private static var version: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "" }
 
-    private func link(_ title: String, _ symbol: String, @ViewBuilder destination: @escaping () -> some View) -> some View {
-        NavigationLink(destination: destination) { label(title, symbol) }
+    private func link(_ title: String, _ icon: SettingsIcon, @ViewBuilder destination: @escaping () -> some View) -> some View {
+        NavigationLink(destination: destination) { label(title, icon) }
     }
 
-    private func sheetRow(_ title: String, _ symbol: String, action: @escaping () -> Void) -> some View {
+    private func sheetRow(_ title: String, _ icon: SettingsIcon, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack {
-                label(title, symbol)
+                label(title, icon)
                 Spacer()
                 Image(systemName: "chevron.forward").font(.footnote.weight(.semibold)).foregroundStyle(Color(.tertiaryLabel)).accessibilityHidden(true)
             }
         }
     }
 
-    private func label(_ title: String, _ symbol: String) -> some View { Label(title, systemImage: symbol).foregroundStyle(Color.primary) }
+    private func label(_ title: String, _ icon: SettingsIcon) -> some View {
+        Label { Text(title) } icon: { icon }.foregroundStyle(Color.primary)
+    }
 
     /// After `load`, because both screens start from the stored goals.
     private func openInitialDestination() {

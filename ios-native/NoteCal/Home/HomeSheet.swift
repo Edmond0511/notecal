@@ -24,12 +24,12 @@ struct HomeSheetView: View {
     @ViewBuilder private var content: some View {
         switch sheet {
         case .settings: SettingsView()
-        case .calendar: CalendarSheet(selection: $home.day)
+        case .calendar: CalendarSheet(selection: $home.day, weekStart: home.settings.weekStart ?? .sunday)
         case .goals: GoalsPopupView(date: home.day)
         case .barcode: BarcodeSheet(date: home.day)
         case .photo: FoodPhotoSheet { home.photoAnalysis.start(session: session, date: home.day, load: $0) }
         case .search: SearchSheet(date: home.day)
-        case .water: WaterSheet(date: home.day)
+        case .water: WaterSheet(date: home.day, unit: home.settings.waterUnit ?? .ml)
         case .weight: WeightView(openToLog: true)
         case .savedEntries: SavedEntriesSheet(date: home.day)
         case .entry(let id): EntryDetailSheet(entryID: id)

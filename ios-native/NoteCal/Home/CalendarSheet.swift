@@ -5,6 +5,7 @@ import SwiftUI
 struct CalendarSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Binding var selection: DayKey
+    let weekStart: WeekStart
     /// Months from the selected day, so a short month never moves the day for the months after it.
     @State private var monthOffset = 0
     @State private var showsWheel = false
@@ -57,7 +58,7 @@ struct CalendarSheet: View {
     }
 
     private var month: some View {
-        MonthView(month: DayKeys.key(for: shownDate), selection: selection, select: select)
+        MonthView(month: DayKeys.key(for: shownDate), weekStart: weekStart, selection: selection, select: select)
             .highPriorityGesture(DragGesture(minimumDistance: 20).onEnded { drag in
                 guard abs(drag.translation.width) > abs(drag.translation.height) else { return }
                 monthOffset += drag.translation.width < 0 ? 1 : -1
@@ -91,9 +92,9 @@ private struct MonthView: View {
     @Query private var entries: [FoodEntryRecord]
     @Query private var goals: [GoalsRecord]
 
-    init(month: DayKey, selection: DayKey, select: @escaping (DayKey) -> Void) {
+    init(month: DayKey, weekStart: WeekStart, selection: DayKey, select: @escaping (DayKey) -> Void) {
         (self.month, self.selection, self.select) = (month, selection, select)
-        days = CalendarMonth.grid(containing: month)
+        days = CalendarMonth.grid(containing: month, weekStart: weekStart)
         let (first, last) = (days.first ?? month, days.last ?? month)
         _entries = Query(filter: #Predicate { $0.date >= first && $0.date <= last })
     }
@@ -106,7 +107,7 @@ private struct MonthView: View {
         }
         VStack(spacing: 12) {
             LazyVGrid(columns: Array(repeating: GridItem(spacing: 0), count: 7), spacing: 2) {
-                ForEach(["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], id: \.self) {
+                ForEach(weekdays, id: \.self) {
                     Text($0).font(.footnote.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.6).foregroundStyle(.secondary).accessibilityHidden(true)
                 }
                 ForEach(days, id: \.self) { day in
@@ -122,6 +123,10 @@ private struct MonthView: View {
             .font(.caption)
             .foregroundStyle(.secondary)
         }
+    }
+
+    private var weekdays: [String] {
+        days.prefix(7).compactMap { DayKeys.date(from: $0)?.formatted(.dateTime.weekday(.abbreviated).locale(.calendar)) }
     }
 
     private func cell(_ day: DayKey, isToday: Bool, kcal: Double, target: Double) -> some View {
@@ -187,5 +192,5 @@ private extension Locale {
 
 #Preview {
     @Previewable @State var day = DayKeys.key(for: .now)
-    CalendarSheet(selection: $day).modelContainer(for: [FoodEntryRecord.self, GoalsRecord.self], inMemory: true)
+    CalendarSheet(selection: $day, weekStart: .sunday).modelContainer(for: [FoodEntryRecord.self, GoalsRecord.self], inMemory: true)
 }

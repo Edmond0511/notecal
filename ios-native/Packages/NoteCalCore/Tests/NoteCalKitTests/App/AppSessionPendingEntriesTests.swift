@@ -27,7 +27,7 @@ actor GatedResolver: NutritionResolving {
         texts.append(text)
         if !isOpen { await withCheckedContinuation { waiting.append($0) } }
         if let failure { throw failure }
-        return NutritionResolveResponse(resolved: [], totals: Macros(kcal: 70, protein: 6, fat: 5, carbs: 1))
+        return NutritionResolveResponse(resolved: [], totals: Macros(kcal: 70, protein: 6, fat: 5, carbs: 1), mealName: "Name of \(text)")
     }
 }
 
@@ -77,6 +77,7 @@ actor GatedResolver: NutritionResolving {
         #expect(await resolver.texts == ["egg"])
         #expect(try storedEntry("1", in: container).status == .ok && storedEntry("1", in: container).inlineKcal == 70)
         #expect(try storedEntry("1", in: container).updatedAt > date)
+        #expect(try storedEntry("1", in: container).mealName == "Name of egg")
     }
 
     @Test func entryEditedWhileInFlightIsNotOverwritten() async throws {

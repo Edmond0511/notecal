@@ -2,6 +2,7 @@ import Foundation
 
 public struct FoodEntryRow: Codable, Equatable, Sendable {
     public var id, userID, date, rawText: String
+    @Nullable public var mealName: String?
     @Nullable public var inlineKcal: Numeric?
     public var status: String
     @Nullable public var items: JSONColumn?
@@ -9,19 +10,20 @@ public struct FoodEntryRow: Codable, Equatable, Sendable {
     @Nullable public var deletedAt: Date? = nil
 
     enum CodingKeys: String, CodingKey {
-        case id, date, status, items, userID = "user_id", rawText = "raw_text", inlineKcal = "inline_kcal"
+        case id, date, status, items, userID = "user_id", rawText = "raw_text", mealName = "meal_name", inlineKcal = "inline_kcal"
         case createdAt = "created_at", updatedAt = "updated_at", deletedAt = "deleted_at"
     }
 
     public init(_ value: Entry, userID: String, now _: Date = .now) throws {
         (id, self.userID, date, rawText) = (value.id, userID, value.date, value.rawText)
+        mealName = value.mealName
         inlineKcal = value.inlineKcal.map(Numeric.init)
         items = try JSONColumn(value.items)
         (status, createdAt, updatedAt) = (value.status.rawValue, value.createdAt, value.updatedAt)
     }
 
     public func value() throws -> Entry {
-        Entry(id: id, date: date, rawText: rawText, inlineKcal: inlineKcal?.value,
+        Entry(id: id, date: date, rawText: rawText, mealName: mealName, inlineKcal: inlineKcal?.value,
               status: try enumValue(status, CodingKeys.status), items: try items?.decode([FoodItem].self) ?? [],
               createdAt: createdAt, updatedAt: updatedAt)
     }

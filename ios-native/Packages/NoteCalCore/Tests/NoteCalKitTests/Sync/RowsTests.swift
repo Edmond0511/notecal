@@ -9,7 +9,7 @@ private let item = FoodItem(id: "1-item-0-2", entryId: "1", label: "Egg \"large\
                             macros: macros, confidence: 0.9, citations: [Citation(provider: "USDA", url: "https://example.com/a")])
 private let mealItem = CustomMealItem(id: "m1", label: "Oats", source: .local, sourceId: "", servingGrams: 40, macros: macros)
 
-private let entry = Entry(id: "1", date: "20260115", rawText: "2 eggs", inlineKcal: 155.5, status: .ok, items: [item],
+private let entry = Entry(id: "1", date: "20260115", rawText: "2 eggs", mealName: "Eggs", inlineKcal: 155.5, status: .ok, items: [item],
                           createdAt: created, updatedAt: updated)
 private let document = Document(date: "20260115", content: "2 eggs\ntea", lastModified: updated)
 private let saved = SavedEntry(id: "2", rawText: "2 eggs", items: [item], totalKcal: 155.5, createdAt: created, lastUsedAt: updated,
@@ -70,7 +70,7 @@ private func expectKeys(_ row: some Encodable, _ keys: String) throws {
         (bareGoals.proteinPreference, bareGoals.carbPreference) = (nil, nil)
         let bareEntryRow = try FoodEntryRow(bareEntry, userID: "u")
         let bareGoalsRow = try UserGoalsRow(bareGoals, preferredUnits: .metric, userID: "u")
-        try expectKeys(bareEntryRow, "id user_id date raw_text inline_kcal status items created_at updated_at deleted_at")
+        try expectKeys(bareEntryRow, "id user_id date raw_text meal_name inline_kcal status items created_at updated_at deleted_at")
         try expectKeys(documentRow, "user_id date content last_modified deleted_at")
         try expectKeys(savedRow, "id user_id raw_text items total_kcal usage_count created_at last_used_at deleted_at")
         try expectKeys(mealRow, "id user_id name items total_macros usage_count created_at updated_at last_used_at deleted_at")

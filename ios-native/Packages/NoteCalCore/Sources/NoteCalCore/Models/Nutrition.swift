@@ -99,8 +99,9 @@ public struct NutritionResolveResponse: Codable, Equatable, Sendable {
     public var resolved: [FoodItem]
     public var totals: Macros
     public var errors: [String]?
+    public var mealName: String?
 
-    public init(resolved: [FoodItem], totals: Macros, errors: [String]? = nil) {
-        (self.resolved, self.totals, self.errors) = (resolved, totals, errors)
+    public init(resolved: [FoodItem], totals: Macros, errors: [String]? = nil, mealName: String? = nil) {
+        (self.resolved, self.totals, self.errors, self.mealName) = (resolved, totals, errors, mealName)
     }
 }

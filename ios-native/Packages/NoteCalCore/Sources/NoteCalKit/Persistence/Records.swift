@@ -6,6 +6,7 @@ public final class FoodEntryRecord {
     @Attribute(.unique) public var id: String = ""
     public var date: DayKey = ""
     public var rawText: String = ""
+    public var mealName: String?
     public var inlineKcal: Double?
     public var status: EntryStatus = EntryStatus.pending
     public var errorReason: Entry.ErrorReason?
@@ -16,12 +17,13 @@ public final class FoodEntryRecord {
     public init(_ value: Entry) { update(from: value) }
 
     public var value: Entry {
-        Entry(id: id, date: date, rawText: rawText, inlineKcal: inlineKcal, status: status, errorReason: errorReason,
-              items: items, createdAt: createdAt, updatedAt: updatedAt)
+        Entry(id: id, date: date, rawText: rawText, mealName: mealName, inlineKcal: inlineKcal, status: status,
+              errorReason: errorReason, items: items, createdAt: createdAt, updatedAt: updatedAt)
     }
 
     public func update(from value: Entry) {
         (id, date, rawText, inlineKcal, status) = (value.id, value.date, value.rawText, value.inlineKcal, value.status)
+        mealName = value.mealName
         (errorReason, items, createdAt, updatedAt) = (value.errorReason, value.items, value.createdAt, value.updatedAt)
     }
 }

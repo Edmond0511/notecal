@@ -12,34 +12,6 @@ extension ItemMath.Nutrient {
         default: "g"
         }
     }
-
-    var symbol: String {
-        switch self {
-        case .kcal: "flame.fill"
-        case .protein: "fish.fill"
-        case .fat: "drop.fill"
-        case .carbs: "leaf.fill"
-        case .fiber: "carrot.fill"
-        case .sugar: "cube.fill"
-        case .sodium: "circle.grid.3x3.fill"
-        case .potassium: "bolt.fill"
-        case .water: "waterbottle.fill"
-        }
-    }
-
-    var color: Color {
-        switch self {
-        case .kcal: .onboardingCalories
-        case .protein: .onboardingProtein
-        case .fat: .onboardingFat
-        case .carbs: .onboardingCarbs
-        case .fiber: Color(red: 176 / 255, green: 140 / 255, blue: 90 / 255)
-        case .sugar: Color(red: 212 / 255, green: 104 / 255, blue: 126 / 255)
-        case .sodium: Color(red: 104 / 255, green: 152 / 255, blue: 190 / 255)
-        case .potassium: Color(red: 114 / 255, green: 168 / 255, blue: 104 / 255)
-        case .water: Color(red: 123 / 255, green: 163 / 255, blue: 168 / 255)
-        }
-    }
 }
 
 struct EntryDetailNutrientEditor: View {

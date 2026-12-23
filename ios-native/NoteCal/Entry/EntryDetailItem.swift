@@ -60,7 +60,7 @@ struct EntryDetailItem: View {
                 let value = NumberFormat.jsString(NumberFormat.jsRound(nutrient.value(in: item.macros) ?? 0))
                 Button { onEdit(.nutrient(nutrient, item)) } label: {
                     VStack(spacing: 2) {
-                        Image(systemName: nutrient.symbol).font(.caption).foregroundStyle(nutrient.color)
+                        NutrientIcon(nutrient, size: 18)
                         Text(value + (nutrient == .kcal ? "" : nutrient.unit)).font(.headline).monospacedDigit()
                         Text(nutrient == .kcal ? "cal" : nutrient.rawValue).font(.caption).foregroundStyle(.secondary)
                     }

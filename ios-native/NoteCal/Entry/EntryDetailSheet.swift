@@ -59,14 +59,12 @@ struct EntryDetailSheet: View {
                 DisclosureGroup {
                     ForEach([.protein, .fat, .carbs] + micros, id: \.self) { nutrient in
                         LabeledContent { Text("\(whole(ItemMath.total(nutrient, of: entry.items)))\(nutrient.unit)") } label: {
-                            Label { Text(nutrient.title) } icon: { Image(systemName: nutrient.symbol).foregroundStyle(nutrient.color) }
+                            Label { Text(nutrient.title) } icon: { NutrientIcon(nutrient) }
                         }
                     }
                 } label: {
                     LabeledContent { Text("\(whole(entry.inlineKcal ?? 0)) cal").foregroundStyle(.primary) } label: {
-                        Label { Text("Total Calories") } icon: {
-                            Image(systemName: ItemMath.Nutrient.kcal.symbol).foregroundStyle(ItemMath.Nutrient.kcal.color)
-                        }
+                        Label { Text("Total Calories") } icon: { NutrientIcon(.kcal) }
                     }
                     .font(.headline)
                 }

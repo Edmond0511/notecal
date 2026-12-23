@@ -76,7 +76,7 @@ struct NutritionTargetsView: View {
                 Text(target.unit)
             }
         } label: {
-            Label { Text(target.label) } icon: { Image(systemName: target.symbol).foregroundStyle(target.color) }
+            Label { Text(target.label) } icon: { NutrientIcon(target.nutrient) }
         }
     }
 
@@ -95,31 +95,17 @@ struct NutritionTargetsView: View {
 }
 
 private extension NutrientTarget {
-    var symbol: String {
+    var nutrient: ItemMath.Nutrient {
         switch self {
-        case .kcal: "flame.fill"
-        case .protein: "fish.fill"
-        case .fat: "drop.fill"
-        case .carbs: "leaf.fill"
-        case .fiber: "tree.fill"
-        case .sugar: "cube.fill"
-        case .sodium: "square.stack.3d.up.fill"
-        case .potassium: "bolt.fill"
-        case .water: "waterbottle.fill"
-        }
-    }
-
-    var color: Color {
-        switch self {
-        case .kcal: .onboardingCalories
-        case .protein: .onboardingProtein
-        case .fat: .onboardingFat
-        case .carbs: .onboardingCarbs
-        case .fiber: .brown
-        case .sugar: .pink
-        case .sodium: .indigo
-        case .potassium: .green
-        case .water: .cyan
+        case .kcal: .kcal
+        case .protein: .protein
+        case .fat: .fat
+        case .carbs: .carbs
+        case .fiber: .fiber
+        case .sugar: .sugar
+        case .sodium: .sodium
+        case .potassium: .potassium
+        case .water: .water
         }
     }
 }

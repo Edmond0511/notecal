@@ -15,7 +15,7 @@ struct AccountRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 8) {
                     Text(lines[0]).font(.headline)
-                    if isPro { ProBadge() }
+                    if isPro { ProBadge().dynamicTypeSize(...DynamicTypeSize.xxLarge) }
                 }
                 if lines.count > 1 {
                     Text(lines[1]).font(.subheadline).foregroundStyle(.secondary)

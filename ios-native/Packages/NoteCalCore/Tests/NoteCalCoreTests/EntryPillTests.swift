@@ -21,6 +21,14 @@ struct EntryPillTests {
         #expect(pills.map(\.id) == ["1", "3", "2"] && pills.map(\.offset) == [3, 8, 16])
     }
 
+    @Test func onlyFinishedEntriesHaveAName() {
+        for status in [EntryStatus.ok, .pending, .error] {
+            var long = entry("1", "2 eggs n toast", status)
+            long.mealName = "Eggs and toast"
+            #expect(EntryPill.pills(for: long.rawText, entries: [long], isOnline: true).first?.name == (status == .ok ? "Eggs and toast" : nil))
+        }
+    }
+
     @Test func resolvedText() {
         #expect(content(entry("1", "egg", kcal: 70.4)) == .calories("70 cal"))
         #expect(content(entry("1", "water", kcal: 0, water: 250)) == .water("250ml"))

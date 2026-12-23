@@ -7,12 +7,11 @@ import SwiftUI
 /// Home with a signed-in user, a seeded temporary store and a fake nutrition lookup. Nothing reaches a server.
 struct HomePreview: View {
     private static let note = """
-    - 2 scrambled eggs with butter
-    - grilled salmon, 180g
-    - iced latte with oat milk, 16oz
-    - handful of almonds
-    - big mac
-    - leftover chicken pad thai, half
+    banana
+    big mac and a banana
+    chick-fil-a spicy deluxe chicken sandwich no pickles
+    had like 2 eggs scrambled w butter + toast n some oj
+    chipotle bowl chicken white rice black beans corn salsa guac no cheese
     """
 
     var isPro = true
@@ -64,8 +63,13 @@ private struct PreviewRemote: SyncRemote, PhotoStorage {
     func remove(_ paths: [String]) async throws {}
 }
 
-/// Text with "bad" fails.
+/// Text with "bad" fails. The names are saved answers from the real model, so previews never spend Gemini credits.
 private struct PreviewNutrition: NutritionResolving {
+    private static let names = [
+        "chick-fil-a": "Chick-fil-A spicy deluxe sandwich", "2 eggs": "Scrambled eggs and toast",
+        "chipotle": "Chipotle chicken bowl", "pepperoni": "Pepperoni pizza and wings",
+    ]
+
     func resolve(text: String, onSources: @escaping @Sendable ([LookupSource]) async -> Void) async throws -> NutritionResolveResponse {
         try await Task.sleep(for: .seconds(1.5))
         await onSources([LookupSource(host: "a.example"), LookupSource(host: "b.example")])
@@ -76,7 +80,8 @@ private struct PreviewNutrition: NutritionResolving {
         try await Task.sleep(for: .seconds(0.6))
         let macros = Macros(kcal: Double(text.count) * 20, protein: 6, fat: 5, carbs: 12)
         let item = FoodItem(id: "", entryId: "", label: text, qty: 1, unit: "serving", source: .ai, sourceId: "", macros: macros, confidence: 0.9)
-        return NutritionResolveResponse(resolved: [item], totals: macros, errors: text.contains("bad") ? ["failed"] : nil)
+        return NutritionResolveResponse(resolved: [item], totals: macros, errors: text.contains("bad") ? ["failed"] : nil,
+                                        mealName: Self.names.first { text.contains($0.key) }?.value)
     }
 }
 

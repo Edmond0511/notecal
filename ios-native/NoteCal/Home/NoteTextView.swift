@@ -4,6 +4,7 @@ import SwiftUI
 struct NoteTextView: UIViewRepresentable {
     /// The right side is free for the calorie pills.
     static let insets = UIEdgeInsets(top: 12, left: 20, bottom: 12, right: 100)
+    static let lineSpacing = 5.0
 
     let text: String
     let pills: [EntryPill]
@@ -39,9 +40,9 @@ struct NoteTextView: UIViewRepresentable {
         view.show(pills, sources: sources, onTap: onTap)
     }
 
-    private static var attributes: [NSAttributedString.Key: Any] {
+    static var attributes: [NSAttributedString.Key: Any] {
         let style = NSMutableParagraphStyle()
-        style.lineSpacing = 5
+        style.lineSpacing = lineSpacing
         return [.font: UIFont.preferredFont(forTextStyle: .body), .foregroundColor: UIColor.label, .paragraphStyle: style]
     }
 
@@ -57,9 +58,22 @@ struct NoteTextView: UIViewRepresentable {
         init(_ parent: NoteTextView) { self.parent = parent }
 
         func textViewShouldBeginEditing(_ view: UITextView) -> Bool { parent.canEdit() }
-        func textViewDidBeginEditing(_ view: UITextView) { parent.onFocus(true) }
-        func textViewDidEndEditing(_ view: UITextView) { parent.onFocus(false) }
-        func textViewDidChange(_ view: UITextView) { parent.onEdit(view.text) }
+        func textViewDidChangeSelection(_ view: UITextView) { (view as? PillTextView)?.folder.cursorMoved() }
+
+        func textViewDidBeginEditing(_ view: UITextView) {
+            (view as? PillTextView)?.folder.isEditing = true
+            parent.onFocus(true)
+        }
+
+        func textViewDidEndEditing(_ view: UITextView) {
+            (view as? PillTextView)?.folder.isEditing = false
+            parent.onFocus(false)
+        }
+
+        func textViewDidChange(_ view: UITextView) {
+            (view as? PillTextView)?.folder.textEdited()
+            parent.onEdit(view.text)
+        }
     }
 }
 
@@ -79,9 +93,11 @@ final class PillTextView: UITextView {
     private var onTap: (EntryPill.ID) -> Void = { _ in }
     /// Takes the taps near a pill. A tap recognizer on the text view itself stops its taps from starting an edit.
     private let nearPillTarget = UIView()
+    private(set) lazy var folder = LineFolder(view: self)
 
     func show(_ newPills: [EntryPill], sources: [EntryPill.ID: [LookupSource]], onTap: @escaping (EntryPill.ID) -> Void) {
         self.onTap = onTap
+        folder.show(newPills, isFirst: { pillViews[$0] == nil })
         for (id, view) in pillViews where !newPills.contains(where: { $0.id == id }) {
             view.removeFromSuperview()
             pillViews[id] = nil
@@ -131,13 +147,15 @@ final class PillTextView: UITextView {
         let widest = sizes.values.map(\.width).max() ?? 0
         let right = max(NoteTextView.insets.right, (widest + Self.trailing + Self.gap).rounded(.up))
         if textContainerInset.right != right { textContainerInset.right = right }
+        folder.layout()
         for pill in pills {
             guard let view = pillViews[pill.id], let size = sizes[pill.id],
                   let start = position(from: beginningOfDocument, offset: pill.offset) else { continue }
             let row = caretRect(for: start)
             view.frame = CGRect(x: bounds.width - Self.trailing - size.width, y: row.midY - size.height / 2, width: size.width, height: size.height)
             let rowEnd = tokenizer.position(from: start, toBoundary: .line, inDirection: .storage(.forward)) ?? start
-            let room = view.frame.minX - caretRect(for: rowEnd).maxX - Self.gap
+            let textEnd = folder.nameEnd(of: pill.id) ?? caretRect(for: rowEnd).maxX
+            let room = view.frame.minX - textEnd - Self.gap
             if let model = pillModels[pill.id], model.room != room { model.room = room }
         }
     }

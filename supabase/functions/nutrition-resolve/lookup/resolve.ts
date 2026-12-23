@@ -215,6 +215,7 @@ function withSource(food: Food, { candidate, grams, scaled }: Match, isPhoto: bo
   const qty = round(grams, 1);
   const isGeneral = food.brand && !candidate.brand && !letters(candidate.name).includes(letters(food.brand));
   const isCommunity = candidate.tier === "community";
+  const portionNotes = qty === item.qty ? item.reasoning.portionNotes : `Counted as ${qty} g in total.`;
 
   return {
     ...item,
@@ -224,7 +225,7 @@ function withSource(food: Food, { candidate, grams, scaled }: Match, isPhoto: bo
     macros: roundMacros(macros),
     reasoning: {
       ...item.reasoning,
-      portionNotes: qty === item.qty ? item.reasoning.portionNotes : `Counted as ${qty} g in total.`,
+      portionNotes: isGeneral ? `${portionNotes} Uses a general match, not ${food.brand}'s own numbers.`.trim() : portionNotes,
       dataSource: `[${name}](${url})`,
       confidenceExplanation: isGeneral
         ? `General match in ${name}, not numbers from ${food.brand}`

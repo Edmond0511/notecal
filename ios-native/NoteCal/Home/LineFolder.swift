@@ -9,11 +9,10 @@ import SwiftUI
         let overlay: UIView
         let hiddenHeight: Double
         var isFolded: Bool
-        /// Nil once the line stands still.
-        var movedAt: CFTimeInterval?
+        var isMoving: Bool
 
-        init(model: FoldedLineModel, overlay: UIView, hiddenHeight: Double, movedAt: CFTimeInterval?) {
-            (self.model, self.overlay, self.hiddenHeight, self.movedAt) = (model, overlay, hiddenHeight, movedAt)
+        init(model: FoldedLineModel, overlay: UIView, hiddenHeight: Double, isMoving: Bool) {
+            (self.model, self.overlay, self.hiddenHeight, self.isMoving) = (model, overlay, hiddenHeight, isMoving)
             isFolded = true
         }
     }
@@ -125,27 +124,22 @@ import SwiftUI
         let rows = Int((size.height / rowHeight).rounded())
         guard rows > 1, Self.width(of: name) <= width else { return }
 
-        let model = FoldedLineModel(name: name, rowHeight: rowHeight, isFolded: !animated)
+        let model = FoldedLineModel(name: name, rowHeight: rowHeight, motion: animated ? .folding(0) : .folding(FoldMotion.foldTime))
         model.rows = animated ? images(of: line, rows: rows) : []
         let overlay = UIHostingConfiguration { FoldedLineView(model: model) }.margins(.all, 0).makeContentView()
         overlay.isUserInteractionEnabled = false
         view.addSubview(overlay)
-        folds[pill.id] = Fold(model: model, overlay: overlay, hiddenHeight: Double(rows - 1) * rowHeight,
-                              movedAt: animated ? CACurrentMediaTime() : nil)
+        folds[pill.id] = Fold(model: model, overlay: overlay, hiddenHeight: Double(rows - 1) * rowHeight, isMoving: animated)
         hide(range, of: pill.id, extraHeight: animated ? Double(rows - 1) * rowHeight : 0)
-        guard animated else { return }
-        // The first frame must show the open rows, or there is nothing to animate from.
-        Task { model.isFolded = true }
-        startMoving()
+        if animated { startMoving() }
     }
 
     private func open(_ id: EntryPill.ID) {
         guard let fold = folds[id], fold.isFolded, let range = range(of: id) else { return }
         let line = NSAttributedString(string: storage.attributedSubstring(from: range).string, attributes: NoteTextView.attributes)
         fold.model.rows = images(of: line, rows: Int((fold.hiddenHeight / rowHeight).rounded()) + 1)
-        (fold.isFolded, fold.movedAt) = (false, CACurrentMediaTime())
+        (fold.isFolded, fold.isMoving, fold.model.motion) = (false, true, .opening(0))
         view.tintColor = .clear
-        Task { fold.model.isFolded = false }
         startMoving()
     }
 
@@ -168,18 +162,18 @@ import SwiftUI
         displayLink?.add(to: .main, forMode: .common)
     }
 
-    fileprivate func move() {
-        for (id, fold) in folds {
-            guard let movedAt = fold.movedAt, let range = range(of: id) else { continue }
-            let progress = FoldedLineView.heightProgress(after: CACurrentMediaTime() - movedAt, isFolding: fold.isFolded)
-            let openness = UIAccessibility.isReduceMotionEnabled ? (fold.isFolded ? 0 : 1) : (fold.isFolded ? 1 - progress : progress)
-            hide(range, of: id, extraHeight: fold.hiddenHeight * openness)
-            guard progress >= 1 else { continue }
-            fold.movedAt = nil
-            if !fold.isFolded { remove(id) }
+    fileprivate func move(by seconds: Double) {
+        for (id, fold) in folds where fold.isMoving {
+            guard let range = range(of: id) else { continue }
+            let motion = fold.model.motion.advanced(by: seconds)
+            fold.model.motion = motion
+            hide(range, of: id, extraHeight: fold.hiddenHeight * motion.openHeight(isReduced: UIAccessibility.isReduceMotionEnabled))
+            guard motion.isDone else { continue }
+            fold.isMoving = false
+            if fold.isFolded { fold.model.rows = [] } else { remove(id) }
         }
         view.setNeedsLayout()
-        if folds.values.allSatisfy({ $0.movedAt == nil }) {
+        if !folds.values.contains(where: \.isMoving) {
             displayLink?.invalidate()
             displayLink = nil
         }
@@ -240,6 +234,7 @@ import SwiftUI
     init(_ folder: LineFolder) { self.folder = folder }
 
     @objc func tick(_ link: CADisplayLink) {
-        if let folder { folder.move() } else { link.invalidate() }
+        // A late frame moves one short step, so a busy moment never skips part of the fade.
+        if let folder { folder.move(by: min(link.targetTimestamp - link.timestamp, 1 / 30)) } else { link.invalidate() }
     }
 }

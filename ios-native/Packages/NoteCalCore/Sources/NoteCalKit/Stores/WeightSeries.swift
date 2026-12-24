@@ -30,7 +30,6 @@ public struct WeightSeries {
     public let dateLabels: [Date]
     public let labelsMonths: Bool
     public let ticks: [Double]
-    /// Nil when drawing it would flatten the line.
     public let target: Double?
     public let summary: String
 
@@ -50,7 +49,8 @@ public struct WeightSeries {
         dateLabels = labelsMonths ? Self.monthStarts(in: startDate...endDate) : Self.dayLabels(until: end, days: days)
 
         let goal = goals?.targetWeightKg.map { WeightFormat.display($0, units) }
-        (ticks, target) = Self.scale(points.isEmpty ? [latest?.weight ?? 0] : points.flatMap { [$0.weight, $0.trend] }, target: goal, units)
+        target = goal
+        ticks = Self.ticks(points.isEmpty ? [latest?.weight ?? 0] : points.flatMap { [$0.weight, $0.trend] }, target: goal, units)
         summary = [Self.change(points, latest, range, units, today), Self.distance(latest?.weight, to: goal, goals?.goalType, units)]
             .compactMap(\.self).joined(separator: " · ")
     }
@@ -75,16 +75,15 @@ public struct WeightSeries {
         }
     }
 
-    private static func scale(_ values: [Double], target: Double?, _ units: UnitSystem) -> (ticks: [Double], target: Double?) {
+    private static func ticks(_ values: [Double], target: Double?, _ units: UnitSystem) -> [Double] {
         var low = values.min() ?? 0, high = values.max() ?? 0
         // Keeps a change of a few hundred grams from looking dramatic.
         let span = max(high - low, units == .imperial ? 4 : 2), middle = (low + high) / 2
         (low, high) = (middle - span / 2, middle + span / 2)
-        var shown: Double?
-        if let target, max(high, target) - min(low, target) <= span * 2 { (low, high, shown) = (min(low, target), max(high, target), target) }
+        if let target { (low, high) = (min(low, target), max(high, target)) }
         let step = [0.5, 1, 2, 5, 10, 20, 50].first { (high - low) / $0 <= 5 } ?? 100
         let first = Int((low / step).rounded(.down)), last = Int((high / step).rounded(.up))
-        return ((first...last).map { Double($0) * step }, shown)
+        return (first...last).map { Double($0) * step }
     }
 
     private static func monthStarts(in dates: ClosedRange<Date>) -> [Date] {

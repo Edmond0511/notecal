@@ -204,7 +204,7 @@ test("explains what each score rests on and how it was set", async () => {
   assert.equal(await why(burger, { pages: burgerSite }),
     "The numbers come from the official page on burgerhut.com. The AI estimated the protein, fat and carbs. Counted as 2 items.\n\nA match like this scores at least 90%.");
   assert.equal(await why({ ...burger, count: 1, grams: 110, macros, confidence: 0.9 }, { picks: pick("usda:7", 110) }),
-    "These are not numbers from Burger Hut. They were matched to “Bananas, raw” in USDA FoodData Central. You gave no amount, so 110 g was assumed.\n\nThe AI rated this 90%. Without the brand's own numbers, the score stops at 80%. Picking the item in food search scores 95%.");
+    "These are not numbers from Burger Hut. They were matched to “Bananas, raw” in USDA FoodData Central. Counted as 1 item, 110 g.\n\nThe AI rated this 90%. Without the brand's own numbers, the score stops at 80%. Picking the item in food search scores 95%.");
   const hit = { code: "123", product_name: "Bar", nutriments: { "energy-kcal_100g": 90 } };
   assert.match(await why({ ...banana, kind: "packaged" }, { picks: pick("off:123", 100), rows: [], hits: [hit] }),
     /which anyone can edit\..*\n\nMatches in Open Food Facts always score 85%\. Scanning the barcode scores 95%\.$/);

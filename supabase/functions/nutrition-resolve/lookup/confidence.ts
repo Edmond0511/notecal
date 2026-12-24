@@ -44,6 +44,7 @@ function portion({ entry, food, qty, isWater, match }: Reasons): string {
   const total = `${qty} ${isWater ? "ml" : "g"}`;
   if (entry === null) return `The portion was judged from the photo, about ${total}.`;
   if (match?.candidate.basis === "item") return `Counted as ${food.count} ${food.count === 1 ? "item" : "items"}.`;
+  if (!food.amount && isFixed(food)) return `Counted as ${food.count} ${food.count === 1 ? "item" : "items"}, ${total}.`;
   if (!food.amount) return `You gave no amount, so ${total} was assumed.`;
   return entry.toLowerCase().includes(food.amount.toLowerCase()) ? `The amount you wrote was counted as ${total}.` : `Counted as ${total}.`;
 }
@@ -57,7 +58,7 @@ function scoring({ entry, food, rating, match }: Reasons): string {
   if (match.isGeneral) return `${rated} Without the brand's own numbers, the score stops at ${percent(UNSURE_CAP)}.`;
   if (match.candidate.tier === "community") return `Matches in ${match.source} always score ${percent(COMMUNITY_SCORE)}.`;
   if (rating !== null && rating > MATCH_FLOOR) return rated;
-  const isAssumed = !food.amount && match.candidate.basis !== "item";
+  const isAssumed = !food.amount && !isFixed(food) && match.candidate.basis !== "item";
   return `A match like this scores at least ${percent(MATCH_FLOOR)}${isAssumed ? ", even when the amount is assumed" : ""}.`;
 }
 
@@ -69,7 +70,12 @@ function improvement({ entry, food, isWater, match }: Reasons): string {
   }
   if (food.kind === "restaurant" && (!match || match.isGeneral)) return "Picking the item in food search scores 95%.";
   if (!match && food.kind === "dish") return `Next time, add the ${food.amount ? "" : "weight and "}main ingredients.`;
-  return food.amount || match?.candidate.basis === "item" ? "" : "Next time, add the weight.";
+  return food.amount || isFixed(food) || match?.candidate.basis === "item" ? "" : "Next time, add the weight.";
+}
+
+/** Sold in a set size, so nobody weighs it. */
+function isFixed({ kind }: LookupFood): boolean {
+  return kind === "restaurant" || kind === "packaged";
 }
 
 function percent(score: number): string {

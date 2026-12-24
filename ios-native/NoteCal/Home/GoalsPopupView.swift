@@ -3,10 +3,12 @@ import SwiftData
 import SwiftUI
 
 struct GoalsPopupView: View {
+    @Environment(\.dismiss) private var dismiss
     let date: DayKey
     @Query private var entries: [FoodEntryRecord]
     @Query private var goals: [GoalsRecord]
     @State private var showsSettings = false
+    @State private var height = 280.0
 
     init(date: DayKey) {
         self.date = date
@@ -18,10 +20,16 @@ struct GoalsPopupView: View {
             Group {
                 if let goals = goals.first?.value {
                     ScrollView {
-                        progress(DailyTotals.compute(for: date, entries: entries.map(\.value)), goals).padding()
+                        GoalsProgress(totals: DailyTotals.compute(for: date, entries: entries.map(\.value)), goals: goals)
+                            .padding(.horizontal)
+                            .padding(.top, 8)
+                            .padding(.bottom, 16)
+                            .onGeometryChange(for: Double.self) { $0.size.height } action: { height = $0 }
                     }
+                    .scrollBounceBehavior(.basedOnSize)
                     .toolbar {
-                        ToolbarItem(placement: .primaryAction) { Button("Edit", systemImage: "pencil") { showsSettings = true } }
+                        ToolbarItem(placement: .primaryAction) { glassButton("Edit", "pencil") { showsSettings = true } }
+                            .sharedBackgroundVisibility(.hidden)
                     }
                 } else {
                     ContentUnavailableView {
@@ -35,103 +43,28 @@ struct GoalsPopupView: View {
             }
             .navigationTitle("Daily Progress")
             .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { glassButton("Close", "xmark") { dismiss() } }
+                    .sharedBackgroundVisibility(.hidden)
+            }
         }
-        .presentationDetents([.medium, .large])
+        // The title bar is 76 points tall.
+        .presentationDetents(goals.isEmpty ? [.medium] : [.height(height + 76)])
+        .presentationBackground(Color(.systemGroupedBackground))
         .sensoryFeedback(.impact(weight: .light), trigger: showsSettings)
         .sheet(isPresented: $showsSettings) { SettingsView(opening: goals.isEmpty ? .goalsSetup : .nutritionTargets) }
     }
 
-    private func progress(_ totals: Macros, _ goals: UserGoals) -> some View {
-        let manual = goals.manualTargets
-        return VStack(spacing: 12) {
-            calories(totals.kcal, target: manual?.kcal ?? goals.targetKcal)
-            HStack(spacing: 10) {
-                macro("Protein", totals.protein, manual?.protein ?? goals.targetProtein, .protein)
-                macro("Fat", totals.fat, manual?.fat ?? goals.targetFat, .fat)
-                macro("Carbs", totals.carbs, manual?.carbs ?? goals.targetCarbs, .carbs)
-            }
-            if let manual, [manual.fiber, manual.sugar, manual.sodium, manual.potassium, manual.water].contains(where: { $0 != nil }) {
-                VStack(spacing: 14) {
-                    micro("Fiber", totals.fiber, manual.fiber, "g")
-                    micro("Sugar", totals.sugar, manual.sugar, "g")
-                    micro("Sodium", totals.sodium, manual.sodium, "mg")
-                    micro("Potassium", totals.potassium, manual.potassium, "mg")
-                    micro("Water", totals.water, manual.water, nil)
-                }
-                .padding()
-                .background(.quaternary.opacity(0.5), in: .rect(cornerRadius: 16))
-            }
-        }
+    /// The toolbar's own glass turns flat grey in a sheet this short.
+    private func glassButton(_ title: String, _ symbol: String, action: @escaping () -> Void) -> some View {
+        Button(title, systemImage: symbol, action: action)
+            .labelStyle(.iconOnly)
+            .font(.title3)
+            .frame(width: 44, height: 44)
+            .contentShape(.circle)
+            .glassEffect(.regular.tint(.white.opacity(0.7)).interactive(), in: .circle)
+            .buttonStyle(.plain)
     }
-
-    private func calories(_ current: Double, target: Double) -> some View {
-        HStack(spacing: 20) {
-            ProgressRing(value: current, target: target, lineWidth: 12, color: .primary)
-                .frame(width: 130, height: 130)
-                .overlay {
-                    VStack(spacing: 0) {
-                        Text(text(current)).font(.system(size: 32, weight: .bold))
-                        Text("cal").font(.caption).foregroundStyle(.secondary)
-                    }
-                    .frame(width: 96)
-                }
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 6) {
-                Text("\(text(current)) / \(text(target)) cal").font(.headline)
-                Text(current > target ? "\(text(current - target)) over" : "\(text(target - current)) remaining")
-                    .font(.subheadline)
-                    .foregroundStyle(current > target ? .red : .secondary)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .monospacedDigit()
-        .lineLimit(1)
-        .minimumScaleFactor(0.6)
-        .padding()
-        .background(.quaternary.opacity(0.5), in: .rect(cornerRadius: 20))
-        .overlay(alignment: .topTrailing) {
-            NutrientIcon(.kcal).padding(12)
-        }
-        .accessibilityElement(children: .combine)
-    }
-
-    private func macro(_ title: String, _ current: Double, _ target: Double, _ nutrient: ItemMath.Nutrient) -> some View {
-        VStack(spacing: 6) {
-            ProgressRing(value: current, target: target, lineWidth: 6, color: .primary)
-                .frame(width: 64, height: 64)
-                .overlay { NutrientIcon(nutrient, size: 26) }
-                .accessibilityHidden(true)
-            Text(title).font(.subheadline.weight(.semibold))
-            Text("\(text(current, 4))g / \(text(target, 4))g").font(.caption).foregroundStyle(current > target ? .red : .secondary)
-        }
-        .monospacedDigit()
-        .lineLimit(1)
-        .minimumScaleFactor(0.6)
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 12)
-        .padding(.horizontal, 6)
-        .background(.quaternary.opacity(0.5), in: .rect(cornerRadius: 16))
-        .accessibilityElement(children: .combine)
-    }
-
-    /// `unit` is nil for water, which picks ml or L by amount.
-    @ViewBuilder private func micro(_ title: String, _ current: Double?, _ target: Double?, _ unit: String?) -> some View {
-        if let target {
-            let current = current ?? 0
-            let amount = { (value: Double) in unit.map { text(value) + $0 } ?? NumberFormat.formatWater(value).text }
-            ProgressView(value: ProgressRing.fraction(current, of: target)) {
-                HStack {
-                    Text(title)
-                    Spacer()
-                    Text("\(amount(current)) / \(amount(target))").monospacedDigit().foregroundStyle(current > target ? .red : .secondary)
-                }
-                .font(.subheadline)
-            }
-            .tint(.primary)
-        }
-    }
-
-    private func text(_ value: Double, _ maxDigits: Int = 5) -> String { NumberFormat.truncateNumber(value, maxDigits: maxDigits) }
 }
 
 struct ProgressRing: View {

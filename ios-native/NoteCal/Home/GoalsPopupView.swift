@@ -37,6 +37,8 @@ struct GoalsPopupView: View {
             .navigationBarTitleDisplayMode(.inline)
         }
         .presentationDetents([.medium, .large])
+        // The default background is glass at the lower height and turns solid at large.
+        .presentationBackground(Color(.systemBackground))
         .sensoryFeedback(.impact(weight: .light), trigger: showsSettings)
         .sheet(isPresented: $showsSettings) { SettingsView(opening: goals.isEmpty ? .goalsSetup : .nutritionTargets) }
     }

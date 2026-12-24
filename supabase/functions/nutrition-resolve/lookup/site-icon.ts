@@ -1,18 +1,17 @@
 import { safeFetch } from "./safe-fetch.ts";
 import type { SiteCache } from "./site-cache.ts";
+import { USDA_ICON } from "./usda-icon.ts";
 
 type Bytes = Uint8Array<ArrayBuffer>;
 
-const TOTAL_MS = 800;
+const TOTAL_MS = 2500;
 const REQUEST_MS = 2000;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const NO_ICON = "none";
 const MAX_RESULT_BYTES = 64 * 1024;
 const PNG_SIGNATURE = [137, 80, 78, 71, 13, 10, 26, 10];
 
-// FoodData Central's own favicon is only 16 px.
 const USDA_HOST = "fdc.nal.usda.gov";
-const USDA_ICON = "https://www.nal.usda.gov/themes/custom/nal_global/images/favicons/favicon-144.png";
 
 const DEFAULT_ICON_HASHES = new Set([
   "3d10f7da6c603178340081668c4ac5b3ae9743ca9a262ab0fcd312fbb9f48bdd", // React
@@ -55,6 +54,7 @@ async function loadIcon(
   fetchPage: typeof safeFetch,
 ): Promise<string | null> {
   const { hostname, origin } = new URL(pageUrl);
+  if (hostname === USDA_HOST) return USDA_ICON;
   const key = `icon:${hostname}`;
   const cached = await cache.get(key);
   if (cached) {
@@ -62,17 +62,13 @@ async function loadIcon(
     if (Date.now() - cached.fetchedAt < maxAge) return cached.value === NO_ICON ? null : cached.value;
   }
 
-  let urls = [[USDA_ICON]];
-  if (hostname !== USDA_HOST) {
-    let page = { url: pageUrl, html: html ?? "" };
-    if (html === null) {
-      const home = await fetchPage(origin, { maxBytes: 1.5e6, timeoutMs: REQUEST_MS, accept: "text/html" });
-      if (home) page = { url: home.url, html: new TextDecoder().decode(home.body) };
-    }
-    urls = iconUrls(page.html, page.url);
+  let page = { url: pageUrl, html: html ?? "" };
+  if (html === null) {
+    const home = await fetchPage(origin, { maxBytes: 1.5e6, timeoutMs: REQUEST_MS, accept: "text/html" });
+    if (home) page = { url: home.url, html: new TextDecoder().decode(home.body) };
   }
 
-  const icon = await bestIcon(urls, fetchPage);
+  const icon = await bestIcon(iconUrls(page.html, page.url), fetchPage);
   const value = icon ? toBase64(icon) : NO_ICON;
   await cache.set(key, value);
   return icon && value;

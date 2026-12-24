@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { askGemini, type Photo } from "./gemini.ts";
 import { resolveFood, type Source } from "./resolve.ts";
+import { USDA_ICON } from "./usda-icon.ts";
 
 const macros = { kcal: 100, protein: 1, fat: 1, carbs: 22, fiber: 3, sugar: 14, sodium: 1, potassium: 400 };
 const banana = { name: "Banana", brand: null, kind: "generic", query: "banana raw", amount: null, count: 1, grams: 110, macros, confidence: 0.85 };
@@ -59,7 +60,6 @@ async function run(
 test("uses a picked USDA row and fills its gaps from the estimate", async () => {
   const { items, totals, events, tokens } = await run([banana], {
     picks: pick("usda:7"),
-    icons: { "fdc.nal.usda.gov": "PNG" },
   });
   const [item] = items;
   assert.equal(item.source, "USDA");
@@ -68,7 +68,7 @@ test("uses a picked USDA row and fills its gaps from the estimate", async () => 
   assert.deepEqual(item.macros, { ...macros, kcal: 105, protein: 1.3, fat: 0.4, carbs: 26.9 });
   assert.equal(item.reasoning.dataSource, "[USDA FoodData Central](https://fdc.nal.usda.gov/food-details/7/nutrients)");
   assert.deepEqual(totals, item.macros);
-  assert.deepEqual(events, [[{ host: "fdc.nal.usda.gov", icon: "PNG" }]]);
+  assert.deepEqual(events, [[{ host: "fdc.nal.usda.gov", icon: USDA_ICON }]]);
   assert.equal(tokens, 20);
 });
 
@@ -152,7 +152,8 @@ test("looks up at most 6 foods and adds up all of them", async () => {
 
 test("a late icon is sent as null and links from the AI are removed", async () => {
   const food = { ...banana, interpretation: "See https://evil.example/x now" };
-  const { items, events } = await run([food], { picks: pick("usda:7") });
+  const { items } = await run([food], { picks: pick("usda:7") });
+  const { events } = await run([burger], { pages: burgerSite });
   assert.equal(events[0][0].icon, null);
   assert.equal(items[0].reasoning.interpretation, "See now");
 });

@@ -91,3 +91,87 @@ struct EntryDetailTotal: View {
     private var title: Text { Text("Total Calories") }
     private var calories: Text { Text("\((entry.inlineKcal ?? 0).wholeText) cal").monospacedDigit() }
 }
+
+/// A small sheet as tall as its content.
+struct EntryDetailPopup<Content: View>: View {
+    struct Confirm {
+        let title: String
+        var isDisabled = false
+        var isBusy = false
+        let action: () -> Void
+    }
+
+    @Environment(\.dismiss) private var dismiss
+    let title: String
+    private let confirm: Confirm?
+    private let content: Content
+    @State private var height: CGFloat
+
+    init(_ title: String, initialHeight: CGFloat, confirm: Confirm? = nil, @ViewBuilder content: () -> Content) {
+        (self.title, self.confirm, self.content) = (title, confirm, content())
+        _height = State(initialValue: initialHeight)
+    }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                content
+                    .padding(.horizontal)
+                    .padding(.vertical, 8)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            .navigationTitle(title)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Close", systemImage: "xmark") { dismiss() }.disabled(confirm?.isBusy == true)
+                }
+                if let confirm {
+                    ToolbarItem(placement: .confirmationAction) {
+                        if confirm.isBusy {
+                            ProgressView().accessibilityLabel("Updating")
+                        } else {
+                            Button(confirm.title, systemImage: "checkmark", action: confirm.action).disabled(confirm.isDisabled)
+                        }
+                    }
+                }
+            }
+        }
+        // The title bar is 76 points tall.
+        .presentationDetents([.height(height + 76)])
+    }
+}
+
+/// A row of choices that scrolls to the edges of an `EntryDetailPopup`.
+struct EntryDetailChips<Choice: Hashable>: View {
+    let choices: [Choice]
+    let selection: Choice?
+    let title: (Choice) -> String
+    let onSelect: (Choice) -> Void
+
+    var body: some View {
+        ScrollView(.horizontal) {
+            HStack(spacing: 8) { ForEach(choices, id: \.self, content: chip) }
+        }
+        .scrollIndicators(.hidden)
+        .contentMargins(.horizontal, 16, for: .scrollContent)
+        .padding(.horizontal, -16)
+    }
+
+    private func chip(_ choice: Choice) -> some View {
+        let isSelected = choice == selection
+        return Button { onSelect(choice) } label: {
+            Text(title(choice))
+                .font(.subheadline.weight(.medium))
+                .padding(.horizontal, 14)
+                .padding(.vertical, 8)
+                .foregroundStyle(isSelected ? Color.white : .primary)
+                .background(isSelected ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.quaternary.opacity(0.5)), in: .capsule)
+                .frame(minHeight: 44)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+}

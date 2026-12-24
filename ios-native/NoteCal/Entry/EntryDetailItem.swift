@@ -61,12 +61,12 @@ struct EntryDetailItem: View {
             .accessibilityLabel("Edit Quantity, \(ItemMath.quantityText(item))")
             Button { onEdit(.confidence(item)) } label: {
                 let colors = EntryDetailConfidence.colors(item.confidence)
-                Text(EntryDetailConfidence.text(item.confidence))
+                Text(ConfidenceText.percent(item.confidence))
                     .foregroundStyle(colors.text)
                     .detailPill(colors.tint.opacity(0.18))
                     .tapArea(top: 12, leading: 4, bottom: 12, trailing: 12)
             }
-            .accessibilityLabel("\(EntryDetailConfidence.text(item.confidence)) Confidence")
+            .accessibilityLabel("\(ConfidenceText.percent(item.confidence)) Confidence")
         }
         .minimumScaleFactor(0.6)
     }

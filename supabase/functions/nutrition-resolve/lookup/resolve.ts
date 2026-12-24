@@ -1,5 +1,6 @@
 import { stripLinks } from "../strip-links.ts";
 import { accept, scale } from "./checks.ts";
+import { COMMUNITY_SCORE, confidenceAnalysis, MATCH_FLOOR, type Reasons, UNRATED, UNSURE_CAP } from "./confidence.ts";
 import type { Photo } from "./gemini.ts";
 import { findOfficialPage } from "./official-page.ts";
 import { searchOpenFoodFacts } from "./open-food-facts.ts";
@@ -50,12 +51,16 @@ interface Item {
     portionNotes: string;
     dataSource: string;
     confidenceExplanation: string;
+    confidenceAnalysis: string;
   };
   commonPortions: { label: string; grams: number }[];
 }
 
 interface Food extends LookupFood {
   canLookUp: boolean;
+  isFood: boolean;
+  isWater: boolean;
+  rating: number | null;
   item: Item;
 }
 
@@ -123,7 +128,7 @@ export async function resolveFood(
 
   const items = foods.map((food) => {
     const match = matches.get(food);
-    return match ? withSource(food, match, isPhoto) : food.item;
+    return match ? withSource(food, match, isPhoto ? null : entry) : explained(food, food.item, isPhoto ? null : entry, null);
   });
   const mealName = words(record(split.json).mealName, MAX_MEAL_NAME);
   return { items, totals: addUp(items), ...(mealName && { mealName }), tokens };
@@ -202,8 +207,13 @@ function candidateType(c: Candidate, kind: FoodKind): string {
   return c.portions.length > 0 ? "Survey" : "Foundation or SR Legacy";
 }
 
-function withSource(food: Food, { candidate, grams, scaled }: Match, isPhoto: boolean): Item {
+function explained(food: Food, item: Item, entry: string | null, match: Reasons["match"]): Item {
+  return { ...item, reasoning: { ...item.reasoning, confidenceAnalysis: confidenceAnalysis({ ...food, entry, food, qty: item.qty, match }) } };
+}
+
+function withSource(food: Food, { candidate, grams, scaled }: Match, entry: string | null): Item {
   const { item } = food;
+  const isPhoto = entry === null;
   const macros = { ...item.macros };
   for (const key of Object.keys(candidate.macros) as (keyof Macros)[]) {
     if (candidate.macros[key] !== undefined) macros[key] = scaled[key]!;
@@ -215,15 +225,19 @@ function withSource(food: Food, { candidate, grams, scaled }: Match, isPhoto: bo
   }[candidate.tier] as { source: Item["source"]; name: string };
   const url = candidate.url.replaceAll("(", "%28").replaceAll(")", "%29");
   const qty = round(grams, 1);
-  const isGeneral = food.brand && !candidate.brand && !letters(candidate.name).includes(letters(food.brand));
+  const isGeneral = !!food.brand && !candidate.brand && !letters(candidate.name).includes(letters(food.brand));
   const isCommunity = candidate.tier === "community";
   const portionNotes = qty === item.qty ? item.reasoning.portionNotes : `Counted as ${qty} g in total.`;
 
-  return {
+  return explained(food, {
     ...item,
     source,
     qty,
-    confidence: isGeneral || isPhoto ? Math.min(0.8, item.confidence) : isCommunity ? 0.85 : Math.max(0.9, item.confidence),
+    confidence: isGeneral || isPhoto
+      ? Math.min(UNSURE_CAP, item.confidence)
+      : isCommunity
+      ? COMMUNITY_SCORE
+      : Math.max(MATCH_FLOOR, item.confidence),
     macros: roundMacros(macros),
     reasoning: {
       ...item.reasoning,
@@ -233,7 +247,7 @@ function withSource(food: Food, { candidate, grams, scaled }: Match, isPhoto: bo
         ? `General match in ${name}, not numbers from ${food.brand}`
         : `${isPhoto ? "Portion judged from the photo" : "High confidence"}, matched in ${name}`,
     },
-  };
+  }, entry, { candidate, source: name, isGeneral });
 }
 
 function letters(text: string): string {
@@ -252,7 +266,7 @@ function fromPhoto(food: Food): Food[] {
   return [{
     ...food,
     amount: `${Math.round(food.grams)}g`,
-    item: { ...food.item, confidence: Math.min(0.8, food.item.confidence) },
+    item: { ...food.item, confidence: Math.min(UNSURE_CAP, food.item.confidence) },
   }];
 }
 
@@ -278,7 +292,8 @@ function parseFood(raw: Record<string, unknown>): Food {
     };
   if (isWater) macros.water = required(water, 20_000);
   const grams = isWater ? water! : isFood ? required(raw.grams, 50_000) : 0;
-  const confidence = isFood ? amount(raw.confidence, 1) ?? 0.6 : 0;
+  const rating = amount(raw.confidence, 1) ?? null;
+  const confidence = isFood ? rating ?? UNRATED : 0;
   const level = confidence >= 0.8 ? "High" : confidence >= 0.5 ? "Medium" : "Low";
   const domain = words(raw.brandDomain, 200).toLowerCase().replace(/^www\./, "");
 
@@ -293,6 +308,9 @@ function parseFood(raw: Record<string, unknown>): Food {
     estimate: macros,
     brandDomain: /^[a-z0-9.-]+$/.test(domain) && URL.canParse(`https://www.${domain}/`) ? domain : null,
     canLookUp: isFood && !isWater && grams > 0,
+    isFood,
+    isWater,
+    rating,
     item: {
       label: name,
       ...(brand && { brand }),
@@ -307,6 +325,7 @@ function parseFood(raw: Record<string, unknown>): Food {
         portionNotes: words(raw.portionNotes, 2000),
         dataSource: estimateBasis(brand, isFood && !isWater && kind !== "dish"),
         confidenceExplanation: isFood ? `${level} confidence, AI estimate` : "Low confidence, not recognized as food",
+        confidenceAnalysis: "",
       },
       commonPortions: list(raw.commonPortions).map(record)
         .map((p) => ({ label: words(p.label, 100), grams: amount(p.grams, 50_000) ?? 0 }))

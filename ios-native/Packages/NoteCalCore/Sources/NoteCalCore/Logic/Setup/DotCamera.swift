@@ -1,0 +1,105 @@
+import Foundation
+
+/// Turns the dots in 3D and projects them onto the screen.
+public struct DotCamera: Sendable {
+    public private(set) var isSettled = false
+
+    private var yaw = Spring(), pitch = Spring(), lift = Spring()
+    private var turning = Spring(), drag = Spring(), spinSpeed = Spring(), sway = Spring()
+    private var spin = 0.0, clock = 0.0, sinceChange = 0.0
+    private var kind = DotSwarm.Kind.symbol
+    private var yawAxis = SIMD2(1.0, 0.0), pitchAxis = SIMD2(1.0, 0.0)
+
+    public init() {
+        snap(kind: .symbol)
+        sway.value = 1
+        isSettled = false
+    }
+
+    public mutating func turn(forward: Bool) {
+        turning.value += forward ? 2.6 : -2.6
+        sinceChange = 0
+        isSettled = false
+    }
+
+    public mutating func step(_ dt: Double, kind: DotSwarm.Kind, tilt: Double) {
+        let dt = min(max(dt, 0), 0.034)
+        if kind != self.kind { sinceChange = 0 }
+        self.kind = kind
+        clock += dt
+        sinceChange += dt
+
+        let pose = Self.pose(kind), isGlobe = kind == .globe
+        yaw.step(dt, to: pose.yaw, stiffness: 40, damping: 12.6)
+        pitch.step(dt, to: pose.pitch, stiffness: 40, damping: 12.6)
+        lift.step(dt, to: pose.lift, stiffness: 40, damping: 12.6)
+        turning.step(dt, to: 0, stiffness: 38, damping: 10)
+        drag.step(dt, to: tilt, stiffness: 60, damping: 15.5)
+        spinSpeed.step(dt, to: isGlobe ? 3.4 : 0, stiffness: 30, damping: 11)
+        // The sway fades after 5 s so the view can stop its clock.
+        let sways = isGlobe || kind == .wave || sinceChange < 5
+        sway.step(dt, to: sways ? 1 : 0, stiffness: 5, damping: 4.6)
+
+        spin += spinSpeed.value * dt
+        if !isGlobe {
+            let rest = (spin / (2 * .pi)).rounded() * 2 * .pi
+            spin += (rest - spin) * min(1, dt * 7)
+            if spinSpeed.isResting, abs(rest - spin) < 0.001 { spin = 0 }
+        }
+        aim()
+        isSettled = sway.value == 0 && spin == 0
+            && yaw.isResting && pitch.isResting && lift.isResting && turning.isResting && drag.isResting && spinSpeed.isResting
+    }
+
+    public mutating func snap(kind: DotSwarm.Kind) {
+        let pose = Self.pose(kind)
+        self.kind = kind
+        yaw = Spring(pose.yaw)
+        pitch = Spring(pose.pitch)
+        lift = Spring(pose.lift)
+        (turning, drag, spinSpeed, sway) = (Spring(), Spring(), Spring(), Spring())
+        (spin, clock, sinceChange) = (0, 0, 0)
+        aim()
+        isSettled = true
+    }
+
+    public func project(_ point: SIMD3<Double>) -> (x: Double, y: Double, depth: Double) {
+        let x = point.x * yawAxis.x + point.z * yawAxis.y
+        let turned = point.z * yawAxis.x - point.x * yawAxis.y
+        let y = point.y * pitchAxis.x - turned * pitchAxis.y
+        let z = point.y * pitchAxis.y + turned * pitchAxis.x
+        let scale = 640 / (640 + z)
+        return (x * scale, y * scale, min(max((52 + lift.value - z) / 21 / 4, 0), 1))
+    }
+
+    private mutating func aim() {
+        let angle = yaw.value + min(max(turning.value * 0.28, -0.55), 0.55) + drag.value + spin
+            + sin(clock * 0.8) * 0.12 * sway.value
+        yawAxis = SIMD2(cos(angle), sin(angle))
+        pitchAxis = SIMD2(cos(pitch.value), sin(pitch.value))
+    }
+
+    private static func pose(_ kind: DotSwarm.Kind) -> (yaw: Double, pitch: Double, lift: Double) {
+        switch kind {
+        case .symbol, .number: (0.09, 0.1, 24)
+        case .wave: (0.5, 0.6, 0)
+        case .globe: (0.09, 0.1, 0)
+        case .ring: (0.2, -0.16, 0)
+        }
+    }
+}
+
+private struct Spring {
+    var value: Double
+    private var velocity = 0.0
+    private(set) var isResting = true
+
+    init(_ value: Double = 0) { self.value = value }
+
+    mutating func step(_ dt: Double, to target: Double, stiffness: Double, damping: Double) {
+        velocity += ((target - value) * stiffness - velocity * damping) * dt
+        value += velocity * dt
+        isResting = abs(target - value) < 0.001 && abs(velocity) < 0.01
+        if isResting { (value, velocity) = (target, 0) }
+    }
+}

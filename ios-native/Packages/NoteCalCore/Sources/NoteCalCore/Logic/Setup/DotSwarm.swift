@@ -1,0 +1,133 @@
+import Foundation
+
+/// Dots on springs that carry over from one shape to the next.
+public struct DotSwarm: Sendable {
+    public enum Kind: Sendable { case symbol, number, wave, globe, ring }
+
+    public private(set) var positions: [SIMD3<Double>]
+    /// Dot to index in the last target.
+    public private(set) var targetIndex: [Int]
+    public private(set) var isSettled = true
+
+    private var velocities: [SIMD3<Double>]
+    private var targets: [SIMD3<Double>]
+    private var keys: [Int]?
+    private var kind: Kind
+    private var delays: [Double]
+    private var sinceDeparture = Double.infinity
+
+    public init(points: [SIMD3<Double>], keys: [Int]? = nil, kind: Kind) {
+        positions = points
+        targets = points
+        targetIndex = Array(points.indices)
+        velocities = Array(repeating: .zero, count: points.count)
+        delays = Array(repeating: 0, count: points.count)
+        self.keys = keys
+        self.kind = kind
+    }
+
+    public mutating func move(to points: [SIMD3<Double>], keys: [Int]? = nil, kind: Kind) {
+        let old = self.kind
+        if kind != old || kind == .number || kind == .symbol {
+            targetIndex = match(points, keys: keys, kind: kind)
+        }
+        update(points: points)
+        self.keys = keys
+        self.kind = kind
+        // Dragging a ruler changes the number many times a second, so those dots leave at once.
+        if kind != old || kind == .symbol { depart() }
+    }
+
+    public mutating func update(points: [SIMD3<Double>]) {
+        targets = points
+        isSettled = false
+    }
+
+    public mutating func step(_ dt: Double) {
+        guard !isSettled else { return }
+        let dt = min(max(dt, 0), 0.034), half = dt / 2
+        let stiffness: Double = kind == .wave || kind == .globe ? 120 : 96
+        var moving = false
+        for dot in positions.indices {
+            let target = targets[targetIndex[dot]]
+            let pull = Self.smoothstep((sinceDeparture - delays[dot]) / 0.28)
+            let k = stiffness * pull + 3 * (1 - pull)
+            let damping = 2 * k.squareRoot() * (1 - pull * 0.02) + (1 - pull) * 2
+            var position = positions[dot], velocity = velocities[dot]
+            for _ in 0..<2 {
+                velocity += ((target - position) * k - velocity * damping) * half
+                position += velocity * half
+            }
+            positions[dot] = position
+            velocities[dot] = velocity
+            let gap = target - position
+            moving = moving || (velocity * velocity).sum() > 0.25 || (gap * gap).sum() > 0.025
+        }
+        sinceDeparture += dt
+        isSettled = !moving
+    }
+
+    public mutating func snap() {
+        for dot in positions.indices {
+            positions[dot] = targets[targetIndex[dot]]
+            velocities[dot] = .zero
+        }
+        sinceDeparture = .infinity
+        isSettled = true
+    }
+
+    /// Staggers the start and pushes each dot sideways, so paths curve.
+    private mutating func depart() {
+        let isRing = kind == .ring, push = isRing ? 1.5 : 0.55
+        var seed = 77
+        for dot in positions.indices {
+            seed = seed * 16807 % 2_147_483_647
+            let jitter = Double(seed) / 2_147_483_647
+            let target = targets[targetIndex[dot]], path = target - positions[dot]
+            delays[dot] = isRing ? jitter * 0.16 : min(max((target.x + 181) / 362, 0), 1) * 0.2 + jitter * 0.05
+            velocities[dot] += SIMD3(-path.y, path.x, 0) * push
+        }
+        sinceDeparture = 0
+    }
+
+    private func match(_ points: [SIMD3<Double>], keys newKeys: [Int]?, kind newKind: Kind) -> [Int] {
+        var result = targetIndex
+        var dots = Array(positions.indices), open = Array(points.indices)
+        if let keys, let newKeys {
+            var dotForKey: [Int: Int] = [:]
+            for dot in dots { dotForKey[keys[targetIndex[dot]]] = dot }
+            var kept = Set<Int>()
+            open.removeAll { index in
+                guard let dot = dotForKey.removeValue(forKey: newKeys[index]) else { return false }
+                result[dot] = index
+                kept.insert(dot)
+                return true
+            }
+            dots.removeAll(where: kept.contains)
+        }
+        let isRound = newKind == .ring || newKind == .globe || (newKind != .wave && (kind == .ring || kind == .globe))
+        for (dot, index) in zip(Self.order(dots, of: positions, isRound: isRound), Self.order(open, of: points, isRound: isRound)) {
+            result[dot] = index
+        }
+        return result
+    }
+
+    /// Neighbors in space end up neighbors in the list: columns from left to right, or wedges clockwise from the top.
+    private static func order(_ indices: [Int], of points: [SIMD3<Double>], isRound: Bool) -> [Int] {
+        let places = points.map { point in
+            guard isRound else { return SIMD2(point.x, point.y) }
+            let angle = atan2(point.y, point.x) + .pi / 2
+            return SIMD2(angle < 0 ? angle + 2 * .pi : angle, hypot(point.x, point.y))
+        }
+        let strip = isRound ? 12 : max(4, Int(Double(indices.count).squareRoot().rounded()))
+        let sorted = indices.sorted { places[$0].x < places[$1].x }
+        return stride(from: 0, to: sorted.count, by: strip).flatMap { start in
+            sorted[start..<min(start + strip, sorted.count)].sorted { places[$0].y < places[$1].y }
+        }
+    }
+
+    private static func smoothstep(_ value: Double) -> Double {
+        let x = min(max(value, 0), 1)
+        return x * x * (3 - 2 * x)
+    }
+}

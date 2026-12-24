@@ -17,6 +17,8 @@ const MAX_SOURCES = 4;
 const MAX_MEAL_NAME = 60;
 const USDA_URL = "https://fdc.nal.usda.gov/";
 const OFF_URL = "https://world.openfoodfacts.org/";
+// The model keeps writing these despite the prompt. Only a line that is all filler may match.
+const FILLER = /^(standard( \S+){0,3} (preparation|portions?|servings?|sizes?|recipe)( slice)?( and portion(s|ing))?( (was |were )?(used|applied))?|no (modifications|changes)( made( to \S+)?)?)\.?$/i;
 
 export interface Source {
   host: string;
@@ -215,6 +217,7 @@ function withSource(food: Food, { candidate, grams, scaled }: Match, isPhoto: bo
   const qty = round(grams, 1);
   const isGeneral = food.brand && !candidate.brand && !letters(candidate.name).includes(letters(food.brand));
   const isCommunity = candidate.tier === "community";
+  const portionNotes = qty === item.qty ? item.reasoning.portionNotes : `Counted as ${qty} g in total.`;
 
   return {
     ...item,
@@ -224,7 +227,7 @@ function withSource(food: Food, { candidate, grams, scaled }: Match, isPhoto: bo
     macros: roundMacros(macros),
     reasoning: {
       ...item.reasoning,
-      portionNotes: qty === item.qty ? item.reasoning.portionNotes : `Counted as ${qty} g in total.`,
+      portionNotes: isGeneral ? `${portionNotes} Uses a general match, not numbers from ${food.brand}.`.trim() : portionNotes,
       dataSource: `[${name}](${url})`,
       confidenceExplanation: isGeneral
         ? `General match in ${name}, not numbers from ${food.brand}`
@@ -300,7 +303,7 @@ function parseFood(raw: Record<string, unknown>): Food {
       macros: roundMacros(macros),
       reasoning: {
         interpretation: words(raw.interpretation, 2000),
-        assumptions: list(raw.assumptions).map((text) => words(text, 500)).filter(Boolean).slice(0, 20),
+        assumptions: list(raw.assumptions).map((text) => words(text, 500)).filter((text) => text && !FILLER.test(text)).slice(0, 20),
         portionNotes: words(raw.portionNotes, 2000),
         dataSource: estimateBasis(brand, isFood && !isWater && kind !== "dish"),
         confidenceExplanation: isFood ? `${level} confidence, AI estimate` : "Low confidence, not recognized as food",

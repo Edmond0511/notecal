@@ -33,7 +33,10 @@ struct BmiSection: View {
                     .padding(.vertical, -12)
             }
         }
-        .sheet(isPresented: $showsInfo) { BmiInfoView().presentationDetents([.medium, .large]) }
+        .sheet(isPresented: $showsInfo) {
+            // The default background is glass at medium height and turns solid at large.
+            BmiInfoView().presentationDetents([.medium, .large]).presentationBackground(Color(.systemGroupedBackground))
+        }
     }
 
     private var caption: String {

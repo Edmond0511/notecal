@@ -48,9 +48,15 @@ import SwiftData
 
     /// The corrected values become the calculated ones, so there is nothing to revert to.
     private static func applying(_ response: CorrectionResponse, to item: FoodItem) -> FoodItem {
+        if var new = response.item {
+            (new.id, new.entryId) = (item.id, item.entryId)
+            return new
+        }
         var item = item
         if let label = response.correctedLabel, !label.isEmpty { item.label = label }
         (item.qty, item.unit) = (response.correctedQty ?? item.qty, response.correctedUnit ?? item.unit)
+        // The corrected amount covers all servings.
+        if response.correctedQty != nil { item.servings = nil }
         (item.macros, item.originalMacros) = (response.correctedMacros, nil)
         item.confidence = response.confidence ?? item.confidence
         var reasoning = response.reasoning ?? item.reasoning ?? NutritionReasoning(interpretation: "", assumptions: [])

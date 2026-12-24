@@ -35,25 +35,31 @@ struct PersonalInfoView: View {
                     Text("Other").tag(Sex.other)
                 }
                 LabeledContent("Height") {
-                    if draft.heightUnit == .imperial {
-                        number($draft.feet, placeholder: "5", unit: "ft", keyboard: .numberPad).accessibilityLabel("Feet")
-                        number($draft.inches, placeholder: "10", unit: "in", keyboard: .numberPad).accessibilityLabel("Inches")
-                    } else {
-                        number($draft.cm, placeholder: "170", unit: nil)
+                    HStack(spacing: 4) {
+                        if draft.heightUnit == .imperial {
+                            number($draft.feet, placeholder: "5", unit: "ft", keyboard: .numberPad).accessibilityLabel("Feet")
+                            number($draft.inches, placeholder: "10", keyboard: .numberPad).fixedSize().accessibilityLabel("Inches")
+                        } else {
+                            number($draft.cm, placeholder: "170").accessibilityLabel("Height")
+                        }
+                        unitMenu("Height unit", $draft.heightUnit, shown: draft.heightUnit == .imperial ? "in" : "cm", "cm", "ft / in")
                     }
-                    unitPicker("Height unit", $draft.heightUnit, "cm", "ft / in")
                 }
                 LabeledContent("Weight") {
-                    number($draft.weight, placeholder: draft.weightUnit == .imperial ? "150" : "70", unit: nil)
-                    unitPicker("Weight unit", $draft.weightUnit, "kg", "lbs")
+                    HStack(spacing: 4) {
+                        number($draft.weight, placeholder: draft.weightUnit == .imperial ? "150" : "70").accessibilityLabel("Weight")
+                        unitMenu("Weight unit", $draft.weightUnit, shown: WeightFormat.unit(draft.weightUnit), "kg", "lbs")
+                    }
                 }
             }
-            Section("Body Mass Index") { BmiNumberLine(bmi: draft.bmi(stored: goals)) }
+            BmiSection(bmi: draft.bmi, age: draft.ageYears, heightCm: draft.heightCm, units: draft.weightUnit)
         }
         .scrollDismissesKeyboard(.interactively)
         .navigationTitle("Personal Info")
         .navigationBarTitleDisplayMode(.inline)
         .sensoryFeedback(.success, trigger: saved)
+        .sensoryFeedback(.selection, trigger: [draft.heightUnit, draft.weightUnit])
+        .sensoryFeedback(.selection, trigger: draft.sex)
         .safeAreaBar(edge: .bottom) { if hasChanges { saveButton } }
         .alert("Update your target weight?", isPresented: $asksForTarget) {
             Button("Cancel", role: .cancel) {}
@@ -82,6 +88,7 @@ struct PersonalInfoView: View {
         LabeledContent(title) {
             TextField("Add", text: text)
                 .multilineTextAlignment(.trailing)
+                .foregroundStyle(.secondary)
                 .textInputAutocapitalization(.words)
                 .autocorrectionDisabled()
                 .onChange(of: text.wrappedValue) { _, name in
@@ -90,22 +97,33 @@ struct PersonalInfoView: View {
         }
     }
 
-    private func number(_ text: Binding<String>, placeholder: String, unit: String?, keyboard: UIKeyboardType = .decimalPad) -> some View {
+    private func number(_ text: Binding<String>, placeholder: String, unit: String? = nil, keyboard: UIKeyboardType = .decimalPad) -> some View {
         HStack(spacing: 4) {
             TextField(placeholder, text: text).keyboardType(keyboard).multilineTextAlignment(.trailing).monospacedDigit()
             if let unit { Text(unit) }
         }
-        .foregroundStyle(.primary)
+        .foregroundStyle(.secondary)
     }
 
-    private func unitPicker(_ title: String, _ selection: Binding<UnitSystem>, _ metric: String, _ imperial: String) -> some View {
-        Picker(title, selection: selection) {
-            Text(metric).tag(UnitSystem.metric)
-            Text(imperial).tag(UnitSystem.imperial)
+    private func unitMenu(_ title: String, _ selection: Binding<UnitSystem>, shown: String, _ metric: String, _ imperial: String) -> some View {
+        Menu {
+            Picker(title, selection: selection) {
+                Text(metric).tag(UnitSystem.metric)
+                Text(imperial).tag(UnitSystem.imperial)
+            }
+        } label: {
+            HStack(spacing: 4) {
+                Text(shown)
+                Image(systemName: "chevron.up.chevron.down").font(.footnote)
+            }
+            .foregroundStyle(.secondary)
+            .fixedSize()
+            .frame(minHeight: 44)
+            .contentShape(Rectangle().inset(by: -6))
         }
-        .pickerStyle(.segmented)
-        .labelsHidden()
-        .fixedSize()
+        .padding(.vertical, -11)
+        .accessibilityLabel(title)
+        .accessibilityValue(shown)
     }
 
     /// The goals as they would be after saving this form.

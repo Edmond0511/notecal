@@ -5,11 +5,14 @@ import SwiftUI
 struct WeightView: View {
     @Environment(AppSession.self) private var session
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Query(sort: [SortDescriptor(\WeightEntryRecord.date, order: .reverse), SortDescriptor(\WeightEntryRecord.createdAt, order: .reverse)])
     private var records: [WeightEntryRecord]
     @Query private var goals: [GoalsRecord]
     @State private var units = UnitSystem.metric
-    @State private var range = WeightChart.Range.month
+    @State private var unitChanges = 0
+    @State private var range = WeightSeries.Range.month
+    @State private var selectedDate: Date?
     @State private var form: FormTarget?
     @State private var preview: WeightPhoto?
     @State private var deletingID: String?
@@ -30,15 +33,11 @@ struct WeightView: View {
         let entries = records.map(\.value)
         NavigationStack {
             List {
-                Section("Weight Progress") {
-                    Picker("Range", selection: $range) {
-                        ForEach(WeightChart.Range.allCases, id: \.self) { Text($0.rawValue) }
-                    }
-                    .pickerStyle(.segmented)
-                    .listRowSeparator(.hidden)
-                    WeightChart(entries: entries, range: range, units: units, targetKg: goals.first?.targetWeightKg)
-                }
-                if !entries.isEmpty {
+                if entries.isEmpty {
+                    ContentUnavailableView("No Weight Yet", systemImage: "scalemass", description: Text("Log your first weight to see your progress."))
+                        .listRowBackground(Color.clear)
+                } else {
+                    progress(WeightSeries(entries: entries, range: range, units: units, goals: goals.first?.value))
                     Section("History") {
                         ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in
                             row(entry, previousKg: entries.indices.contains(index + 1) ? entries[index + 1].weightKg : nil)
@@ -46,11 +45,11 @@ struct WeightView: View {
                     }
                 }
             }
+            .contentMargins(.top, 8, for: .scrollContent)
             .navigationTitle("Weight")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Close", systemImage: "xmark") { dismiss() } }
-                ToolbarItem(placement: .primaryAction) { unitPicker }
             }
             .safeAreaBar(edge: .bottom) {
                 Button { form = .log } label: { Text("Log Weight").frame(maxWidth: .infinity) }
@@ -67,30 +66,83 @@ struct WeightView: View {
         .fullScreenCover(item: $preview) { WeightPhotoPreview(photo: $0) }
         .weightDeleteAlert(id: $deletingID) { delete($0) }
         .weightErrorAlert($errorMessage)
+        .sensoryFeedback(.selection, trigger: range)
+        .sensoryFeedback(.selection, trigger: unitChanges)
     }
 
-    private var unitPicker: some View {
-        Picker("Units", selection: Binding { units } set: { setUnits($0) }) {
-            ForEach([UnitSystem.metric, .imperial], id: \.self) { Text(WeightFormat.unit($0)) }
+    private func progress(_ series: WeightSeries) -> some View {
+        Section {
+            VStack(alignment: .leading, spacing: 16) {
+                current(series)
+                WeightChart(series: series, selectedDate: $selectedDate)
+            }
+            .padding(.vertical, 8)
+        } header: {
+            menu("Time range", shown: range.title, selection: $range) {
+                ForEach(WeightSeries.Range.allCases, id: \.self) { Text($0.title) }
+            }
+            .font(.headline)
         }
-        .pickerStyle(.segmented)
-        .fixedSize()
+    }
+
+    /// The latest weight, or the one under the finger.
+    private func current(_ series: WeightSeries) -> some View {
+        let selected = selectedDate.flatMap(series.nearest)
+        let weight = (selected ?? series.latest)?.weight ?? 0
+        return VStack(alignment: .leading, spacing: 2) {
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                Text(NumberFormat.toFixed(weight, 1))
+                    .font(.system(size: 40, weight: .bold))
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                    .contentTransition(.numericText(value: weight))
+                    .animation(reduceMotion ? nil : .easeOut(duration: 0.3), value: weight)
+                menu("Weight unit", shown: WeightFormat.unit(units), selection: Binding { units } set: { setUnits($0) }) {
+                    ForEach([UnitSystem.metric, .imperial], id: \.self) { Text(WeightFormat.unit($0)) }
+                }
+                .font(.title3)
+            }
+            Text(selected.map { "\(WeightFormat.dateLabel($0.day)) · Trend \(NumberFormat.toFixed($0.trend, 1))" } ?? series.summary)
+                .font(.subheadline)
+                .monospacedDigit()
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    private func menu<Value: Hashable>(_ title: String, shown: String, selection: Binding<Value>, @ViewBuilder options: () -> some View) -> some View {
+        Menu {
+            Picker(title, selection: selection, content: options)
+        } label: {
+            HStack(spacing: 4) {
+                Text(shown)
+                Image(systemName: "chevron.up.chevron.down").font(.footnote)
+            }
+            .foregroundStyle(Color.secondary)
+            .fixedSize()
+            .frame(minHeight: 44)
+            .contentShape(.rect)
+        }
+        .padding(.vertical, -11)
+        .accessibilityLabel(title)
+        .accessibilityValue(shown)
     }
 
     private func row(_ entry: WeightEntry, previousKg: Double?) -> some View {
-        HStack {
+        HStack(spacing: 8) {
             Button { form = .edit(entry) } label: {
-                VStack(alignment: .leading, spacing: 2) {
-                    HStack(alignment: .firstTextBaseline) {
-                        Text("\(WeightFormat.text(entry.weightKg, units)) \(WeightFormat.unit(units))").font(.headline)
-                        if let delta = WeightFormat.delta(entry.weightKg, previous: previousKg, units) {
-                            Text(delta).font(.subheadline).foregroundStyle(.secondary)
-                        }
+                HStack(spacing: 8) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(WeightFormat.dateLabel(entry.date))
+                        if let note = entry.note { Text(note).font(.subheadline).foregroundStyle(.secondary).lineLimit(1) }
                     }
-                    Text(WeightFormat.dateLabel(entry.date)).font(.subheadline).foregroundStyle(.secondary)
-                    if let note = entry.note { Text(note).font(.footnote).foregroundStyle(.secondary).lineLimit(1) }
+                    Spacer(minLength: 0)
+                    if let delta = WeightFormat.delta(entry.weightKg, previous: previousKg, units) {
+                        Text(delta).font(.subheadline).foregroundStyle(.tertiary)
+                    }
+                    Text("\(NumberFormat.toFixed(WeightFormat.display(entry.weightKg, units), 1)) \(WeightFormat.unit(units))").foregroundStyle(.secondary)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .monospacedDigit()
                 .contentShape(.rect)
             }
             if let photo = entry.photoReferences.first {
@@ -118,7 +170,9 @@ struct WeightView: View {
     }
 
     private func setUnits(_ newUnits: UnitSystem) {
+        guard newUnits != units else { return }
         units = newUnits
+        unitChanges += 1
         Task {
             do { try await SettingsStore(session: session)?.setPreferredUnits(newUnits) } catch { errorMessage = error.localizedDescription }
         }

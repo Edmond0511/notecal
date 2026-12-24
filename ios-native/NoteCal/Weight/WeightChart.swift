@@ -2,76 +2,75 @@ import Charts
 import NoteCalKit
 import SwiftUI
 
+/// The trend as a line, over a dot for every weight.
 struct WeightChart: View {
-    enum Range: String, CaseIterable { case month = "30d", quarter = "90d", all = "All" }
+    let series: WeightSeries
+    @Binding var selectedDate: Date?
 
-    private struct Point: Identifiable { var id: String, date: Date, weight: Double }
-
-    let entries: [WeightEntry]
-    let range: Range
-    let units: UnitSystem
-    let targetKg: Double?
+    private var line: [WeightSeries.Point] { [series.lead].compactMap(\.self) + series.points }
+    private var bounds: ClosedRange<Double> { (series.ticks.first ?? 0)...(series.ticks.last ?? 1) }
 
     var body: some View {
-        let points = points
-        if points.isEmpty {
-            VStack(spacing: 4) {
-                Text("No weight data yet").foregroundStyle(.secondary)
-                Text("Log your first weight to see your progress").font(.footnote).foregroundStyle(.tertiary)
-            }
-            .frame(maxWidth: .infinity, minHeight: 220)
-        } else {
-            chart(points)
-        }
-    }
-
-    private func chart(_ points: [Point]) -> some View {
-        let target = targetKg.map { WeightFormat.display($0, units) }
-        let values = points.map(\.weight) + [target].compactMap { $0 }
-        let (low, high) = (values.min() ?? 0, values.max() ?? 0)
-        let padding = (high > low ? high - low : 1) * 0.15
-        let (bottom, top) = (low - padding, high + padding)
-        return Chart {
-            if let target {
+        let selected = selectedDate.flatMap(series.nearest)
+        Chart {
+            if let target = series.target {
                 RuleMark(y: .value("Target", target))
-                    .foregroundStyle(.green.opacity(0.6))
-                    .lineStyle(StrokeStyle(lineWidth: 1, dash: [6, 4]))
-                    .annotation(position: .top, alignment: .trailing) { Text("Target").font(.caption2).foregroundStyle(.green) }
+                    .foregroundStyle(.secondary)
+                    .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 4]))
+                    .annotation(position: .top, alignment: .leading, spacing: 2) {
+                        Text("Target \(NumberFormat.jsString(target))").font(.caption).foregroundStyle(.secondary)
+                    }
             }
-            ForEach(points) { point in
-                LineMark(x: .value("Date", point.date), y: .value("Weight", point.weight))
-                    .interpolationMethod(.cardinal(tension: 0.4))
+            if let selected {
+                RuleMark(x: .value("Date", selected.date)).foregroundStyle(.quaternary).lineStyle(StrokeStyle(lineWidth: 1))
+            }
+            ForEach(series.points) { point in
                 PointMark(x: .value("Date", point.date), y: .value("Weight", point.weight))
-                    .symbolSize(point.id == points.last?.id ? 90 : 40)
+                    .symbolSize(24)
+                    .foregroundStyle(Color(.systemGray3))
+            }
+            ForEach(line) { point in
+                LineMark(x: .value("Date", point.date), y: .value("Trend", point.trend))
+                    .interpolationMethod(.monotone)
+                    .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
+                    .foregroundStyle(Color.primary)
+            }
+            if let marked = selected ?? series.points.last {
+                PointMark(x: .value("Date", marked.date), y: .value("Weight", marked.weight))
+                    .symbol { Circle().fill(Color.primary).stroke(Color(.secondarySystemGroupedBackground), lineWidth: 3).frame(width: 13, height: 13) }
+                    .accessibilityHidden(true)
             }
         }
-        .chartYScale(domain: bottom...top)
+        .chartXScale(domain: series.dates)
+        .chartYScale(domain: bounds)
+        .chartXSelection(value: $selectedDate)
+        .chartXAxis {
+            AxisMarks(values: series.dateLabels) { _ in
+                AxisValueLabel(format: series.labelsMonths ? .dateTime.month(.abbreviated) : .dateTime.month(.abbreviated).day())
+                    .font(.caption)
+                    .foregroundStyle(Color.secondary)
+            }
+        }
         .chartYAxis {
-            AxisMarks(position: .leading, values: (0...4).map { bottom + (top - bottom) * Double($0) / 4 }) { value in
-                AxisGridLine()
-                AxisValueLabel { if let tick = value.as(Double.self) { Text(NumberFormat.toFixed(tick, 1)) } }
+            AxisMarks(position: .trailing, values: series.ticks) { _ in
+                AxisGridLine().foregroundStyle(Color(.systemGray5))
+                AxisValueLabel().font(.caption).foregroundStyle(Color.secondary)
             }
         }
-        .chartXAxis { AxisMarks(values: labelDates(points)) { _ in AxisValueLabel(format: .dateTime.month(.abbreviated).day(), anchor: .top) } }
-        // Room for the first and last label.
-        .chartXScale(range: .plotDimension(padding: 20))
-        .frame(height: 200)
-        .padding(.vertical, 8)
-    }
-
-    private var points: [Point] {
-        let days: Int? = switch range { case .month: 30; case .quarter: 90; case .all: nil }
-        let cutoff = days.flatMap { DayKeys.adding(days: -$0, to: DayKeys.key(for: .now)) } ?? ""
-        return entries.filter { $0.date >= cutoff }
-            .sorted { ($0.date, $0.createdAt) < ($1.date, $1.createdAt) }
-            .compactMap { entry in
-                DayKeys.date(from: entry.date).map { Point(id: entry.id, date: $0, weight: WeightFormat.display(entry.weightKg, units)) }
+        .chartPlotStyle { $0.clipped() }
+        .overlay {
+            if series.points.isEmpty {
+                Text("Nothing logged in this period")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .padding(8)
+                    .background(Color(.secondarySystemGroupedBackground))
             }
-    }
-
-    private func labelDates(_ points: [Point]) -> [Date] {
-        guard points.count > 5 else { return points.map(\.date) }
-        return (0..<5).map { points[Int((Double($0 * (points.count - 1)) / 4).rounded())].date }
+        }
+        .frame(height: 220)
+        // Larger date labels would run into each other.
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+        .sensoryFeedback(.selection, trigger: selected?.id) { _, new in new != nil }
     }
 }
 
@@ -80,5 +79,5 @@ struct WeightChart: View {
     let entries = weights.enumerated().map { index, weight in
         WeightEntry(id: "\(index)", date: DayKeys.key(for: .now.addingTimeInterval(Double(index - 6) * 4 * 86400)), weightKg: weight, createdAt: .now)
     }
-    return WeightChart(entries: entries, range: .month, units: .metric, targetKg: 78).padding()
+    WeightChart(series: WeightSeries(entries: entries, range: .month, units: .metric, goals: nil), selectedDate: .constant(nil)).padding()
 }

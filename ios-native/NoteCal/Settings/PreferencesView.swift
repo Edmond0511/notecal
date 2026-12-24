@@ -21,27 +21,19 @@ struct PreferencesView: View {
                 Text(settings.enterOnlyMode ? "Entries are only looked up when you press Enter."
                     : "Entries are looked up shortly after you stop typing.")
             }
-            Section {
+            Section("Units") {
                 picker("Weight", .scale, [.metric, .imperial], selected: settings.preferredUnits, name: WeightFormat.unit) {
                     try await $0.setPreferredUnits($1)
                 }
                 picker("Water", .water, WaterUnits.WaterUnit.allCases, selected: settings.waterUnit ?? .ml, name: \.rawValue) {
                     try $0.setWaterUnit($1)
                 }
-            } header: {
-                Text("Units")
-            } footer: {
-                Text("Log Water opens in your water unit.")
             }
-            Section {
+            Section("Data") {
                 if let lastSynced {
                     LabeledContent { Text(SettingsFormat.syncTime(lastSynced)) } label: { label("Last Synced", .cloud) }
                 }
                 ClearCacheButton()
-            } header: {
-                Text("Data")
-            } footer: {
-                Text("The cache keeps recent AI answers on this device.")
             }
         }
         .navigationTitle("Preferences")

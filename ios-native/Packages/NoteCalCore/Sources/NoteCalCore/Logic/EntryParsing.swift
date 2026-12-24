@@ -20,8 +20,10 @@ public enum EntryParsing {
     public static func waterAmountMl(_ text: String) -> Double? {
         let kind = #"((?:sparkling|mineral|soda|fizzy|still)\s+)?(?:water|agua|h2o)"#
         let amount = #"(\d+(?:\.\d+)?)"#
+        // swiftlint:disable force_try
         let waterFirst = try! Regex(#"\#(kind)\s*,?\s*\#(amount)\s*(ml|l|oz)?"#).ignoresCase().asciiOnlyDigits()
         let qtyFirst = try! Regex(#"\#(amount)\s*(ml|l|oz)?\s*(?:of\s+)?\#(kind)"#).ignoresCase().asciiOnlyDigits()
+        // swiftlint:enable force_try
 
         if let match = try? waterFirst.wholeMatch(in: text) {
             return toMl(match.output[2].substring, unit: match.output[3].substring)

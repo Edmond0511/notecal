@@ -140,8 +140,7 @@ private struct MonthView: View {
                 .frame(width: 38, height: 38)
                 .background {
                     // The sheet's glass washes `.primary` fills out to grey.
-                    if isSelected { Circle().fill(Color.accentColor).padding(status == nil ? 0 : 5) }
-                    else if isToday { Circle().fill(.quaternary).padding(status == nil ? 0 : 5) }
+                    if isSelected { Circle().fill(Color.accentColor).padding(status == nil ? 0 : 5) } else if isToday { Circle().fill(.quaternary).padding(status == nil ? 0 : 5) }
                 }
                 .overlay { if let status { ProgressRing(value: kcal, target: target, lineWidth: 3, color: status.color) } }
                 .frame(maxWidth: .infinity, minHeight: 44)

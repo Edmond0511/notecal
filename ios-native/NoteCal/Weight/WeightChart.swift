@@ -4,6 +4,8 @@ import SwiftUI
 
 /// The trend as a line, over a dot for every weight.
 struct WeightChart: View {
+    private static let targetColor = Color(hex: 0x4FB5A5)
+
     let series: WeightSeries
     @Binding var selectedDate: Date?
 
@@ -15,10 +17,10 @@ struct WeightChart: View {
         Chart {
             if let target = series.target {
                 RuleMark(y: .value("Target", target))
-                    .foregroundStyle(.secondary)
-                    .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 4]))
-                    .annotation(position: .top, alignment: .leading, spacing: 2) {
-                        Text("Target \(NumberFormat.jsString(target))").font(.caption).foregroundStyle(.secondary)
+                    .foregroundStyle(Self.targetColor)
+                    .lineStyle(StrokeStyle(lineWidth: 2, lineCap: .round, dash: [5, 6]))
+                    .annotation(position: .top, alignment: .leading, spacing: 4, overflowResolution: .init(x: .fit(to: .plot), y: .fit(to: .plot))) {
+                        Text("Target \(NumberFormat.jsString(target))").font(.caption.weight(.semibold)).foregroundStyle(Self.targetColor)
                     }
             }
             if let selected {

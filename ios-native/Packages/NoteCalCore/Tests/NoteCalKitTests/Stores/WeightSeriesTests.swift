@@ -44,11 +44,11 @@ struct WeightSeriesTests {
         #expect(self.series([entry("20260131", 80)]).ticks == [79, 79.5, 80, 80.5, 81])
     }
 
-    @Test func drawsOnlyANearbyTarget() {
+    @Test func scaleReachesTheTarget() {
         let entries = [entry("20260101", 82), entry("20260131", 79)]
-        #expect(series(entries, goals: goals(.lose, targetKg: 77)).target == 77)
-        let far = series(entries, goals: goals(.lose, targetKg: 60))
-        #expect(far.target == nil && far.summary.hasSuffix("19.0 kg to target"))
+        let below = series(entries, goals: goals(.lose, targetKg: 60)), above = series(entries, goals: goals(.gain, targetKg: 95))
+        #expect(below.target == 60 && below.ticks == [60, 65, 70, 75, 80, 85] && below.summary.hasSuffix("19.0 kg to target"))
+        #expect(above.target == 95 && above.ticks == [75, 80, 85, 90, 95])
     }
 
     @Test func summarizesTheChange() {

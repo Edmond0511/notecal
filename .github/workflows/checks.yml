@@ -51,3 +51,6 @@ jobs:
       - name: App versions match
         if: ${{ !cancelled() }}
         run: node -e "const a=require('./package.json').version,b=require('./app.json').expo.version;if(a!==b){console.error('package.json is '+a+', app.json is '+b);process.exit(1)}"
+      - name: Rules log matches the lints
+        if: ${{ !cancelled() }}
+        run: node scripts/check-rules-log.js

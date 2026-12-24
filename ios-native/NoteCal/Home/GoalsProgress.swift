@@ -69,7 +69,7 @@ struct GoalsProgress: View {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Text(calories.difference).font(.system(size: 44, weight: .bold))
-                    Text(calories.isOver ? "cal over" : "cal left").font(.headline).foregroundStyle(calories.isOver ? .red : .secondary)
+                    Text(calories.isOver ? "cal over" : "cal left").font(.headline).foregroundStyle(.secondary)
                 }
                 Text("\(calories.valueText) of \(calories.targetText) cal").font(.subheadline).foregroundStyle(.secondary)
             }
@@ -85,7 +85,7 @@ struct GoalsProgress: View {
         VStack(spacing: 2) {
             ring(amount, size: 64, lineWidth: 6, icon: 26).padding(.bottom, 6)
             Text(amount.nutrient.title).font(.headline)
-            Text("\(Text(amount.valueText).foregroundStyle(amount.isOver ? .red : .secondary)) / \(amount.targetText)")
+            Text("\(amount.valueText) / \(amount.targetText)")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
@@ -106,7 +106,7 @@ struct GoalsProgress: View {
                 Text(amount.nutrient.title).font(.subheadline)
             }
             ProgressLine(fraction: ProgressRing.fraction(amount.value, of: amount.target), color: amount.nutrient.color)
-            Text("\(Text(amount.valueText).fontWeight(.semibold).foregroundStyle(amount.isOver ? .red : .primary)) / \(amount.targetText)")
+            Text("\(Text(amount.valueText).fontWeight(.semibold).foregroundStyle(.primary)) / \(amount.targetText)")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }

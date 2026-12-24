@@ -15,73 +15,85 @@ enum EntryDetailEditor: Identifiable {
     }
 }
 
-/// The rows of one food in `EntryDetailSheet`.
+/// The card of one food in `EntryDetailSheet`.
 struct EntryDetailItem: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
     let item: FoodItem
     let micros: [ItemMath.Nutrient]
+    /// False shows zeros, so the numbers can roll up.
+    let showsValues: Bool
     let onEdit: (EntryDetailEditor) -> Void
     let onRevert: () -> Void
 
     var body: some View {
-        Section {
-            HStack(alignment: .firstTextBaseline) {
-                Text(item.label).font(.headline).lineLimit(3)
-                Spacer()
-                Button { onEdit(.quantity(item)) } label: {
-                    HStack(spacing: 4) {
-                        Text(ItemMath.quantityText(item)).lineLimit(1)
-                        Image(systemName: "pencil").foregroundStyle(.secondary)
-                    }
-                    .badge(.secondary)
-                }
-                .accessibilityLabel("Edit Quantity, \(ItemMath.quantityText(item))")
-                Button { onEdit(.confidence(item)) } label: {
-                    Text(EntryDetailConfidence.text(item.confidence)).badge(EntryDetailConfidence.color(item.confidence))
-                }
-                .accessibilityLabel("\(EntryDetailConfidence.text(item.confidence)) Confidence")
+        let isLarge = typeSize.isAccessibilitySize
+        let layout = isLarge ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 8))
+        VStack(alignment: .leading, spacing: 24) {
+            layout {
+                Text(item.label).font(.headline).frame(maxWidth: .infinity, alignment: .leading)
+                pills.fixedSize(horizontal: !isLarge, vertical: true)
             }
-            .buttonStyle(.plain)
-            VStack(spacing: 8) {
-                tiles([.kcal, .protein, .fat, .carbs])
-                if !micros.isEmpty { tiles(micros) }
+            VStack(spacing: 12) {
+                nutrients([.kcal, .protein, .fat, .carbs], perRow: isLarge ? 2 : 4)
+                nutrients(micros, perRow: isLarge ? 2 : 4)
             }
-            .buttonStyle(.plain)
             if let original = item.originalMacros, original != item.macros {
-                Button("Revert to calculated", systemImage: "arrow.counterclockwise", action: onRevert)
+                Button(action: onRevert) {
+                    Label("Revert to calculated", systemImage: "arrow.counterclockwise").font(.subheadline).tapArea(top: 24, bottom: 4)
+                }
             }
             if let reasoning = item.reasoning { EntryDetailReasoning(reasoning: reasoning, source: item.source) }
-            Button("Something Off?", systemImage: "exclamationmark.circle") { onEdit(.correction(item)) }
         }
+        .buttonStyle(.plain)
+        .detailCard()
     }
 
-    private func tiles(_ nutrients: [ItemMath.Nutrient]) -> some View {
+    private var pills: some View {
         HStack(spacing: 8) {
-            ForEach(nutrients, id: \.self) { nutrient in
-                let value = NumberFormat.jsString(NumberFormat.jsRound(nutrient.value(in: item.macros) ?? 0))
-                Button { onEdit(.nutrient(nutrient, item)) } label: {
-                    VStack(spacing: 2) {
-                        NutrientIcon(nutrient, size: 18)
-                        Text(value + (nutrient == .kcal ? "" : nutrient.unit)).font(.headline).monospacedDigit()
-                        Text(nutrient == .kcal ? "cal" : nutrient.rawValue).font(.caption).foregroundStyle(.secondary)
-                    }
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 8)
-                    .background(.quaternary.opacity(0.5), in: .rect(cornerRadius: 12))
+            Button { onEdit(.quantity(item)) } label: {
+                HStack(spacing: 4) {
+                    Text(ItemMath.quantityText(item))
+                    Image(systemName: "pencil").imageScale(.small).foregroundStyle(.secondary)
                 }
-                .accessibilityLabel("Edit \(nutrient.title), \(value) \(nutrient.unit)")
+                .detailPill()
+                .tapArea(top: 12, leading: 4, bottom: 12, trailing: 4)
+            }
+            .accessibilityLabel("Edit Quantity, \(ItemMath.quantityText(item))")
+            Button { onEdit(.confidence(item)) } label: {
+                let colors = EntryDetailConfidence.colors(item.confidence)
+                Text(EntryDetailConfidence.text(item.confidence))
+                    .foregroundStyle(colors.text)
+                    .detailPill(colors.tint.opacity(0.18))
+                    .tapArea(top: 12, leading: 4, bottom: 12, trailing: 12)
+            }
+            .accessibilityLabel("\(EntryDetailConfidence.text(item.confidence)) Confidence")
+        }
+        .minimumScaleFactor(0.6)
+    }
+
+    private func nutrients(_ nutrients: [ItemMath.Nutrient], perRow: Int) -> some View {
+        ForEach(Array(stride(from: 0, to: nutrients.count, by: perRow)), id: \.self) { start in
+            HStack(spacing: 8) {
+                ForEach(nutrients[start..<min(start + perRow, nutrients.count)], id: \.self) { tile($0) }
             }
         }
     }
-}
 
-private extension View {
-    func badge(_ color: Color) -> some View {
-        font(.caption.weight(.medium))
-            .foregroundStyle(color == .secondary ? .primary : color)
-            .padding(.horizontal, 8)
-            .padding(.vertical, 4)
-            .background(color.opacity(0.14), in: .capsule)
+    private func tile(_ nutrient: ItemMath.Nutrient) -> some View {
+        let value = nutrient.value(in: item.macros) ?? 0
+        return Button { onEdit(.nutrient(nutrient, item)) } label: {
+            VStack(spacing: 2) {
+                NutrientIcon(nutrient, size: 18)
+                Text((showsValues ? value : 0).wholeText + (nutrient == .kcal ? "" : nutrient.unit)).font(.headline).monospacedDigit()
+                    .contentTransition(.numericText(value: showsValues ? value : 0))
+                    .animation(.easeOut(duration: 0.65), value: showsValues)
+                Text(nutrient.title).font(.caption).foregroundStyle(.secondary)
+            }
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
+            .frame(maxWidth: .infinity)
+            .contentShape(.rect)
+        }
+        .accessibilityLabel("Edit \(nutrient.title), \(value.wholeText) \(nutrient.unit)")
     }
 }

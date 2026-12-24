@@ -2,24 +2,34 @@ import NoteCalKit
 import SwiftUI
 
 struct EntryDetailReasoning: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let reasoning: NutritionReasoning
     let source: FoodSource
+    @State private var isExpanded = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             if !reasoning.interpretation.isEmpty { block("Summary") { Text(summary) } }
-            if !reasoning.assumptions.isEmpty {
-                block("Assumptions") {
-                    ForEach(Array(reasoning.assumptions.enumerated()), id: \.offset) { Text(reasoning.assumptions.count > 1 ? "• \($1)" : $1) }
-                }
-            }
-            if let explanation = reasoning.confidenceExplanation, !explanation.isEmpty { block("Confidence") { Text(explanation) } }
             if let text = reasoning.dataSource, !text.isEmpty, text != "No source available" {
                 // The fatsecret pill is its own required attribution.
                 block(source == .fs ? nil : "Source") { sources(SourceText.parts(of: text)) }
             }
+            if !reasoning.assumptions.isEmpty {
+                Button { withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.25)) { isExpanded.toggle() } } label: {
+                    HStack(spacing: 4) {
+                        Text(isExpanded ? "Fewer Details" : "More Details")
+                        Image(systemName: isExpanded ? "chevron.up" : "chevron.down").font(.footnote.weight(.semibold)).accessibilityHidden(true)
+                    }
+                    .foregroundStyle(.secondary)
+                    .tapArea(top: 12, bottom: 16)
+                }
+                if isExpanded {
+                    block("Assumptions") { Text(assumptions) }.transition(.opacity)
+                }
+            }
         }
         .font(.subheadline)
+        .buttonStyle(.plain)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
@@ -28,30 +38,50 @@ struct EntryDetailReasoning: View {
         return "\(reasoning.interpretation) \(notes)"
     }
 
+    private var assumptions: String {
+        let items = reasoning.assumptions
+        return items.count > 1 ? items.map { "• \($0)" }.joined(separator: "\n") : items.joined()
+    }
+
     private func block(_ title: String?, @ViewBuilder content: () -> some View) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            if let title { Text(title).font(.caption.weight(.semibold)).foregroundStyle(.secondary) }
+            if let title { Text(title).foregroundStyle(.secondary) }
             content()
         }
     }
 
     @ViewBuilder private func sources(_ parts: [SourceText.Part]) -> some View {
-        let plain = parts.filter { !$0.isLink }.map(\.text).joined().trimmingCharacters(in: .whitespacesAndNewlines)
-        if !plain.isEmpty { Text(plain) }
-        ForEach(Array(parts.filter(\.isLink).enumerated()), id: \.offset) { _, part in
-            if let url = part.url {
-                Link(destination: url) {
-                    HStack(spacing: 4) {
-                        favicon(for: url)
-                        Text(SourceText.label(for: url))
+        let plain = parts.filter { $0.url == nil }.map(\.text).joined().trimmingCharacters(in: .whitespacesAndNewlines)
+        let urls = parts.compactMap(\.url)
+        if plain.contains(where: \.isLetter) { Text(plain) }
+        if !urls.isEmpty {
+            ScrollView(.horizontal) {
+                HStack(spacing: 8) {
+                    ForEach(Array(urls.enumerated()), id: \.offset) { _, url in
+                        Link(destination: url) {
+                            HStack(spacing: 4) {
+                                favicon(for: url)
+                                Text(SourceText.label(for: url))
+                            }
+                            .detailPill()
+                            .padding(.top, 24)
+                            .contentShape(.rect)
+                        }
                     }
                 }
-                    .font(.caption.weight(.medium))
-                    .buttonStyle(.bordered)
-                    .buttonBorderShape(.capsule)
-            } else {
-                Text(part.text)
             }
+            .scrollIndicators(.hidden)
+            .contentMargins(.leading, 16, for: .scrollContent)
+            .contentMargins(.trailing, 56, for: .scrollContent)
+            .mask {
+                HStack(spacing: 0) {
+                    LinearGradient(colors: [.clear, .black], startPoint: .leading, endPoint: .trailing).frame(width: 16)
+                    Color.black
+                    LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing).frame(width: 56)
+                }
+            }
+            .padding(.horizontal, -16)
+            .padding(.top, -20)
         }
     }
 
@@ -69,14 +99,19 @@ struct EntryDetailConfidence: View {
     @Environment(\.dismiss) private var dismiss
     let item: FoodItem
 
-    static func color(_ confidence: Double) -> Color { confidence >= 0.8 ? .primary : confidence >= 0.5 ? .orange : .red }
+    static func colors(_ confidence: Double) -> (tint: Color, text: Color) {
+        if confidence >= 0.8 { return (Color(hex: 0x93BD5A), Color(hex: 0x4A7328)) }
+        if confidence >= 0.5 { return (Color(hex: 0xF2CB4B), Color(hex: 0x80620C)) }
+        return (Color(hex: 0xF7A35C), Color(hex: 0x9C4F14))
+    }
+
     static func text(_ confidence: Double) -> String { "\(NumberFormat.jsString(NumberFormat.jsRound(confidence * 100)))%" }
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
-                    Text(Self.text(item.confidence)).font(.title.bold()).foregroundStyle(Self.color(item.confidence))
+                    Text(Self.text(item.confidence)).font(.title.bold()).foregroundStyle(Self.colors(item.confidence).text)
                     Text(explanation)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)

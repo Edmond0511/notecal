@@ -79,7 +79,11 @@ private struct PreviewNutrition: NutritionResolving {
     func resolve(text: String) async throws -> NutritionResolveResponse {
         try await Task.sleep(for: .seconds(0.6))
         let macros = Macros(kcal: Double(text.count) * 20, protein: 6, fat: 5, carbs: 12)
-        let item = FoodItem(id: "", entryId: "", label: text, qty: 1, unit: "serving", source: .ai, sourceId: "", macros: macros, confidence: 0.9)
+        let item = FoodItem(id: "", entryId: "", label: text, qty: 1, unit: "serving", source: .ai, sourceId: "", macros: macros, confidence: 0.9,
+                            reasoning: NutritionReasoning(
+                                interpretation: "A usual serving of \(text).", assumptions: ["Prepared the usual way", "No extra sauce or sides"],
+                                portionNotes: "Counted as one serving.", dataSource: "[USDA](https://fdc.nal.usda.gov/)",
+                                confidenceExplanation: "A common food with a standard serving."))
         return NutritionResolveResponse(resolved: [item], totals: macros, errors: text.contains("bad") ? ["failed"] : nil,
                                         mealName: Self.names.first { text.contains($0.key) }?.value)
     }

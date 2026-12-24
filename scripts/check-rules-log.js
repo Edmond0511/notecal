@@ -1,11 +1,9 @@
 #!/usr/bin/env node
 // Keeps rules-log.json and the SwiftLint custom rules in step.
 const fs = require('fs');
-const path = require('path');
 
-const root = path.join(__dirname, '..');
-const log = JSON.parse(fs.readFileSync(path.join(root, 'rules-log.json'), 'utf8'));
-const config = fs.readFileSync(path.join(root, 'ios-native/.swiftlint.yml'), 'utf8');
+const log = JSON.parse(fs.readFileSync('rules-log.json', 'utf8'));
+const config = fs.readFileSync('ios-native/.swiftlint.yml', 'utf8');
 const customRules = [...config.split(/^custom_rules:$/m)[1].matchAll(/^ {2}(\w+):$/gm)].map((m) => m[1]);
 
 const ids = log.map((entry) => entry.id);

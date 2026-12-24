@@ -90,7 +90,7 @@ private func walk(_ flow: inout OnboardingFlow) -> [OnboardingStep] {
 @Suite struct WeightTargetTests {
     @Test func rangesMatchRN() {
         var data = filled()
-        #expect(data.targetWeightRange == 44...79)
+        #expect(data.targetWeightRange == 60...79)
         data.goal = .gain
         #expect(data.targetWeightRange == 81...116)
         data.weightUnit = .imperial

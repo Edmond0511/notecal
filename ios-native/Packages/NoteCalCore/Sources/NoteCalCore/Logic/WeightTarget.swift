@@ -8,7 +8,16 @@ extension OnboardingData {
 
     public var targetWeightRange: ClosedRange<Int> {
         let current = displayed(weightKg ?? 0), span = weightUnit == .imperial ? 80 : 36
-        return goal == .lose ? max(1, current - span)...max(1, current - 1) : current + 1...current + span
+        guard goal == .lose else { return current + 1...current + span }
+        let highest = max(1, current - 1)
+        return min(lowestHealthyWeight ?? max(1, current - span), highest)...highest
+    }
+
+    /// BMI 18.5, rounded up to a whole unit.
+    private var lowestHealthyWeight: Int? {
+        guard let heightCm else { return nil }
+        let kg = 18.5 * heightCm * heightCm / 10000
+        return Int((weightUnit == .imperial ? GoalsCalculator.kgToLbs(kg) : kg).rounded(.up))
     }
 
     public var targetWeight: Int {

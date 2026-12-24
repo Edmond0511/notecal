@@ -21,6 +21,7 @@ disabled_rules:
   - trailing_comma
   - type_body_length
 
+# Each rule here has an entry in rules-log.json saying where it came from.
 custom_rules:
   gregorian_day_keys:
     included: Packages/NoteCalCore/Sources/.*\.swift

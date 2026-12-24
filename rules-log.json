@@ -1,0 +1,74 @@
+[
+  {
+    "id": "gregorian_day_keys",
+    "added": "2026-12-24",
+    "rule": "Day keys use DayKeys.calendar, never the phone's own calendar.",
+    "why": "Phones on the Buddhist or Japanese calendar stored notes under wrong dates.",
+    "from": ["#115"],
+    "check": "swiftlint"
+  },
+  {
+    "id": "shared_date_coding",
+    "added": "2026-12-24",
+    "rule": "Stored and synced dates go through NoteCalJSON.",
+    "why": "Other date coders moved dates by 1 ms on each save, which broke sync.",
+    "from": ["#51", "#52"],
+    "check": "swiftlint"
+  },
+  {
+    "id": "sensory_feedback",
+    "added": "2026-12-24",
+    "rule": "Haptics use .sensoryFeedback. The success generator is allowed where the view is torn down in the same update.",
+    "why": "iOS design guide.",
+    "from": ["design guide"],
+    "check": "swiftlint"
+  },
+  {
+    "id": "cal_not_kcal",
+    "added": "2026-12-24",
+    "rule": "Energy reads \"cal\" on screen, never \"kcal\".",
+    "why": "iOS design guide.",
+    "from": ["design guide"],
+    "check": "swiftlint"
+  },
+  {
+    "id": "no_print",
+    "added": "2026-12-24",
+    "rule": "No debug output in the Swift app.",
+    "why": "Leftover logging can expose what people eat or weigh.",
+    "from": ["review bar"],
+    "check": "swiftlint"
+  },
+  {
+    "id": "no_em_dash",
+    "added": "2026-12-24",
+    "rule": "No em dashes in Swift code, comments or on-screen text.",
+    "why": "House writing style.",
+    "from": ["house style"],
+    "check": "swiftlint"
+  },
+  {
+    "id": "servings_already_scaled",
+    "added": "2026-12-24",
+    "rule": "Item macros are already scaled by servings. Never multiply them by servings again.",
+    "why": "Apple Health received double the calories for a food set to 2 servings.",
+    "from": ["#102"],
+    "check": "review"
+  },
+  {
+    "id": "page_every_sync_read",
+    "added": "2026-12-24",
+    "rule": "Supabase reads that can grow past 1000 rows are paged until a page comes back empty.",
+    "why": "The server caps rows per response, so a large first sync was silently cut short.",
+    "from": ["#32"],
+    "check": "review"
+  },
+  {
+    "id": "missing_secret_is_loud",
+    "added": "2026-12-24",
+    "rule": "An edge function that finds a secret missing logs an error instead of quietly skipping the work.",
+    "why": "USDA lookups never ran in production because the secret had a different name.",
+    "from": ["#193"],
+    "check": "review"
+  }
+]

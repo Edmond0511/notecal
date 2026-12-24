@@ -10,6 +10,8 @@ public enum NutritionAPIError: Error, Equatable {
     case rateLimit(reason: RateLimitReason?, retryAfterSeconds: Double = 60, usedDay: Int? = nil, limitDay: Int? = nil,
                    usedMinute: Int? = nil, limitMinute: Int? = nil)
     case entitlementRequired(reason: String = "no_active_subscription")
+    /// A correction did not say what to fix. The message says what to add.
+    case needsDetail(message: String)
     case authRequired
     case inputTooLarge
     case serviceUnavailable
@@ -27,6 +29,8 @@ public struct CorrectionResponse: Decodable, Equatable, Sendable {
     public var explanation: String
     public var confidence: Double?
     public var reasoning: NutritionReasoning?
+    /// The whole new item, without ids, when its numbers no longer come from the old source.
+    public var item: FoodItem?
 }
 
 /// A site whose text was read for an entry.
@@ -76,10 +80,13 @@ public struct NutritionAPI: Sendable {
         guard !userFeedback.isEmpty else { throw NutritionAPIError.other(message: "Feedback is required", status: nil) }
         let data = try await invoke([
             "correctionMode": true, "foodText": .string(item.label), "currentMacros": AnyJSON(item.macros),
-            "qty": .double(item.qty), "unit": .string(item.unit), "userFeedback": .string(userFeedback),
+            "qty": .double(item.qty * (item.servings ?? 1)), "unit": .string(item.unit), "userFeedback": .string(userFeedback),
         ])
-        let response = try decode(CorrectionResponse.self, from: filling([:], in: jsonObject(data)))
+        var body = filling([:], in: jsonObject(data))
+        body["item"] = (body["item"] as? [String: Any]).map { filling(itemDefaults, in: $0) }
+        let response = try decode(CorrectionResponse.self, from: body)
         guard !response.explanation.isEmpty else { throw NutritionAPIError.invalidResponse }
+        if body["needsDetail"] as? Bool == true { throw NutritionAPIError.needsDetail(message: response.explanation) }
         return response
     }
 
@@ -202,11 +209,12 @@ private func decode<T: Decodable>(_ type: T.Type, from object: [String: Any]) th
     return value
 }
 
+private var itemDefaults: [String: Any] { ["id": "", "entryId": "", "source": "", "sourceId": "", "citations": [String]()] }
+
 private func resolveResponse(_ body: [String: Any]) throws -> NutritionResolveResponse {
     guard let items = body["resolved"] as? [[String: Any]] else { throw NutritionAPIError.invalidResponse }
     var body = body
-    let defaults: [String: Any] = ["id": "", "entryId": "", "source": "", "sourceId": "", "citations": [String]()]
-    body["resolved"] = items.map { filling(defaults, in: $0) }
+    body["resolved"] = items.map { filling(itemDefaults, in: $0) }
     if let error = body["error"] as? String { body["errors"] = [error] }
     return try decode(NutritionResolveResponse.self, from: body)
 }

@@ -9,6 +9,7 @@ struct CalendarSheet: View {
     @State private var monthOffset = 0
     @State private var showsWheel = false
     @State private var wheelDate = Date.now
+    @State private var height = 340.0
 
     var body: some View {
         NavigationStack {
@@ -33,9 +34,8 @@ struct CalendarSheet: View {
         }
         .sensoryFeedback(.impact(weight: .light), trigger: monthOffset)
         .sensoryFeedback(.impact(weight: .light), trigger: showsWheel)
-        // Fits six weeks on the smallest phone, where half the screen does not.
-        .presentationDetents([.height(480), .large])
-        // The default background is glass at the lower height and turns solid at large.
+        // The title bar is 76 points tall.
+        .presentationDetents([.height(height + 76)])
         .presentationBackground(Color(.systemBackground))
     }
 
@@ -60,6 +60,8 @@ struct CalendarSheet: View {
 
     private var month: some View {
         MonthView(month: DayKeys.key(for: shownDate), selection: selection, select: select)
+            .padding(.bottom, 16)
+            .onGeometryChange(for: Double.self) { $0.size.height } action: { height = $0 }
             .highPriorityGesture(DragGesture(minimumDistance: 20).onEnded { drag in
                 guard abs(drag.translation.width) > abs(drag.translation.height) else { return }
                 monthOffset += drag.translation.width < 0 ? 1 : -1
@@ -90,6 +92,8 @@ private struct MonthView: View {
     let selection: DayKey
     let select: (DayKey) -> Void
     private let days: [DayKey]
+    /// Every month is as tall as one with six weeks, so the sheet and its month buttons stay put.
+    private var rowHeight: Double { 276 / Double(days.count / 7) - 2 }
     @Query private var entries: [FoodEntryRecord]
     @Query private var goals: [GoalsRecord]
 
@@ -115,7 +119,6 @@ private struct MonthView: View {
                     cell(day, isToday: day == today, kcal: target > 0 ? kcal[day] ?? 0 : 0, target: target)
                 }
             }
-            Divider()
             HStack(spacing: 24) {
                 key("Under", .under, fill: 0.6)
                 key("On goal", .onGoal, fill: 1)
@@ -143,7 +146,7 @@ private struct MonthView: View {
                     if isSelected { Circle().fill(Color.accentColor).padding(status == nil ? 0 : 5) } else if isToday { Circle().fill(.quaternary).padding(status == nil ? 0 : 5) }
                 }
                 .overlay { if let status { ProgressRing(value: kcal, target: target, lineWidth: 3, color: status.color) } }
-                .frame(maxWidth: .infinity, minHeight: 44)
+                .frame(maxWidth: .infinity, minHeight: rowHeight)
                 .contentShape(.rect)
         }
         .buttonStyle(.plain)

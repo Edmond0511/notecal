@@ -35,6 +35,8 @@ struct CalendarSheet: View {
         .sensoryFeedback(.impact(weight: .light), trigger: showsWheel)
         // Fits six weeks on the smallest phone, where half the screen does not.
         .presentationDetents([.height(480), .large])
+        // The default background is glass at the lower height and turns solid at large.
+        .presentationBackground(Color(.systemBackground))
     }
 
     private var shownDate: Date {

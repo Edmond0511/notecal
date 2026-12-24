@@ -128,10 +128,11 @@ test("reads the homepage when there is no html, and skips SVG and http icons", a
   assert.ok(!calls.some((url) => url.endsWith(".svg") || url.startsWith("http:")));
 });
 
-test("uses the USDA icon for FoodData Central", async () => {
+test("has the USDA icon ready without a request", async () => {
   const { calls, fetchPage } = site({});
-  await siteIcon("https://fdc.nal.usda.gov/food-details/1/nutrients", null, memoryCache(), fetchPage);
-  assert.deepEqual(calls.map((url) => new URL(url).hostname), ["www.nal.usda.gov"]);
+  const usda = await siteIcon("https://fdc.nal.usda.gov/food-details/1/nutrients", null, memoryCache(), fetchPage);
+  assert.equal(Buffer.from(usda ?? "", "base64").readUInt32BE(16), 64);
+  assert.deepEqual(calls, []);
 });
 
 test("keeps good icons 7 days and a missing one 1 day", async () => {
@@ -147,16 +148,16 @@ test("keeps good icons 7 days and a missing one 1 day", async () => {
   }
 });
 
-test("gives up after 800 ms but still caches the late icon", async () => {
+test("gives up after 2.5 seconds but still caches the late icon", async () => {
   const { fetchPage } = site({ "https://a.com/favicon.ico": png(48) });
   const slow: typeof safeFetch = async (...args) => {
-    await new Promise((resolve) => setTimeout(resolve, 900));
+    await new Promise((resolve) => setTimeout(resolve, 2600));
     return fetchPage(...args);
   };
   const cache = memoryCache();
   const started = performance.now();
   assert.equal(await siteIcon(PAGE, "", cache, slow), null);
-  assert.ok(performance.now() - started < 890);
+  assert.ok(performance.now() - started < 2590);
   await new Promise((resolve) => setTimeout(resolve, 300));
   assert.equal(cache.saved.get("icon:a.com"), base64(png(48)));
 });

@@ -18,6 +18,7 @@ struct EntryDetailCorrection: View {
         var message = "Something went wrong. Please try again."
 
         init(_ error: any Error) {
+            if case NutritionAPIError.needsDetail(let detail) = error { (title, message) = ("Add a bit more detail", detail) }
             guard case NutritionAPIError.rateLimit(let reason, _, _, _, _, _) = error else { return }
             title = "AI limit reached"
             message = reason == .minuteLimit ? "You're moving too fast. Wait a minute and try again." : "Daily AI limit reached. Try again tomorrow."

@@ -82,12 +82,26 @@ test("an official page wins without a second AI call", async () => {
 });
 
 test("says so when a branded food gets an unbranded row", async () => {
-  const food = { ...burger, count: 1, grams: 110, macros };
+  const food = { ...burger, count: 1, grams: 110, macros, portionNotes: "Assumed one burger." };
+  const general = "Uses a general match, not numbers from Burger Hut.";
   const { items } = await run([food], { picks: pick("usda:7") });
   assert.equal(items[0].confidence, 0.8);
   assert.match(items[0].reasoning.confidenceExplanation, /general match/i);
+  assert.equal(items[0].reasoning.portionNotes, `Counted as 118 g in total. ${general}`);
+  const sameAmount = await run([food], { picks: pick("usda:7", 110) });
+  assert.equal(sameAmount.items[0].reasoning.portionNotes, `Assumed one burger. ${general}`);
+  const noNotes = await run([{ ...food, portionNotes: undefined }], { picks: pick("usda:7", 110) });
+  assert.equal(noNotes.items[0].reasoning.portionNotes, general);
   const named = await run([food], { picks: pick("usda:7"), rows: [{ ...usdaRow, description: "BURGER HUT, banana" }] });
   assert.doesNotMatch(named.items[0].reasoning.confidenceExplanation, /general match/i);
+  assert.equal(named.items[0].reasoning.portionNotes, "Counted as 118 g in total.");
+});
+
+test("drops filler assumptions and keeps specific ones", async () => {
+  const kept = ["Standard handful portion of 30g", "Cooked in butter, standard portion", "Standard recipe with butter and cream"];
+  const filler = ["Standard restaurant preparation", "No modifications made to ingredients", "Standard size slice", "Standard Chipotle portion sizes used", "Standard restaurant serving size and portioning used", "Standard restaurant portion sizes applied"];
+  const { items } = await run([{ ...banana, assumptions: [...filler, ...kept] }]);
+  assert.deepEqual(items[0].reasoning.assumptions, kept);
 });
 
 test("a packaged food can come from Open Food Facts", async () => {
@@ -177,6 +191,31 @@ test("a photo is sent to the AI, keeps its visible portion and never sounds cert
   assert.equal(items[0].source, "USDA");
   assert.equal(items[0].confidence, 0.8);
   assert.match(items[0].reasoning.confidenceExplanation, /photo/);
+});
+
+test("explains what each score rests on and how it was set", async () => {
+  const why = async (food: unknown, options: Parameters<typeof run>[1] = {}) => (await run([food], options)).items[0].reasoning.confidenceAnalysis;
+  const matched = 'The numbers were matched to “Bananas, raw” in USDA FoodData Central.';
+  assert.equal(await why(banana, { picks: pick("usda:7") }),
+    `${matched} You gave no amount, so 118 g was assumed.\n\nA match like this scores at least 90%, even when the amount is assumed. Next time, add the weight.`);
+  assert.equal(await why({ ...banana, amount: "110g", confidence: 0.95 }, { picks: pick("usda:7", 110), entry: "Banana 110G" }),
+    `${matched} The amount you wrote was counted as 110 g.\n\nThe AI rated this 95%.`);
+  assert.match(await why({ ...banana, amount: "x1" }, { picks: pick("usda:7") }), /USDA FoodData Central\. Counted as 118 g\./);
+  assert.equal(await why(burger, { pages: burgerSite }),
+    "The numbers come from the official page on burgerhut.com. The AI estimated the protein, fat and carbs. Counted as 2 items.\n\nA match like this scores at least 90%.");
+  assert.equal(await why({ ...burger, count: 1, grams: 110, macros, confidence: 0.9 }, { picks: pick("usda:7", 110) }),
+    "These are not numbers from Burger Hut. They were matched to “Bananas, raw” in USDA FoodData Central. Counted as 1 item, 110 g.\n\nThe AI rated this 90%. Without the brand's own numbers, the score stops at 80%. Picking the item in food search scores 95%.");
+  const hit = { code: "123", product_name: "Bar", nutriments: { "energy-kcal_100g": 90 } };
+  assert.match(await why({ ...banana, kind: "packaged" }, { picks: pick("off:123", 100), rows: [], hits: [hit] }),
+    /which anyone can edit\..*\n\nMatches in Open Food Facts always score 85%\. Scanning the barcode scores 95%\.$/);
+  assert.equal(await why({ ...banana, kind: "dish", confidence: 0.65 }, { picks: pick(null) }),
+    "No database match was used, so the AI estimated these numbers. You gave no amount, so 110 g was assumed.\n\nThe AI rated its own estimate 65%. Next time, add the weight and main ingredients.");
+  assert.match(await why({ ...banana, confidence: undefined }, { picks: pick(null) }), /The AI gave no rating, so this started at 60%\./);
+  assert.equal(await why({ ...banana, confidence: 0.95 }, { picks: pick("usda:7", 110), entry: { base64: "AAAA", mimeType: "image/jpeg" } }),
+    `${matched} The portion was judged from the photo, about 110 g.\n\nThe AI rated this 95%. Photos never score above 80%. Typing the food with its weight can score higher.`);
+  assert.equal(await why({ name: "Water", kind: "water", macros: { water: 250 }, confidence: 0.95 }),
+    "Plain water has no calories. You gave no amount, so 250 ml was assumed.\n\nThe AI rated its own estimate 95%.");
+  assert.match(await why({ name: "hello", kind: "none", macros }), /^This was not recognized as a food/);
 });
 
 test("a photo without food has no items", async () => {

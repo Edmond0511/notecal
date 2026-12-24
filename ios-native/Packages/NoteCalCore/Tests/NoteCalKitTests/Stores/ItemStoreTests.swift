@@ -93,6 +93,18 @@ import Testing
         #expect(item.reasoning == NutritionReasoning(interpretation: "new", assumptions: [], dataSource: "USDA"))
     }
 
+    @Test func aNewFoodReplacesTheItemAndItsSource() async throws {
+        let reply = try response("""
+            {"correctedMacros":{"kcal":57,"protein":1,"fat":0,"carbs":15},"explanation":"A pear","item":{"id":"","entryId":"","label":"Pear","qty":100,
+             "unit":"g","source":"USDA","sourceId":"","citations":[],"confidence":0.9,"macros":{"kcal":57,"protein":1,"fat":0,"carbs":15}}}
+            """)
+        let (session, store) = try await launch { _, _ in reply }
+        try await store.correctItem(entryID: "e", itemID: "a", feedback: "it was a pear")
+        let (entry, item) = (try entry(session), try entry(session).items[0])
+        #expect(item.id == "a" && item.entryId == "e" && item.label == "Pear" && item.source == reply.item?.source && item.reasoning == nil)
+        #expect(entry.inlineKcal == 157)
+    }
+
     @Test func correctionWithoutReasoningUsesTheExplanation() async throws {
         let reply = try response(#"{"correctedMacros":{"kcal":1,"protein":1,"fat":1,"carbs":1},"correctedLabel":"","explanation":"why"}"#)
         let (session, store) = try await launch { _, _ in reply }

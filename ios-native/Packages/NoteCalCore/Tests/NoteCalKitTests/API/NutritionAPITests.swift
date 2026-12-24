@@ -48,7 +48,29 @@ import Testing
             "correctionMode": true, "foodText": "Apple", "qty": 182, "unit": "g", "userFeedback": "larger",
             "currentMacros": ["kcal": 95, "protein": 0.5, "fat": 0.3, "carbs": 25],
         ])
-        #expect(response.correctedLabel == nil && response.correctedQty == 200 && response.explanation == "Bigger")
+        #expect(response.correctedLabel == nil && response.correctedQty == 200 && response.explanation == "Bigger" && response.item == nil)
+    }
+
+    @Test func correctSendsTheAmountOfAllServings() async throws {
+        let reply = #"{"correctedMacros":\#(Self.macros),"explanation":"x"}"#
+        var item = item
+        item.servings = 2
+        _ = try await api(.http(200, reply)).correct(item: item, feedback: "x")
+        #expect(StubURLProtocol.lastBody?["qty"] as? Double == 364)
+    }
+
+    @Test func correctDecodesANewItemWithoutIds() async throws {
+        let food = #"{"label":"Pear","qty":150,"unit":"g","source":"USDA","confidence":0.9,"macros":\#(Self.macros)}"#
+        let reply = #"{"correctedMacros":\#(Self.macros),"explanation":"A pear","item":\#(food)}"#
+        let response = try await api(.http(200, reply)).correct(item: item, feedback: "it was a pear")
+        #expect(response.item?.label == "Pear" && response.item?.id == "" && response.item?.qty == 150)
+    }
+
+    @Test func correctionWithoutEnoughDetailThrowsTheHint() async {
+        let reply = #"{"correctedMacros":\#(Self.macros),"explanation":"Say which food.","needsDetail":true}"#
+        await #expect(throws: NutritionAPIError.needsDetail(message: "Say which food.")) {
+            try await api(.http(200, reply)).correct(item: item, feedback: "Wrong food")
+        }
     }
 
     @Test(arguments: [

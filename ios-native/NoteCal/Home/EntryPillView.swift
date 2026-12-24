@@ -16,6 +16,13 @@ struct EntryPillView: View {
     let onTap: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var isShown: Bool
+
+    init(model: EntryPillModel, onTap: @escaping () -> Void) {
+        (self.model, self.onTap) = (model, onTap)
+        // Only a new lookup fades in; values already in the note are there at once.
+        _isShown = State(initialValue: model.content != .calculating)
+    }
 
     private static let thinking = "Thinking"
     // A still version of the thinking shimmer, so the value lands in the same tones.
@@ -34,17 +41,19 @@ struct EntryPillView: View {
                         .fixedSize()
                         .alignmentGuide(.leading) { $0[.trailing] - 3 }
                 }
-            switch content {
-            case .calculating:
-                Text(Self.thinking).shimmering(reduceMotion ? nil : 1.6, delay: Double(model.row) * 0.14).capsule(.secondary).transition(change)
-            case .queued:
-                Text("queued").capsule(.secondary).transition(change)
-            case .calories(let calories):
-                button(calories, Self.resolvedStyle).transition(change)
-            case .water(let water):
-                Text(water).capsule(.secondary).transition(change)
-            case .failed(let message):
-                button(message, .red).transition(change)
+            if isShown {
+                switch content {
+                case .calculating:
+                    Text(Self.thinking).shimmering(reduceMotion ? nil : 1.6, delay: Double(model.row) * 0.14).capsule(.secondary).transition(change)
+                case .queued:
+                    Text("queued").capsule(.secondary).transition(change)
+                case .calories(let calories):
+                    button(calories, Self.resolvedStyle).transition(change)
+                case .water(let water):
+                    Text(water).capsule(.secondary).transition(change)
+                case .failed(let message):
+                    button(message, .red).transition(change)
+                }
             }
         }
         .font(.subheadline.weight(.medium))
@@ -54,6 +63,8 @@ struct EntryPillView: View {
         .fixedSize()
         .transition(.opacity)
         .animation(.smooth(duration: 0.45), value: content)
+        .animation(.smooth(duration: 0.45), value: isShown)
+        .onAppear { isShown = true }
     }
 
     private func button(_ title: String, _ color: some ShapeStyle) -> some View {

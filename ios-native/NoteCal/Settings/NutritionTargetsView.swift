@@ -56,23 +56,20 @@ struct NutritionTargetsView: View {
 
     private var waterTip: some View {
         Section {
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Track Water Intake").font(.headline)
-                Text("Log water in your notes using any unit:").foregroundStyle(.secondary)
-                Text("- water, 500ml\n- 1.5l water").font(.callout.monospaced())
-                HStack {
-                    ForEach(["L", "mL", "oz"], id: \.self) {
-                        Text($0).font(.caption.weight(.semibold)).padding(.horizontal, 10).padding(.vertical, 4).background(.quaternary, in: .capsule)
-                    }
+            HStack(spacing: 12) {
+                NutrientIcon(.water, size: 26)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Track Water Intake").font(.headline)
+                    Text("Write “water 500ml” in your note. Works with ml, L and oz.").font(.subheadline).foregroundStyle(.secondary)
                 }
             }
-            .font(.subheadline)
+            .accessibilityElement(children: .combine)
         }
     }
 
     private func row(_ target: NutrientTarget) -> some View {
         LabeledContent {
-            HStack(spacing: 4) {
+            HStack(spacing: target == .kcal ? 4 : 0) {
                 TextField("0", text: $draft[target])
                     .keyboardType(target == .water ? .decimalPad : .numberPad)
                     .multilineTextAlignment(.trailing)

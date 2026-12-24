@@ -79,7 +79,14 @@ private struct PreviewNutrition: NutritionResolving {
     func resolve(text: String) async throws -> NutritionResolveResponse {
         try await Task.sleep(for: .seconds(0.6))
         let macros = Macros(kcal: Double(text.count) * 20, protein: 6, fat: 5, carbs: 12)
-        let item = FoodItem(id: "", entryId: "", label: text, qty: 1, unit: "serving", source: .ai, sourceId: "", macros: macros, confidence: 0.9)
+        let item = FoodItem(id: "", entryId: "", label: text, qty: 118, unit: "g", source: .ai, sourceId: "", macros: macros, confidence: 0.9,
+                            reasoning: NutritionReasoning(
+                                interpretation: "A usual serving of \(text).", assumptions: ["Prepared the usual way", "No extra sauce or sides"],
+                                portionNotes: "Counted as one serving.", dataSource: "[USDA](https://fdc.nal.usda.gov/)",
+                                confidenceExplanation: "High confidence, matched in USDA FoodData Central",
+                                confidenceAnalysis: "The numbers were matched to “Bananas, raw” in USDA FoodData Central. You gave no amount, so 118 g was assumed.\n\nA match like this scores at least 90%, even when the amount is assumed. Next time, add the weight."),
+                            commonPortions: [CommonPortion(label: "1 medium", grams: 118), CommonPortion(label: "1 large", grams: 136),
+                                             CommonPortion(label: "1 cup sliced", grams: 150), CommonPortion(label: "100g", grams: 100)])
         return NutritionResolveResponse(resolved: [item], totals: macros, errors: text.contains("bad") ? ["failed"] : nil,
                                         mealName: Self.names.first { text.contains($0.key) }?.value)
     }

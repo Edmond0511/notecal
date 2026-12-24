@@ -64,6 +64,7 @@ struct EntryPillView: View {
         .transition(.opacity)
         .animation(.smooth(duration: 0.45), value: content)
         .animation(.smooth(duration: 0.45), value: isShown)
+        .sensoryFeedback(.impact(flexibility: .soft, intensity: 0.5), trigger: content) { old, new in old == .calculating && new.isResolved }
         .onAppear { isShown = true }
     }
 
@@ -74,6 +75,13 @@ struct EntryPillView: View {
 }
 
 extension EntryPill.Content {
+    var isResolved: Bool {
+        switch self {
+        case .calories, .water: true
+        case .calculating, .queued, .failed: false
+        }
+    }
+
     var isTappable: Bool {
         switch self {
         case .calories, .failed: true

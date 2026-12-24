@@ -302,7 +302,7 @@ interface CommonPortion {
 interface FoodItem {
   label: string;
   brand?: string;
-  source?: 'brand' | 'USDA' | 'ai-estimate';
+  source?: 'brand' | 'USDA' | 'OFF' | 'ai-estimate';
   qty: number;
   unit: string;
   confidence: number;
@@ -326,12 +326,12 @@ interface ApiResponse {
 
 interface CorrectionResponse {
   correctedMacros: Macros;
-  correctedLabel?: string;
-  correctedQty?: number;
-  correctedUnit?: string;
+  correctedLabel?: string | null;
+  correctedQty?: number | null;
+  correctedUnit?: string | null;
   explanation: string;
   confidence?: number;
-  reasoning?: NutritionReasoning;
+  reasoning?: z.infer<typeof ReasoningSchema> | null;
 }
 
 serve(async (req) => {
@@ -417,7 +417,6 @@ serve(async (req) => {
     const {
       textLine,
       foodText: foodTextFromRequest,
-      locale = "en-US",
       correctionMode,
       currentMacros,
       qty,

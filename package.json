@@ -8,8 +8,11 @@
     "android": "expo run:android",
     "ios": "expo run:ios",
     "web": "expo start --web",
-    "lint": "expo lint",
+    "lint": "eslint .",
+    "lint:edge": "npx -y deno@2.9.10 lint --rules-exclude=no-explicit-any,no-import-prefix,require-await supabase/functions",
+    "typecheck:edge": "npx -y deno@2.9.10 check supabase/functions/account-delete/index.ts supabase/functions/nutrition-resolve/index.ts",
     "test": "jest",
+    "test:edge": "node --test 'supabase/functions/**/*.test.ts'",
     "test:watch": "jest --watch"
   },
   "dependencies": {

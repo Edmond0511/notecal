@@ -4,6 +4,8 @@ import NoteCalCore
 /// What the Personal Info form shows. Heights and weights that were not typed keep their stored value, however they are displayed.
 public struct PersonalInfoDraft: Equatable, Sendable {
     public static let maxNameLength = 40
+    // Wide enough for any real person, so only typos fall outside.
+    private static let heights = 50.0...275, weights = 10.0...650
 
     public var firstName, lastName, age: String
     public var sex: Sex
@@ -46,8 +48,8 @@ public struct PersonalInfoDraft: Equatable, Sendable {
 
     public var validationError: String? {
         if !(13...100).contains(ageYears) { return "Age must be between 13 and 100" }
-        if heightCm ?? 0 <= 0 { return "Height must be greater than 0" }
-        if weightKg ?? 0 <= 0 { return "Weight must be greater than 0" }
+        if !Self.heights.contains(heightCm ?? 0) { return "Enter a valid height" }
+        if !Self.weights.contains(weightKg ?? 0) { return "Enter a valid weight" }
         return nil
     }
 
@@ -59,11 +61,9 @@ public struct PersonalInfoDraft: Equatable, Sendable {
         Double(ageYears) != goals.age || sex != goals.sex || abs((heightCm ?? 0) - goals.heightCm) > 0.1 || abs((weightKg ?? 0) - goals.weightKg) > 0.05
     }
 
-    /// Falls back to the stored values while a field is empty.
-    public func bmi(stored goals: UserGoals) -> Double {
-        guard let heightCm, let weightKg, heightCm > 0, weightKg > 0 else {
-            return GoalsCalculator.calculateBMI(weightKg: goals.weightKg, heightCm: goals.heightCm)
-        }
+    /// Nil while the height or weight is missing or only partly typed.
+    public var bmi: Double? {
+        guard let heightCm, let weightKg, Self.heights.contains(heightCm), Self.weights.contains(weightKg) else { return nil }
         return GoalsCalculator.calculateBMI(weightKg: weightKg, heightCm: heightCm)
     }
 

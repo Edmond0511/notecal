@@ -19,7 +19,7 @@ const MAX_MEAL_NAME = 60;
 const USDA_URL = "https://fdc.nal.usda.gov/";
 const OFF_URL = "https://world.openfoodfacts.org/";
 // The model keeps writing these despite the prompt. Only a line that is all filler may match.
-const FILLER = /^(standard( \S+){0,3} (preparation|portions?|servings?|sizes?|recipe)( slice| (was |were )?used)?|no (modifications|changes)( made( to \S+)?)?)\.?$/i;
+const FILLER = /^(standard( \S+){0,3} (preparation|portions?|servings?|sizes?|recipe)( slice)?( and portion(s|ing))?( (was |were )?used)?|no (modifications|changes)( made( to \S+)?)?)\.?$/i;
 
 export interface Source {
   host: string;

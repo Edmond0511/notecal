@@ -63,7 +63,7 @@ import Testing
 
     @Test func importsEveryFieldAndLeavesTheRNDataUntouched() throws {
         try writeRN(["note-cal-storage": RNStoreFixture.v9, "sync-dirty": RNStoreFixture.dirty,
-                     "sync-last-pull": "2026-01-15T08:00:00.123Z", "last-signed-in-user-id": "user-1"], 
+                     "sync-last-pull": "2026-01-15T08:00:00.123Z", "last-signed-in-user-id": "user-1"],
                     numbers: ["recently-logged-cleared-at": 1_768_465_800_000])
         let (filesBefore, keychainBefore) = (try files(), keychain.contents)
         #expect(try run() == .imported(skipped: 0))

@@ -1,0 +1,55 @@
+included:
+  - NoteCal
+  - Packages/NoteCalCore/Sources
+  - Packages/NoteCalCore/Tests
+
+disabled_rules:
+  - cyclomatic_complexity
+  - function_body_length
+  - function_parameter_count
+  - identifier_name
+  - implicit_optional_initialization
+  - inclusive_language
+  - large_tuple
+  - line_length
+  - multiple_closures_with_trailing_closure
+  - nesting
+  - non_optional_string_data_conversion
+  - optional_data_string_conversion
+  - static_over_final_class
+  - switch_case_alignment
+  - trailing_comma
+  - type_body_length
+
+# Each rule here has an entry in rules-log.json saying where it came from.
+custom_rules:
+  gregorian_day_keys:
+    included: Packages/NoteCalCore/Sources/.*\.swift
+    regex: 'Calendar\.(current|autoupdatingCurrent)\b'
+    excluded_match_kinds: [comment, doccomment, string]
+    message: "Use DayKeys.calendar. The phone's calendar may not be Gregorian, which stores days under wrong dates."
+    severity: error
+  shared_date_coding:
+    regex: '\bISO8601DateFormatter\b|\.iso8601\b'
+    excluded_match_kinds: [comment, doccomment, string]
+    message: "Use NoteCalJSON. Other date coders lose milliseconds and make synced dates drift."
+    severity: error
+  sensory_feedback:
+    regex: '\bUI(Impact|Selection)FeedbackGenerator\b'
+    excluded_match_kinds: [comment, doccomment, string]
+    message: "Use .sensoryFeedback tied to the state that changed."
+    severity: error
+  cal_not_kcal:
+    included: NoteCal/.*\.swift
+    regex: '(Text|Label|Button|accessibilityLabel|accessibilityValue|navigationTitle)\("[^"]*(\s|\))kcal\b'
+    message: "Energy reads \"cal\" on screen."
+    severity: error
+  no_print:
+    regex: '\b(print|debugPrint|NSLog)\('
+    match_kinds: [identifier]
+    message: "Remove debug output."
+    severity: error
+  no_em_dash:
+    regex: '\u2014'
+    message: "Use a comma, a colon or two sentences instead of an em dash."
+    severity: error

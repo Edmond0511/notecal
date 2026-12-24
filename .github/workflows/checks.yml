@@ -1,0 +1,56 @@
+name: Checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # One Linux job on purpose: jobs bill in whole minutes, and Mac minutes cost ten times more.
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SWIFTLINT_VERSION: 0.65.1
+      SWIFTLINT_SHA256: caeed6f4a679c35539ffaf124f6c4ab4a8416917f7d8796279dc52b74026059d
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          curl -fsSL -o "$RUNNER_TEMP/swiftlint.zip" "https://github.com/realm/SwiftLint/releases/download/$SWIFTLINT_VERSION/swiftlint_linux_amd64.zip"
+          echo "$SWIFTLINT_SHA256  $RUNNER_TEMP/swiftlint.zip" | sha256sum -c
+          unzip -q "$RUNNER_TEMP/swiftlint.zip" -d "$RUNNER_TEMP/swiftlint"
+      - name: Swift lint
+        if: ${{ !cancelled() }}
+        working-directory: ios-native
+        run: '"$RUNNER_TEMP/swiftlint/swiftlint-static" lint --strict --reporter github-actions-logging'
+      - name: Expo lint
+        if: ${{ !cancelled() }}
+        run: npx eslint . --quiet
+      - name: Edge function lint
+        if: ${{ !cancelled() }}
+        run: npm run lint:edge
+      - name: Edge function types
+        if: ${{ !cancelled() }}
+        run: npm run typecheck:edge
+      - name: Edge function tests
+        if: ${{ !cancelled() }}
+        run: npm run test:edge
+      - name: App versions match
+        if: ${{ !cancelled() }}
+        run: node -e "const a=require('./package.json').version,b=require('./app.json').expo.version;if(a!==b){console.error('package.json is '+a+', app.json is '+b);process.exit(1)}"
+      - name: Rules log matches the lints
+        if: ${{ !cancelled() }}
+        run: node scripts/check-rules-log.js

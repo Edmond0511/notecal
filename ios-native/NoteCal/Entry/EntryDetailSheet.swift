@@ -5,6 +5,7 @@ import SwiftUI
 struct EntryDetailSheet: View {
     @Environment(AppSession.self) private var session
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private let entryID: String
     @Query private var records: [FoodEntryRecord]
     @Query private var goals: [GoalsRecord]
@@ -14,6 +15,8 @@ struct EntryDetailSheet: View {
     @State private var showsPaywall = false
     @State private var errorMessage: String?
     @State private var saveToggles = 0
+    @State private var hasOpened = false
+    @State private var asksFood = false
 
     init(entryID: String) {
         self.entryID = entryID
@@ -47,43 +50,55 @@ struct EntryDetailSheet: View {
     }
 
     private func content(_ entry: Entry) -> some View {
-        let micros = micros
-        return List {
-            Section { header(entry) }.listRowBackground(Color.clear).listRowInsets(EdgeInsets())
-            ForEach(entry.items.filter { !ItemMath.isWater($0) }, id: \.id) { item in
-                EntryDetailItem(item: item, micros: micros) { edit($0) } onRevert: {
-                    update { try await $0.revertAll(entryID: entryID, itemID: item.id) }
-                }
-            }
-            Section {
-                DisclosureGroup {
-                    ForEach([.protein, .fat, .carbs] + micros, id: \.self) { nutrient in
-                        LabeledContent { Text("\(whole(ItemMath.total(nutrient, of: entry.items)))\(nutrient.unit)") } label: {
-                            Label { Text(nutrient.title) } icon: { NutrientIcon(nutrient) }
-                        }
+        let micros = micros, foods = entry.items.filter { !ItemMath.isWater($0) }
+        return ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                header(entry)
+                ForEach(foods, id: \.id) { item in
+                    EntryDetailItem(item: item, micros: micros, showsValues: hasOpened || reduceMotion) { edit($0) } onRevert: {
+                        update { try await $0.revertAll(entryID: entryID, itemID: item.id) }
                     }
-                } label: {
-                    LabeledContent { Text("\(whole(entry.inlineKcal ?? 0)) cal").foregroundStyle(.primary) } label: {
-                        Label { Text("Total Calories") } icon: { NutrientIcon(.kcal) }
-                    }
-                    .font(.headline)
                 }
+                EntryDetailTotal(entry: entry, nutrients: [.protein, .fat, .carbs] + micros)
+                if !foods.isEmpty { somethingOff(foods) }
             }
+            .padding()
         }
+        .detailPage()
+        .task {
+            try? await Task.sleep(for: .seconds(0.15))
+            hasOpened = true
+        }
+    }
+
+    private func somethingOff(_ foods: [FoodItem]) -> some View {
+        Button { if foods.count > 1 { asksFood = true } else { edit(.correction(foods[0])) } } label: {
+            HStack(spacing: 4) {
+                Image(systemName: "exclamationmark.circle").accessibilityHidden(true)
+                Text("Something Off?")
+            }
+            .font(.subheadline)
+            .foregroundStyle(.secondary)
+            .frame(minHeight: 44)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .confirmationDialog("Which food is off?", isPresented: $asksFood, titleVisibility: .visible) {
+            ForEach(foods, id: \.id) { food in Button(food.label) { edit(.correction(food)) } }
+        }
+        .frame(maxWidth: .infinity)
     }
 
     private func header(_ entry: Entry) -> some View {
         let isDay = (6..<18).contains(Calendar.current.component(.hour, from: entry.createdAt))
-        return VStack(alignment: .leading, spacing: 8) {
+        return VStack(alignment: .leading, spacing: 4) {
             Text(EntryParsing.withoutDash(entry.rawText)).font(.title2.weight(.semibold))
             HStack(spacing: 4) {
-                Image(systemName: isDay ? "sun.max.fill" : "moon.fill").accessibilityHidden(true)
+                Image(systemName: isDay ? "sun.max" : "moon").accessibilityHidden(true)
                 Text(entry.createdAt.formatted(Date.FormatStyle(date: .omitted, time: .shortened, locale: Locale(identifier: "en_US"))))
             }
-            .font(.caption.weight(.medium))
-            .padding(.horizontal, 10)
-            .padding(.vertical, 5)
-            .background(.quaternary.opacity(0.5), in: .capsule)
+            .font(.subheadline)
+            .foregroundStyle(.secondary)
         }
     }
 
@@ -134,8 +149,6 @@ struct EntryDetailSheet: View {
             } catch { errorMessage = error.localizedDescription }
         }
     }
-
-    private func whole(_ value: Double) -> String { NumberFormat.jsString(NumberFormat.jsRound(value)) }
 
     private func update(_ change: @escaping (ItemStore) async throws -> Void) {
         guard let store = ItemStore(session: session) else { return }

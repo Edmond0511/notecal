@@ -12,7 +12,6 @@ struct EntryDetailCorrection: View {
     @State private var failure: Failure?
     @State private var submitted = false
     @State private var submitFailures = 0
-    @FocusState private var isFocused: Bool
 
     private struct Failure {
         var title = "Couldn't apply correction"
@@ -26,39 +25,25 @@ struct EntryDetailCorrection: View {
     }
 
     var body: some View {
-        NavigationStack {
-            Form {
-                Section("What's wrong?") {
-                    TextField("Describe the issue...", text: $feedback, axis: .vertical).lineLimit(4...8).focused($isFocused)
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack {
-                            ForEach(Self.suggestions, id: \.self) { suggestion in
-                                Toggle(suggestion, isOn: Binding { feedback == suggestion } set: { feedback = $0 ? suggestion : "" })
-                            }
-                        }
-                        .toggleStyle(.button)
-                        .buttonStyle(.bordered)
-                        .buttonBorderShape(.capsule)
-                    }
-                }
-                Button(action: submit) { Text(isUpdating ? "Updating..." : "Submit").frame(maxWidth: .infinity) }
-                    .disabled(feedback.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+        EntryDetailPopup("Something Off?", initialHeight: 184, confirm: .init(title: "Submit", isDisabled: isEmpty, isBusy: isUpdating, action: submit)) {
+            VStack(spacing: 12) {
+                EntryDetailChips(choices: Self.suggestions, selection: feedback, title: \.self) { feedback = feedback == $0 ? "" : $0 }
+                TextField("Describe the issue...", text: $feedback, axis: .vertical)
+                    .lineLimit(4...8)
+                    .padding(12)
+                    .background(.quaternary.opacity(0.5), in: .rect(cornerRadius: 16))
             }
             .disabled(isUpdating)
-            .navigationTitle("Fix Issue")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() }.disabled(isUpdating) }
-            }
         }
         .interactiveDismissDisabled(isUpdating)
-        .onAppear { isFocused = true }
         .alert(failure?.title ?? "", isPresented: Binding { failure != nil } set: { if !$0 { failure = nil } }, presenting: failure) { _ in
         } message: { Text($0.message) }
-        .presentationDetents([.medium, .large])
+        .sensoryFeedback(.selection, trigger: feedback) { _, new in Self.suggestions.contains(new) }
         .sensoryFeedback(.success, trigger: submitted)
         .sensoryFeedback(.error, trigger: submitFailures)
     }
+
+    private var isEmpty: Bool { feedback.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
 
     private func submit() {
         isUpdating = true

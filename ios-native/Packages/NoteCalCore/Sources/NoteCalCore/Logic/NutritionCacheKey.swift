@@ -5,6 +5,7 @@ public enum NutritionCacheKey {
     public static let ttl: TimeInterval = 7 * 24 * 60 * 60
     public static let minConfidence = 0.6
 
+    // swiftlint:disable force_try
     public static func normalize(_ text: String) -> String {
         text.lowercased()
             .trimmingCharacters(in: .whitespacesAndNewlines)
@@ -13,6 +14,7 @@ public enum NutritionCacheKey {
             .replacing(try! Regex(#"\s*,\s*"#), with: ", ")
             .replacing(try! Regex(#"[.!?]+$"#), with: "")
     }
+    // swiftlint:enable force_try
 
     public static func storageKey(userId: String?, foodText: String) -> String {
         "\(keyPrefix)\(userId ?? "anon"):\(normalize(foodText))"

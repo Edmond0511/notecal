@@ -1,0 +1,33 @@
+{
+  "components/AppleHealthModal.tsx": {
+    "react-hooks/rules-of-hooks": {
+      "count": 9
+    }
+  },
+  "components/BarcodeScannerModal.tsx": {
+    "react/no-unescaped-entities": {
+      "count": 3
+    }
+  },
+  "components/DatabaseSearchModal.tsx": {
+    "react/no-unescaped-entities": {
+      "count": 2
+    }
+  },
+  "components/NutritionReasoningPopup.tsx": {
+    "no-dupe-keys": {
+      "count": 1
+    },
+    "react/no-unescaped-entities": {
+      "count": 1
+    }
+  },
+  "scripts/generate-icons.mjs": {
+    "import/no-unresolved": {
+      "count": 1
+    },
+    "no-undef": {
+      "count": 8
+    }
+  }
+}

@@ -10,12 +10,12 @@ import Testing
         #expect(data.dotShape(for: .height) == .number("5'10\""))
         #expect(data.dotShape(for: .weight) == .number("173"))
         #expect(data.dotShape(for: .target) == .number("165"))
-        #expect(data.dotShape(for: .activity) == .wave(amplitude: 36, slope: 0))
+        #expect(data.dotShape(for: .activity) == .wave(amplitude: 36))
     }
 
     @Test(arguments: [(GoalType.lose, 1.0), (.maintain, 0), (.gain, -1)])
-    func goalTiltsTheWave(goal: GoalType, slope: Double) {
-        #expect(OnboardingData(goal: goal).dotShape(for: .goal) == .wave(amplitude: 9, slope: slope))
+    func goalTiltsTheTube(goal: GoalType, slope: Double) {
+        #expect(OnboardingData(goal: goal).dotShape(for: .goal) == .tube(slope: slope))
     }
 
     @Test func missingAnswersAreTheGlobe() {

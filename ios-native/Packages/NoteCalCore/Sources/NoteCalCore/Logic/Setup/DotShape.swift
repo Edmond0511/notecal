@@ -3,7 +3,9 @@ import Foundation
 public enum DotShape: Equatable, Sendable {
     case sex(Sex)
     case number(String)
-    case wave(amplitude: Double, slope: Double)
+    case wave(amplitude: Double)
+    /// A positive slope falls from left to right.
+    case tube(slope: Double)
     case globe
     case ring(protein: Double, fat: Double, carbs: Double)
 
@@ -13,7 +15,8 @@ public enum DotShape: Equatable, Sendable {
         switch self {
         case .sex(let sex): Self.symbol(sex)
         case .number(let text): text.isEmpty ? Self.sphere : Self.number(text)
-        case .wave(let amplitude, let slope): Self.wave(amplitude: amplitude, slope: slope, phase: phase)
+        case .wave(let amplitude): Self.wave(amplitude: amplitude, phase: phase)
+        case .tube(let slope): Self.tube(slope: slope, phase: phase)
         case .globe: Self.sphere
         case .ring(let protein, let fat, let carbs): Self.torus([protein, fat, carbs])
         }
@@ -79,15 +82,35 @@ private extension DotShape {
         SIMD3(point.x * scale, point.y * scale, point.z * min(scale * 1.8, 23 / DotTubes.radius))
     }
 
-    static func wave(amplitude: Double, slope: Double, phase: Double) -> DotLayout {
+    static func wave(amplitude: Double, phase: Double) -> DotLayout {
         let points = (0..<count).map { dot in
             let x = -190 + Double(dot % 30) * 13.1
             let z = -170 + Double(dot / 30) * 11.7
             let ripple = sin(x * 0.026 + z * 0.013 - phase) * amplitude
             let swell = cos(z * 0.03 + phase * 0.6) * amplitude * 0.5
-            return SIMD3(x, -34 + x * 0.36 * slope + ripple + swell, z)
+            return SIMD3(x, -34 + ripple + swell, z)
         }
         return DotLayout(points: points, dotSize: 4.7)
+    }
+
+    static func tube(slope: Double, phase: Double) -> DotLayout {
+        let around = 12, rings = count / around
+        let points = (0..<count).map { dot in
+            let ring = dot / around
+            let progress = Double(ring) / Double(rings - 1)
+            let x = -168 + progress * 336
+            let ease = min(max((progress - 0.06) / 0.88, 0), 1), rise = ease * ease * (3 - 2 * ease)
+            let ripple = sin(x * 0.03 - phase * 2) * 7
+            // The camera looks from the side and above, which would tilt a level tube.
+            let leveling = x * -0.052
+            let angle = (Double(dot % around) + (ring.isMultiple(of: 2) ? 0 : 0.5)) / Double(around) * 2 * .pi
+            return SIMD3(
+                x,
+                -10 + (rise * 2 - 1) * 96 * slope + ripple + leveling + cos(angle) * 24,
+                cos(x * 0.018 + phase * 1.2) * 8 + sin(angle) * 24
+            )
+        }
+        return DotLayout(points: points, dotSize: 4.6)
     }
 
     static let sphere: DotLayout = {

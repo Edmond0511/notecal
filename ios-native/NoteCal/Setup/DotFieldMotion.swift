@@ -35,12 +35,18 @@ final class DotFieldMotion {
         let dt = min(max(date.timeIntervalSince(lastDate), 0), 0.034)
         lastDate = date
         guard dt > 0 else { return }
-        if case .wave(let height, let tilt) = new.shape {
-            (amplitude.target, slope.target) = (height, tilt)
+        switch new.shape {
+        case .wave(let height):
+            amplitude.target = height
             amplitude.step(dt, stiffness: 30, damping: 11)
+            phase += new.waveSpeed * dt
+            swarm.update(points: DotShape.wave(amplitude: amplitude.value).layout(phase: phase).points)
+        case .tube(let tilt):
+            slope.target = tilt
             slope.step(dt, stiffness: 30, damping: 11)
             phase += new.waveSpeed * dt
-            swarm.update(points: DotShape.wave(amplitude: amplitude.value, slope: slope.value).layout(phase: phase).points)
+            swarm.update(points: DotShape.tube(slope: slope.value).layout(phase: phase).points)
+        default: break
         }
         dotSize.step(dt, stiffness: 60, damping: 15.5)
         tint = min(max(tint + (new.shape.kind == .ring ? dt : -dt) / 0.42, 0), 1)
@@ -55,21 +61,29 @@ final class DotFieldMotion {
         camera.snap(kind: kind)
         dotSize = Spring(layout.dotSize)
         tint = kind == .ring ? 1 : 0
-        if case .wave(let height, let tilt) = new.shape { (amplitude, slope) = (Spring(height), Spring(tilt)) }
+        startSprings(new.shape)
         if let segments = layout.segments { self.segments = segments }
         // The first frame shows the shape in place.
         lastDate = .distantFuture
     }
 
+    private func startSprings(_ shape: DotShape) {
+        switch shape {
+        case .wave(let height): amplitude = Spring(height)
+        case .tube(let tilt): slope = Spring(tilt)
+        default: break
+        }
+    }
+
     private func change(from old: Input, to new: Input) {
         let isNewStep = old.stepIndex != new.stepIndex, kind = new.shape.kind
         if isNewStep { camera.turn(forward: new.stepIndex > old.stepIndex) }
-        if kind == .wave, old.shape.kind == .wave { return }
+        if kind == old.shape.kind, kind == .wave || kind == .tube { return }
         if old.shape.kind == .globe, kind != .globe {
             let spin = camera.takeSpin()
             swarm.rotate(by: spin.angle, speed: spin.speed)
         }
-        if case .wave(let height, let tilt) = new.shape { (amplitude, slope) = (Spring(height), Spring(tilt)) }
+        startSprings(new.shape)
         let layout = new.shape.layout(phase: phase)
         swarm.move(to: layout.points, keys: layout.keys, kind: kind, staggered: isNewStep || new.staggers)
         dotSize.target = layout.dotSize

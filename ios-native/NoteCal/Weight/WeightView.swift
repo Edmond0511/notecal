@@ -61,7 +61,8 @@ struct WeightView: View {
         // A sync can change the preferred units.
         .task(id: session.firstSyncDone) { loadUnits() }
         .sheet(item: $form) { target in
-            WeightForm(entry: target.entry, units: units) { delete($0) }
+            WeightForm(entry: target.entry, history: entries, profileKg: goals.first?.weightKg,
+                       units: Binding { units } set: { setUnits($0) }) { delete($0) }
         }
         .fullScreenCover(item: $preview) { WeightPhotoPreview(photo: $0) }
         .weightDeleteAlert(id: $deletingID) { delete($0) }

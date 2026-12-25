@@ -20,25 +20,14 @@ struct FoodPhotoSheet: View {
 
 private struct FoodPhotoView: View {
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.openURL) private var openURL
     let onPhoto: (@escaping () async throws -> UIImage?) -> Void
     @State private var access = AVCaptureDevice.authorizationStatus(for: .video)
     @State private var pickedItem: PhotosPickerItem?
     private let hasCamera = UIImagePickerController.isSourceTypeAvailable(.camera)
 
     var body: some View {
-        NavigationStack {
-            content
-                .navigationTitle("Snap Food")
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    ToolbarItem(placement: .cancellationAction) { Button("Close", systemImage: "xmark") { dismiss() } }
-                    if hasCamera {
-                        ToolbarItem(placement: .primaryAction) {
-                            PhotosPicker(selection: $pickedItem, matching: .images) { Label("Choose from Library", systemImage: "photo.on.rectangle") }
-                        }
-                    }
-                }
+        Group {
+            if !hasCamera { library } else if access == .authorized { camera } else { accessRequest }
         }
         .onChange(of: pickedItem) { _, item in
             guard let item else { return }
@@ -46,28 +35,38 @@ private struct FoodPhotoView: View {
         }
     }
 
-    @ViewBuilder private var content: some View {
-        if !hasCamera {
+    private var camera: some View {
+        FoodPhotoCamera { image in finish { image } } library: {
+            PhotosPicker(selection: $pickedItem, matching: .images) {
+                LibraryIcon()
+            }
+            .buttonStyle(.plain)
+        }
+        .overlay(alignment: .top) { header }
+    }
+
+    private var accessRequest: some View {
+        VStack(spacing: 0) {
+            header
+            CameraAccessView(canAsk: access == .notDetermined, reason: "NoteCal needs camera access to photograph food and calculate nutrition",
+                             deniedReason: "Camera access is disabled. Enable it in Settings to photograph food.", onAsk: askForAccess)
+            PhotosPicker("Choose from Library", selection: $pickedItem, matching: .images).padding()
+        }
+        .background(Color(.systemGroupedBackground))
+    }
+
+    private var library: some View {
+        VStack(spacing: 8) {
+            header
             PhotosPicker("Choose from Library", selection: $pickedItem, matching: .images)
                 .photosPickerStyle(.inline)
                 .photosPickerDisabledCapabilities(.selectionActions)
                 .ignoresSafeArea(edges: .bottom)
-        } else if access == .authorized {
-            FoodPhotoCamera { image in finish { image } }
-                .overlay(alignment: .bottom) { FoodPhotoHint().padding(.bottom, 200) }
-                .ignoresSafeArea(edges: .bottom)
-        } else {
-            let canAsk = access == .notDetermined
-            ContentUnavailableView {
-                Label("Camera Access", systemImage: "camera")
-            } description: {
-                Text(canAsk ? "NoteCal needs camera access to photograph food and calculate nutrition"
-                    : "Camera access is disabled. Enable it in Settings to photograph food.")
-            } actions: {
-                Button(canAsk ? "Continue" : "Open Settings") { if canAsk { askForAccess() } else { openSettings() } }.buttonStyle(.glassProminent)
-            }
         }
+        .background(Color(.systemGroupedBackground))
     }
+
+    private var header: some View { CameraHeader(title: "Snap Food") { dismiss() } }
 
     private func askForAccess() {
         Task {
@@ -76,10 +75,20 @@ private struct FoodPhotoView: View {
         }
     }
 
-    private func openSettings() { if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) } }
-
     private func finish(_ load: @escaping () async throws -> UIImage?) {
         onPhoto(load)
         dismiss()
+    }
+}
+
+private struct LibraryIcon: View {
+    var body: some View {
+        Label("Choose from Library", systemImage: "photo.on.rectangle")
+            .labelStyle(.iconOnly)
+            .font(.title3)
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+            .frame(width: 56, height: 56)
+            .contentShape(.circle)
+            .glassEffect(.regular.interactive(), in: .circle)
     }
 }

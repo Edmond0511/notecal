@@ -33,6 +33,8 @@ struct RulerPicker: View {
         .overlay(alignment: .bottom) { ticks }
         .frame(minHeight: 50)
         .onAppear { position.scrollTo(x: restingOffset) }
+        // Leaving mid-move cancels the task below, which would leave the dots tilted.
+        .onDisappear { (tilt, phase) = (0, .idle) }
         .onChange(of: value) { if value != ownValue { glide() } }
         .onChange(of: ruler) { glide() }
         // A finger holding still sends no scroll events, so the tilt runs out on its own.

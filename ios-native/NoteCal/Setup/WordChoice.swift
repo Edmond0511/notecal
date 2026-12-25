@@ -14,7 +14,7 @@ struct WordChoice<Value: Hashable>: View {
             }
         }
         // Larger words would shrink to fit by different amounts.
-        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .animation(reduceMotion ? nil : .interpolatingSpring(stiffness: 260, damping: 22), value: selection)
         .sensoryFeedback(.selection, trigger: selection)
     }

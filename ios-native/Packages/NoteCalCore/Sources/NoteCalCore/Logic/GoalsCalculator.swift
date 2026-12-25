@@ -111,14 +111,6 @@ public enum GoalsCalculator {
         }
     }
 
-    public static func getGoalTypeDescription(_ goal: GoalType) -> (title: String, description: String, weeklyChange: String) {
-        switch goal {
-        case .lose: return ("Lose Weight", "Calorie deficit to lose weight", "Set your own target")
-        case .maintain: return ("Maintain", "Keep current weight", "Weight stable")
-        case .gain: return ("Gain Weight", "Calorie surplus to build muscle", "Set your own target")
-        }
-    }
-
     public static func calculateBMI(weightKg: Double, heightCm: Double) -> Double {
         let heightM = heightCm / 100
         return NumberFormat.jsRound(weightKg / (heightM * heightM) * 10) / 10

@@ -32,34 +32,20 @@ public struct OnboardingData: Codable, Equatable, Sendable {
     }
 }
 
-public enum Onboarding {
-    public static func canAdvance(step: Int, data: OnboardingData) -> Bool {
-        switch step {
-        case 0:
-            return data.sex != nil
-        case 1:
-            guard let age = data.age else { return false }
-            return age >= 13 && age <= 100
-        case 2:
-            return (data.heightCm ?? 0) > 0 && (data.weightKg ?? 0) > 0
-        case 3:
-            return data.activity != nil
-        case 4:
-            return data.goal != nil
-        case 5:
-            guard let target = data.targetWeightKg, target > 0,
-                  let weeks = data.timelineWeeks, weeks > 0,
-                  let weight = data.weightKg else { return false }
-            switch data.goal {
-            case .lose: return target < weight
-            case .gain: return target > weight
-            default: return true
-            }
-        // Macro prefs, Apple Health (optional on iOS), ready bridge, generating, targets review.
-        case 6...10:
-            return true
-        default:
-            return false
-        }
+extension OnboardingData {
+    public init(goals: UserGoals, units: UnitSystem) {
+        self.init(sex: goals.sex, age: Int(goals.age), heightCm: goals.heightCm, weightKg: goals.weightKg, heightUnit: units, weightUnit: units,
+                  activity: goals.activityLevel, goal: goals.goalType, targetWeightKg: goals.targetWeightKg, timelineWeeks: goals.timelineWeeks,
+                  proteinPreference: goals.proteinPreference ?? .standard, carbPreference: goals.carbPreference ?? .standard)
+    }
+
+    /// Nil until every required answer is given.
+    public var goalsInput: UserGoalsInput? {
+        guard let sex, let age, let heightCm, let weightKg, let activity, let goal else { return nil }
+        // A target chosen before switching to maintain would still change the calories.
+        let hasTarget = goal != .maintain
+        return UserGoalsInput(sex: sex, age: Double(age), heightCm: heightCm, weightKg: weightKg, activityLevel: activity, goalType: goal,
+                              proteinPreference: proteinPreference, carbPreference: carbPreference,
+                              targetWeightKg: hasTarget ? targetWeightKg : nil, timelineWeeks: hasTarget ? timelineWeeks : nil)
     }
 }

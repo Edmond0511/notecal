@@ -64,31 +64,3 @@ struct WeightTargetStep: View {
             .formatted(.dateTime.month(.abbreviated).day().year().locale(Locale(identifier: "en_US")))
     }
 }
-
-struct MacrosStep: View {
-    @Binding var data: OnboardingData
-
-    var body: some View {
-        VStack(spacing: 12) {
-            card("Protein", $data.proteinPreference, labels: ["Lower", "Standard", "Higher"],
-                 descriptions: ["Lower protein (1.2g/kg body weight)", "Balanced protein intake (1.6–2.0g/kg)", "Extra protein for muscle (2.0–2.2g/kg)"])
-            card("Carbs", $data.carbPreference, labels: ["Low Carb", "Standard", "High Carb"],
-                 descriptions: ["Low carb, higher fat approach", "Balanced macro split", "High carb for fuel, lower fat"])
-        }
-    }
-
-    /// The texts follow the order of `MacroPreference.allCases`.
-    private func card(_ title: String, _ selection: Binding<MacroPreference>, labels: [String], descriptions: [String]) -> some View {
-        let options = MacroPreference.allCases
-        return VStack(alignment: .leading, spacing: 12) {
-            Text(title).font(.headline)
-            Picker(title, selection: selection) {
-                ForEach(Array(zip(options, labels)), id: \.0) { Text($0.1).tag($0.0) }
-            }
-            .pickerStyle(.segmented)
-            .sensoryFeedback(.selection, trigger: selection.wrappedValue)
-            Text(descriptions[options.firstIndex(of: selection.wrappedValue)!]).font(.subheadline).foregroundStyle(.secondary)
-        }
-        .onboardingCard()
-    }
-}

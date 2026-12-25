@@ -91,8 +91,6 @@ private func goalsFixtureMatches(_ c: GoalsCase) throws {
 @Test func goalsDescriptionsMatchRNStrings() {
     #expect(GoalsCalculator.getActivityLevelDescription(.light) == ("Light Activity", "Exercise 1-3 days OR standing job"))
     #expect(GoalsCalculator.getActivityLevelDescription(.extra_active) == ("Extra Active", "Physical job + daily exercise"))
-    #expect(GoalsCalculator.getGoalTypeDescription(.maintain) == ("Maintain", "Keep current weight", "Weight stable"))
-    #expect(GoalsCalculator.getGoalTypeDescription(.gain).title == "Gain Weight")
 }
 
 @Test(arguments: [(182.0, 6, 0), (181.0, 5, 11), (152.4, 5, 0), (150.0, 4, 11)])

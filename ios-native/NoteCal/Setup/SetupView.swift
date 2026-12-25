@@ -32,7 +32,9 @@ struct SetupView: View {
                 }
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 28)
+                .padding(.leading, 28)
+                // Keeps the longest title on one line on a small phone.
+                .padding(.trailing, 12)
                 .readableWidth()
                 .transition(.opacity)
             }
@@ -268,7 +270,7 @@ private extension SetupStep {
         case .weight: "What do you weigh?"
         case .activity: "How active are you?"
         case .goal: "What's your goal?"
-        case .target: "Where to?"
+        case .target: "What's your goal weight?"
         case .health: "Connect Apple Health?"
         case .loading, .results: nil
         }

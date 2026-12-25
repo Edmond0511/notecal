@@ -26,7 +26,7 @@ public struct DotSwarm: Sendable {
         self.kind = kind
     }
 
-    public mutating func move(to points: [SIMD3<Double>], keys: [Int]? = nil, kind: Kind) {
+    public mutating func move(to points: [SIMD3<Double>], keys: [Int]? = nil, kind: Kind, staggered: Bool = false) {
         let old = self.kind
         if kind != old || kind == .number || kind == .symbol {
             targetIndex = match(points, keys: keys, kind: kind)
@@ -35,7 +35,7 @@ public struct DotSwarm: Sendable {
         self.keys = keys
         self.kind = kind
         // Dragging a ruler changes the number many times a second, so those dots leave at once.
-        if kind != old || kind == .symbol { depart() }
+        if kind != old || kind == .symbol || (kind == .number && staggered) { depart() }
     }
 
     public mutating func update(points: [SIMD3<Double>]) {

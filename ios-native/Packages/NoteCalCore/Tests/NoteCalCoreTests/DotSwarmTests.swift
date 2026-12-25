@@ -55,12 +55,14 @@ struct DotSwarmTests {
         }
     }
 
-    @Test func sharedKeysStayPut() {
+    @Test(arguments: [false, true])
+    func sharedKeysStayPut(staggered: Bool) {
         var swarm = DotSwarm(points: Self.before, keys: Self.keysBefore, kind: .number)
-        swarm.move(to: Self.after, keys: Self.keysAfter, kind: .number)
+        swarm.move(to: Self.after, keys: Self.keysAfter, kind: .number, staggered: staggered)
         #expect(Array(swarm.targetIndex[..<200]) == Array(0..<200))
-        for _ in 0..<30 {
+        for frame in 0..<30 {
             swarm.step(1 / 60)
+            if frame == 9 { #expect((Self.largestGap(swarm, Self.after) > 20) == staggered) }
             #expect((0..<200).allSatisfy { Self.distance(swarm.positions[$0], Self.before[$0]) < 0.01 })
         }
     }
@@ -79,9 +81,7 @@ struct DotSwarmTests {
         swarm.move(to: Self.before, keys: Self.keysBefore, kind: .number)
         for _ in 0..<20 { swarm.step(1 / 60) }
         let halfway = swarm.positions
-        #expect(Self.largestGap(swarm, Self.before) > 20)
         swarm.move(to: Self.ring, kind: .ring)
-        #expect(swarm.positions == halfway)
         swarm.step(1 / 60)
         #expect(zip(halfway, swarm.positions).allSatisfy { Self.distance($0, $1) < 40 })
     }

@@ -13,6 +13,10 @@ public indirect enum DotShape: Equatable, Sendable {
     /// A calculation page: a number with a picture below it.
     case page(number: String, picture: DotShape)
     case ring(protein: Double, fat: Double, carbs: Double)
+    /// A ring in one color. When open, its last part is pale.
+    case meter(parts: [Double], isOpen: Bool)
+    /// A row of balls. A positive slope falls from left to right.
+    case balls(count: Int, slope: Double)
 
     public static let count = 900
 
@@ -26,6 +30,8 @@ public indirect enum DotShape: Equatable, Sendable {
         case .moon: Self.moon(phase: phase, count: count)
         case .reading, .page: DotScene(self, stage: DotStage(isReading: self == .reading)).layout
         case .ring(let protein, let fat, let carbs): Self.torus([protein, fat, carbs])
+        case .meter(let parts, let isOpen): Self.meter(parts, isOpen: isOpen)
+        case .balls(let count, let slope): Self.balls(count, slope: slope)
         }
     }
 }
@@ -35,6 +41,7 @@ public struct DotLayout: Equatable, Sendable {
     /// The digit each dot belongs to, the same for equal digits in the same place.
     public var keys: [Int]?
     public var segments: [Int]?
+    public var isPale: [Bool]?
     /// How large each dot is next to `dotSize`.
     public var sizes: [Double]?
     /// Dots before this index spell a number, the others draw a picture.
@@ -153,9 +160,13 @@ private extension DotShape {
         var segments: [Int] = []
         for dot in 0..<count {
             let progress = (Double(dot / dotsPerSlice) + (dot.isMultiple(of: 2) ? 0.25 : 0.75)) / Double(slices)
-            let segment = progress < shares[0] ? 0 : progress < shares[0] + shares[1] ? 1 : 2
-            // Shares fill the circle minus three gaps, so each segment only adds the gaps before it.
-            let angle = -Double.pi / 2 + gap * (Double(segment) + 0.5) + progress * (2 * .pi - 3 * gap)
+            var segment = 0, end = shares[0]
+            while segment < shares.count - 1, progress >= end {
+                segment += 1
+                end += shares[segment]
+            }
+            // Shares fill the circle minus the gaps, so each segment only adds the gaps before it.
+            let angle = -Double.pi / 2 + gap * (Double(segment) + 0.5) + progress * (2 * .pi - Double(shares.count) * gap)
             let around = Double(dot % dotsPerSlice) / Double(dotsPerSlice) * 2 * .pi
             let radius = 142 + cos(around) * 23
             points.append(SIMD3(cos(angle) * radius, sin(angle) * radius, sin(around) * 23))
@@ -163,4 +174,30 @@ private extension DotShape {
         }
         return DotLayout(points: points, segments: segments, dotSize: 5)
     }
+
+    static func meter(_ parts: [Double], isOpen: Bool) -> DotLayout {
+        var layout = torus(parts)
+        layout.isPale = layout.segments!.map { isOpen && $0 == parts.count - 1 }
+        layout.segments = nil
+        return layout
+    }
+
+    static func balls(_ balls: Int, slope: Double) -> DotLayout {
+        let radius = min(15, 190 / Double(balls))
+        let points = (0..<count).map { dot in
+            let ball = dot * balls / count, first = (ball * count + balls - 1) / balls, next = ((ball + 1) * count + balls - 1) / balls
+            let up = 1 - 2 * (Double(dot - first) + 0.5) / Double(next - first), around = Double(dot - first) * goldenAngle
+            let progress = balls == 1 ? 0.5 : Double(ball) / Double(balls - 1), out = (1 - up * up).squareRoot() * radius
+            // From pale today to dark on the last day.
+            let depth = 0.1 + progress * 0.6 - sin(around) * out / radius * 0.25
+            return DotCamera.flat(x: (progress - 0.5) * 2 * DotShape.courseReach.x + cos(around) * out,
+                                  y: (progress - 0.5) * 2 * DotShape.courseReach.y * slope + up * radius, depth: depth)
+        }
+        return DotLayout(points: points, dotSize: 4.4)
+    }
+}
+
+extension DotShape {
+    /// From the middle to the first and last ball.
+    public static let courseReach = (x: 186.0, y: 50.0)
 }

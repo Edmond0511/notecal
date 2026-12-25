@@ -10,6 +10,7 @@ struct SetupView: View {
     let finish: () async -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @AccessibilityFocusState private var focus: SetupStep?
     @ScaledMetric(relativeTo: .title2) private var captionHeight = 54
     @State private var loading = SetupLoading.answers
@@ -107,10 +108,11 @@ struct SetupView: View {
     private var loadingText: String {
         switch loading {
         case .answers: "Reading your answers"
-        case .rest: "burned at rest"
-        case .week: "with your week added"
+        case .rest: "cal burned at rest"
+        case .week: "cal with your activity"
         case .target:
             switch flow.data.goal {
+            case _ where goals?.isRaisedToMinimum == true: "cal a day"
             case .lose: "cal a day to lose weight"
             case .gain: "cal a day to gain weight"
             default: "cal a day to hold steady"
@@ -118,14 +120,25 @@ struct SetupView: View {
         }
     }
 
+    private var loadingDetail: String? {
+        guard let goals else { return nil }
+        return switch loading {
+        case .answers: nil
+        case .rest: "From your age, sex, height and weight."
+        case .week: "You chose \(flow.data.activityTitle)."
+        case .target: goals.targetDetail
+        }
+    }
+
     private var announcement: String? {
-        flow.step == .loading ? [loadingNumber, loadingText].compactMap(\.self).joined(separator: " ") : nil
+        flow.step == .loading ? [loadingNumber, loadingText, loadingDetail].compactMap(\.self).joined(separator: ", ") : nil
     }
 
     private func load() async {
         let start = ContinuousClock.now
         while true {
-            let elapsed = (ContinuousClock.now - start) / .seconds(1)
+            // Leaves time to hear each number.
+            let elapsed = (ContinuousClock.now - start) / .seconds(voiceOver ? 2.2 : 1)
             guard elapsed < SetupLoading.duration else { break }
             let phase = SetupLoading(elapsed: elapsed)
             if phase != loading { withAnimation(change) { loading = phase } }
@@ -138,15 +151,18 @@ struct SetupView: View {
         ZStack(alignment: .top) {
             switch flow.step {
             case .loading:
-                Text(loadingText)
-                    .font(.title2.weight(.semibold))
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.horizontal, 28)
-                    .id(loading)
-                    .transition(textChange)
-                    // Numbers and the globe end well above the bottom of the dot area.
-                    .padding(.top, -40)
+                VStack(spacing: 4) {
+                    Text(loadingText).font(.title2.weight(.semibold))
+                    if let loadingDetail { Text(loadingDetail).font(.subheadline).foregroundStyle(.secondary) }
+                }
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+                .padding(.horizontal, 28)
+                .id(loading)
+                .transition(textChange)
+                // Numbers and the globe end well above the bottom of the dot area.
+                .padding(.top, -40)
             case .results:
                 if let goals { SetupResults(goals: goals, data: flow.data, isTight: size.height < 520).transition(.opacity) }
             default:

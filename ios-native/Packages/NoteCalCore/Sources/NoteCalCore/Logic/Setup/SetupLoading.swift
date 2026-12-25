@@ -1,13 +1,13 @@
 public enum SetupLoading: Int, CaseIterable, Sendable {
     case answers, rest, week, target
 
-    public static let duration = 4.0
+    public static let duration = 10.0
 
     public init(elapsed: Double) {
         self = switch elapsed {
-        case ..<1.15: .answers
-        case ..<2.1: .rest
-        case ..<3.05: .week
+        case ..<1.4: .answers
+        case ..<4.5: .rest
+        case ..<7.2: .week
         default: .target
         }
     }

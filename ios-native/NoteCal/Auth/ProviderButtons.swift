@@ -57,6 +57,8 @@ struct ProviderButtons: View {
                 Text(title)
             }
         }
+        // Any larger and the logos touch the edge of the button.
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
     }
 
     private func run(_ provider: AuthProvider, _ work: @escaping @MainActor () async throws -> Void) {

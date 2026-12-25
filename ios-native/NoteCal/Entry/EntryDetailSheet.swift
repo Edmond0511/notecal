@@ -59,14 +59,15 @@ struct EntryDetailSheet: View {
                         update { try await $0.revertAll(entryID: entryID, itemID: item.id) }
                     }
                 }
-                EntryDetailTotal(entry: entry, nutrients: [.protein, .fat, .carbs] + micros)
+                EntryDetailTotal(entry: entry, nutrients: [.protein, .fat, .carbs] + micros, showsValues: hasOpened || reduceMotion)
                 if !foods.isEmpty { somethingOff(foods) }
             }
             .padding()
         }
         .detailPage()
         .task {
-            try? await Task.sleep(for: .seconds(0.15))
+            // Any sooner and the numbers roll while the sheet is still sliding up.
+            try? await Task.sleep(for: .seconds(0.4))
             hasOpened = true
         }
     }

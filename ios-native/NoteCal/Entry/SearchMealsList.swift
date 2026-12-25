@@ -23,16 +23,13 @@ struct SearchMealsList: View {
             HStack {
                 Button { onOpen(meal.value) } label: {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("\(meal.name) · \(meal.items.count) \(meal.items.count == 1 ? "item" : "items")").lineLimit(1)
+                        Text("\(meal.name) · \(meal.items.count) \(meal.items.count == 1 ? "item" : "items")").font(.headline).lineLimit(1)
                         SavedEntriesMacros(macros: meal.totalMacros)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .contentShape(.rect)
                 }
-                Button("Add \(meal.name)", systemImage: "plus.circle") { onLog(meal.id) }
-                    .labelStyle(.iconOnly)
-                    .font(.title2)
-                    .foregroundStyle(.secondary)
+                Button { onLog(meal.id) } label: { PickMark() }.accessibilityLabel("Add \(meal.name)")
             }
             .buttonStyle(.plain)
             .swipeActions {

@@ -28,7 +28,6 @@ struct SearchSheet: View {
     @State private var picks: [SearchPick] = []
     @State private var detail: SearchPick?
     @State private var mealDeletes = 0
-    @State private var adds = 0
     @State private var isBusy = false
     @State private var errorMessage: String?
 
@@ -40,13 +39,13 @@ struct SearchSheet: View {
                         run { try await LibraryStore(session: session)?.useMeal(id: id, date: date) }
                     } onDelete: { deleteMeal(id: $0) }
                 } else {
-                    if !picks.isEmpty { SearchSelectionStrip(picks: $picks) { detail = $0 } }
                     results
                 }
             }
             .listStyle(.insetGrouped)
             .scrollContentBackground(.hidden)
             .background(Color(.systemGroupedBackground))
+            .scrollDismissesKeyboard(.immediately)
             .overlay { if tab == .search { message } }
             .disabled(isBusy)
             .searchable(text: tab == .search ? $query : $mealsQuery, isPresented: $isSearching, placement: .toolbar, prompt: tab == .search ? "Search foods" : "Search my meals")
@@ -61,21 +60,18 @@ struct SearchSheet: View {
                 if tab == .meals {
                     ToolbarItem(placement: .primaryAction) { Button("New Meal", systemImage: "plus") { mealDraft = MealDraft() } }
                 }
-                // At the top because the search field and keyboard take the bottom.
-                if tab == .search, !picks.isEmpty {
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button("Add", systemImage: "checkmark") {
-                            adds += 1
-                            log(picks)
-                        }
-                        .disabled(isBusy)
-                    }
-                }
                 DefaultToolbarItem(kind: .search, placement: .bottomBar)
             }
             .sensoryFeedback(.selection, trigger: tab)
             .sensoryFeedback(.warning, trigger: mealDeletes)
-            .sensoryFeedback(.impact(weight: .medium), trigger: adds)
+            .pickTray(isShown: tab == .search && !picks.isEmpty) {
+                PickTray(items: picks.map { .init(id: $0.id, name: $0.name, kcal: $0.macros.kcal) }) { id in
+                    detail = picks.first { $0.id == id }
+                } onRemove: { id in
+                    picks.removeAll { $0.id == id }
+                } onAdd: { log(picks) }
+                    .disabled(isBusy)
+            }
             .navigationDestination(item: $detail) { pick in
                 SearchDetailView(pick: pick, buttonTitle: buttonTitle(for: pick), onAddToMeal: addToMeal, onAdd: finish)
                     .navigationTitle("Search Foods")
@@ -142,6 +138,7 @@ struct SearchSheet: View {
             SearchResultRow(pick: SearchPick(result), isSelected: picks.contains { $0.isSameFood(as: result) }) {
                 prepare(result) { detail = $0 }
             } onToggle: {
+                UIApplication.shared.endEditing()
                 if picks.contains(where: { $0.isSameFood(as: result) }) {
                     picks.removeAll { $0.isSameFood(as: result) }
                 } else {

@@ -27,7 +27,11 @@ struct SavedEntriesSheet: View {
                 .autocorrectionDisabled()
                 .textInputAutocapitalization(.never)
                 .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close", systemImage: "xmark") { dismiss() } } }
-                .safeAreaBar(edge: .bottom) { if !selected.isEmpty { selectionStrip(selected) } }
+                // Holds the Add button because iOS hides the navigation bar during a search.
+                .pickTray(isShown: !selected.isEmpty) {
+                    PickTray(items: selected.map { .init(id: $0.id, name: $0.label, kcal: $0.totalKcal) }) { selectedIDs.remove($0) } onAdd: { add() }
+                        .disabled(isAdding)
+                }
         }
         .sensoryFeedback(.impact(weight: .light), trigger: selectedIDs)
         .fullScreenCover(isPresented: $showsPaywall) { PaywallView { showsPaywall = false } }
@@ -40,6 +44,7 @@ struct SavedEntriesSheet: View {
         let query = searchText.lowercased().trimmingCharacters(in: .whitespacesAndNewlines)
         let matches = query.isEmpty ? entries : entries.filter { $0.rawText.lowercased().contains(query) }
         return List(matches, id: \.id) { row($0) }
+            .scrollDismissesKeyboard(.immediately)
             .overlay {
                 if entries.isEmpty {
                     ContentUnavailableView("No saved foods yet", systemImage: "bookmark",
@@ -58,17 +63,17 @@ struct SavedEntriesSheet: View {
             total.carbs += macros.carbs
         }
         macros.kcal = entry.totalKcal
-        return Button { selectedIDs.formSymmetricDifference([entry.id]) } label: {
+        return Button {
+            UIApplication.shared.endEditing()
+            selectedIDs.formSymmetricDifference([entry.id])
+        } label: {
             HStack {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(entry.label).font(.headline).lineLimit(1)
                     SavedEntriesMacros(macros: macros)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                Image(systemName: isSelected ? "checkmark.circle.fill" : "plus.circle")
-                    .font(.title2)
-                    .foregroundStyle(isSelected ? AnyShapeStyle(.tint) : AnyShapeStyle(.tertiary))
-                    .accessibilityHidden(true)
+                PickMark(isPicked: isSelected).accessibilityHidden(true)
             }
             .contentShape(.rect)
         }
@@ -77,42 +82,6 @@ struct SavedEntriesSheet: View {
         .swipeActions {
             Button("Delete", systemImage: "trash", role: .destructive) { delete(entry.id) }
         }
-    }
-
-    /// Holds the Add button because iOS hides the navigation bar during a search.
-    private func selectionStrip(_ selected: [SavedEntry]) -> some View {
-        let calories = NumberFormat.jsString(NumberFormat.jsRound(selected.reduce(0) { $0 + $1.totalKcal }))
-        return VStack(alignment: .leading, spacing: 8) {
-            ScrollView(.horizontal, showsIndicators: false) {
-                GlassEffectContainer {
-                    HStack {
-                        ForEach(selected, id: \.id) { entry in
-                            Button { selectedIDs.remove(entry.id) } label: {
-                                HStack(spacing: 4) {
-                                    Text(entry.label).lineLimit(1).frame(maxWidth: 140)
-                                    Image(systemName: "xmark").foregroundStyle(.secondary)
-                                }
-                                .fixedSize()
-                            }
-                            .accessibilityLabel("Remove \(entry.label)")
-                        }
-                    }
-                }
-                .font(.caption.weight(.semibold))
-                .buttonStyle(.glass)
-                .buttonBorderShape(.capsule)
-                .tint(.primary)
-            }
-            .scrollClipDisabled()
-            HStack {
-                Text("\(selected.count) \(selected.count == 1 ? "item" : "items") · \(calories) cal")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                Spacer()
-                Button("Add", systemImage: "checkmark", action: add).buttonStyle(.glassProminent).disabled(isAdding)
-            }
-        }
-        .padding()
     }
 
     private func add() {

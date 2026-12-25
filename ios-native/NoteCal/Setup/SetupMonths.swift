@@ -7,7 +7,7 @@ struct SetupMonths: View {
     var body: some View {
         HStack {
             button("Fewer months", "minus", by: -1)
-            Text("\(data.timelineMonths) \(data.timelineMonths == 1 ? "month" : "months"), \(data.targetDate)")
+            Text("\(data.timelineMonths) \(data.timelineMonths == 1 ? "month" : "months"), \(data.targetDate(from: .now))")
                 .font(.title3.bold())
                 .monospacedDigit()
                 .multilineTextAlignment(.center)
@@ -22,12 +22,8 @@ struct SetupMonths: View {
     }
 
     private func button(_ title: String, _ symbol: String, by step: Int) -> some View {
-        Button { data.timelineMonths += step } label: {
-            Image(systemName: symbol).font(.headline).frame(width: 44, height: 44).background(.primary.opacity(0.08), in: .circle)
-        }
-        .buttonStyle(.plain)
-        .disabled(!OnboardingData.timelineMonthRange.contains(data.timelineMonths + step))
-        .accessibilityLabel(title)
-        .accessibilityValue("\(data.timelineMonths) months")
+        SetupStepButton(title: title, symbol: symbol) { data.timelineMonths += step }
+            .disabled(!OnboardingData.timelineMonthRange.contains(data.timelineMonths + step))
+            .accessibilityValue("\(data.timelineMonths) months")
     }
 }

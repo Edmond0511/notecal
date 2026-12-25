@@ -1,7 +1,7 @@
 import Foundation
 
 public enum GoalsCalculator {
-    private static let activityMultipliers: [ActivityLevel: Double] = [
+    static let activityMultipliers: [ActivityLevel: Double] = [
         .sedentary: 1.2, .light: 1.375, .moderate: 1.55, .active: 1.725, .extra_active: 1.9,
     ]
     // Used when no weight target is set.

@@ -44,7 +44,8 @@ extension DotShape {
         case .sheet: .sheet
         case .globe: .globe
         case .moon, .reading, .page: .scene
-        case .ring: .ring
+        case .ring, .meter: .ring
+        case .balls: .balls
         }
     }
 }

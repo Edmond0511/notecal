@@ -3,9 +3,9 @@ import SwiftUI
 
 struct SetupResults: View {
     let goals: UserGoals
-    let data: OnboardingData
     /// Leaves more room for the ring on a small phone.
     let isTight: Bool
+    let explain: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isShown = false
@@ -20,14 +20,29 @@ struct SetupResults: View {
 
     private var content: some View {
         VStack(spacing: 0) {
-            arriving(Text(data.outcome).font(.title3.weight(.semibold)).multilineTextAlignment(.center), after: 0)
-                .padding(.bottom, isTight ? 4 : 36)
-            arriving(row("Protein", goals.targetProtein, .protein), after: 0.12)
-            arriving(row("Fat", goals.targetFat, .fat), after: 0.2)
-            arriving(row("Carbs", goals.targetCarbs, .carbs), after: 0.28)
+            arriving(row("Protein", goals.targetProtein, .protein), after: 0)
+            arriving(row("Fat", goals.targetFat, .fat), after: 0.08)
+            arriving(row("Carbs", goals.targetCarbs, .carbs), after: 0.16)
+            arriving(explainButton, after: 0.24).padding(.top, isTight ? 0 : 8)
         }
         .fixedSize(horizontal: false, vertical: true)
         .padding(.horizontal, 28)
+    }
+
+    private var explainButton: some View {
+        Button(action: explain) {
+            HStack(spacing: 6) {
+                Text("How we got this")
+                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).accessibilityHidden(true)
+            }
+            .font(.body.weight(.medium))
+            .foregroundStyle(.secondary)
+            .padding(.horizontal, 14)
+            .frame(minHeight: 44)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
     }
 
     private func row(_ title: String, _ grams: Double, _ nutrient: ItemMath.Nutrient) -> some View {

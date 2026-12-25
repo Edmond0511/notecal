@@ -2,7 +2,7 @@ import Foundation
 
 /// Dots on springs that carry over from one shape to the next.
 public struct DotSwarm: Sendable {
-    public enum Kind: Sendable { case symbol, number, wave, sheet, globe, ring, scene }
+    public enum Kind: Sendable { case symbol, number, wave, sheet, globe, ring, scene, balls }
 
     public private(set) var positions: [SIMD3<Double>]
     /// Dot to index in the last target.

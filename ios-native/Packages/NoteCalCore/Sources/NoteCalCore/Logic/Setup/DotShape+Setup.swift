@@ -4,12 +4,12 @@ extension OnboardingData {
         switch step {
         case .sex: sex.map(DotShape.sex) ?? .globe
         case .age, .height, .weight, .target: .number(rulerText(for: step))
-        case .activity: .wave(amplitude: 6 + Double(rulerValue(for: step)) * 15, slope: 0)
+        case .activity: .wave(amplitude: 6 + Double(rulerValue(for: step)) * 15)
         case .goal:
             switch goal {
-            case .lose: .wave(amplitude: 9, slope: 1)
-            case .maintain: .wave(amplitude: 9, slope: 0)
-            case .gain: .wave(amplitude: 9, slope: -1)
+            case .lose: .tube(slope: 1)
+            case .maintain: .tube(slope: 0)
+            case .gain: .tube(slope: -1)
             case nil: .globe
             }
         case .health, .loading, .results: .globe
@@ -31,6 +31,7 @@ extension DotShape {
         case .sex: .symbol
         case .number(let text): text.isEmpty ? .globe : .number
         case .wave: .wave
+        case .tube: .tube
         case .globe: .globe
         case .ring: .ring
         }

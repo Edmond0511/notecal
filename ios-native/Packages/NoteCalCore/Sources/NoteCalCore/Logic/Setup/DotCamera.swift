@@ -48,7 +48,7 @@ public struct DotCamera: Sendable {
         turning.step(dt, to: push, stiffness: 38, damping: 12.3)
         drag.step(dt, to: tilt, stiffness: 60, damping: 15.5)
         // Shapes that stand still stop swaying after 5 s, so the view can stop its clock.
-        let sways = kind == .wave || kind == .globe || sinceChange < 5
+        let sways = kind == .wave || kind == .tube || kind == .globe || sinceChange < 5
         sway.step(dt, to: sways ? 1 : 0, stiffness: 5, damping: 4.6)
 
         spinSpeed.step(dt, to: kind == .globe ? 3.4 : 0, stiffness: 30, damping: 11)
@@ -90,6 +90,7 @@ public struct DotCamera: Sendable {
         switch kind {
         case .symbol, .number: (0.13, 0.1, 6, 1)
         case .wave: (0.5, 0.6, 0, 0)
+        case .tube: (0.26, 0.2, 0, 0)
         case .globe: (0.09, 0.1, 0, 0)
         case .ring: (0.2, -0.16, 0, 0)
         }

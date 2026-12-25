@@ -17,8 +17,8 @@ struct DotCameraTests {
         #expect(abs(camera.project(.zero).depth - 52.0 / 84) < 1e-9)
     }
 
-    @Test(arguments: [DotSwarm.Kind.symbol, .number, .ring, .wave, .globe])
-    func onlyTheWaveAndGlobeKeepMoving(kind: DotSwarm.Kind) {
+    @Test(arguments: [DotSwarm.Kind.symbol, .number, .ring, .wave, .tube, .globe])
+    func onlyTheWaveTubeAndGlobeKeepMoving(kind: DotSwarm.Kind) {
         var camera = DotCamera(), still = DotCamera()
         Self.run(&camera, seconds: 2, kind: .globe)
         _ = camera.takeSpin()
@@ -27,7 +27,7 @@ struct DotCameraTests {
         #expect(!camera.isSettled)
         Self.run(&camera, seconds: 9, kind: kind)
         still.snap(kind: kind)
-        #expect(camera.isSettled == (kind != .wave && kind != .globe))
+        #expect(camera.isSettled == (kind != .wave && kind != .tube && kind != .globe))
         #expect(!camera.isSettled || Self.move([Self.corner], camera, [Self.corner], still) < 0.01)
     }
 

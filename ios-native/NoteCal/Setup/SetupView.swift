@@ -75,8 +75,8 @@ struct SetupView: View {
             .padding(.top, -14)
             // The activity wave swings lower than any other shape.
             .padding(.bottom, flow.step == .activity ? 24 : -14)
-            // A wave runs to both edges of an iPad.
-            .frame(minHeight: 110, maxHeight: min(size.width * 392 / 402, flow.step == .activity || flow.step == .goal ? .infinity : 600))
+            // The wave runs to both edges of an iPad.
+            .frame(minHeight: 110, maxHeight: min(size.width * 392 / 402, flow.step == .activity ? .infinity : 600))
             .geometryGroup()
             .transaction { if reduceMotion { $0.animation = nil } }
             .overlay {

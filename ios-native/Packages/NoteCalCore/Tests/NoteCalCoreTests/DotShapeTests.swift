@@ -4,7 +4,7 @@ import Testing
 
 struct DotShapeTests {
     @Test(arguments: [
-        .sex(.female), .sex(.male), .sex(.other), .number("28"), .number(""), .wave(amplitude: 58, slope: -1), .globe,
+        .sex(.female), .sex(.male), .sex(.other), .number("28"), .number(""), .wave(amplitude: 58), .tube(slope: -1), .globe,
         .ring(protein: 0.3, fat: 0.3, carbs: 0.4), .ring(protein: 1, fat: 0, carbs: 0),
     ] as [DotShape])
     func everyShapeHasAllDots(shape: DotShape) {
@@ -61,11 +61,25 @@ struct DotShapeTests {
         #expect(DotShape.number("").layout() == DotShape.globe.layout())
     }
 
-    @Test func positiveSlopeFallsAndPhaseMovesTheWave() {
-        let falling = DotShape.wave(amplitude: 0, slope: 1).layout().points
-        #expect(falling[29].y > falling[0].y)
-        let wave = DotShape.wave(amplitude: 9, slope: 0)
-        #expect(wave.layout(phase: 0) != wave.layout(phase: 1))
+    @Test(arguments: [DotShape.wave(amplitude: 9), .tube(slope: 0)])
+    func phaseMovesTheShape(shape: DotShape) {
+        #expect(shape.layout(phase: 0) != shape.layout(phase: 1))
+    }
+
+    @Test(arguments: [1.0, 0, -1])
+    func tubeSlopesOnScreen(slope: Double) {
+        var camera = DotCamera()
+        camera.snap(kind: .tube)
+        var drop = 0.0
+        for step in 0..<16 {
+            let phase = Double(step) * .pi / 8
+            let points = DotShape.tube(slope: slope).layout(phase: phase).points.map(camera.project)
+            #expect(points.allSatisfy { abs($0.x) < 196 && abs($0.y) < 170 })
+            let start: Double = points.prefix(12).map(\.y).reduce(0, +) / 12
+            let end: Double = points.suffix(12).map(\.y).reduce(0, +) / 12
+            drop += (end - start) / 16
+        }
+        #expect(abs(drop - slope * 192) < 15)
     }
 
     @Test func ringSegmentsFollowTheShares() throws {

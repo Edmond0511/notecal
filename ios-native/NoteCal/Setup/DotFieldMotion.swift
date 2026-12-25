@@ -9,6 +9,7 @@ final class DotFieldMotion {
         var tilt: Double
         var staggers: Bool
         var waveSpeed: Double
+        var stage: DotStage?
     }
 
     var isSettled = false
@@ -22,6 +23,10 @@ final class DotFieldMotion {
     private var fill = Spring()
     /// Steps have dot areas of different heights, so the center glides from one to the next.
     private var height = Spring()
+    /// The calculation pages, which draw more than one shape at a time.
+    private var scene: DotScene?
+    private var sizes = Array(repeating: 1.0, count: DotShape.count), sizeTargets: [Double]?
+    private var leavesScene = false
     private var phase = 0.0, tint = 0.0
     private var segments = Array(repeating: 0, count: DotShape.count)
 
@@ -29,6 +34,8 @@ final class DotFieldMotion {
     private static let nutrients: [ItemMath.Nutrient] = [.protein, .fat, .carbs]
 
     func advance(to date: Date, input new: Input, size: CGSize) {
+        if input?.stage != nil, new.stage == nil { leavesScene = true }
+        if leavesScene, size.height != height.target { reframe(to: size) }
         height.target = size.height
         if let old = input {
             if old.shape != new.shape || old.stepIndex != new.stepIndex { change(from: old, to: new) }
@@ -36,6 +43,7 @@ final class DotFieldMotion {
             start(new)
             height = Spring(size.height)
         }
+        if let stage = new.stage { scene?.show(new.shape, stage: stage) }
         input = new
 
         let dt = min(max(date.timeIntervalSince(lastDate), 0), 0.034)
@@ -52,8 +60,13 @@ final class DotFieldMotion {
             slope.step(dt, stiffness: 30, damping: 11)
             phase += new.waveSpeed * dt
             swarm.update(points: DotShape.sheet(slope: slope.value).layout(phase: phase).points)
+        case .reading, .page:
+            scene?.step(dt)
+            if let layout = scene?.layout { swarm.update(points: layout.points) }
         default: break
         }
+        let ease = 1 - exp(-7 * dt)
+        for dot in sizes.indices { sizes[dot] += ((sizeTargets?[swarm.targetIndex[dot]] ?? 1) - sizes[dot]) * ease }
         dotSize.step(dt, stiffness: 60, damping: 15.5)
         fill.target = new.shape.kind == .sheet ? 1 : 0
         fill.step(dt, stiffness: 60, damping: 15.5)
@@ -61,11 +74,28 @@ final class DotFieldMotion {
         tint = min(max(tint + (new.shape.kind == .ring ? dt : -dt) / 0.42, 0), 1)
         swarm.step(dt)
         camera.step(dt, kind: new.shape.kind, tilt: new.tilt, slope: slope.target)
-        isSettled = swarm.isSettled && camera.isSettled && height.isResting
+        isSettled = new.shape.kind != .scene && swarm.isSettled && camera.isSettled && height.isResting
+    }
+
+    /// The number of the last calculation page would otherwise glide out at the top with the shorter area.
+    private func reframe(to size: CGSize) {
+        let old = Self.unit(width: size.width, height: height.value), new = Self.unit(width: size.width, height: size.height)
+        swarm.reframe(scale: old / new, down: (height.value - size.height) / 2 / new)
+        for dot in sizes.indices { sizes[dot] *= old / new }
+        height = Spring(size.height)
+        leavesScene = false
+    }
+
+    private static func unit(width: Double, height: Double) -> Double {
+        min(width / 402, height / 420)
     }
 
     private func start(_ new: Input) {
-        let layout = new.shape.layout(), kind = new.shape.kind
+        // A still page shows its first drops halfway.
+        scene = new.stage.map { DotScene(new.shape, stage: $0, clock: 1.75) }
+        let layout = scene?.layout ?? new.shape.layout(), kind = new.shape.kind
+        sizeTargets = layout.sizes
+        sizes = layout.sizes ?? sizes
         swarm = DotSwarm(points: layout.points, keys: layout.keys, kind: kind)
         dotSize = Spring(layout.dotSize)
         fill = Spring(kind == .sheet ? 1 : 0)
@@ -87,29 +117,36 @@ final class DotFieldMotion {
 
     private func change(from old: Input, to new: Input) {
         let isNewStep = old.stepIndex != new.stepIndex, kind = new.shape.kind
-        if isNewStep { camera.turn(forward: new.stepIndex > old.stepIndex) }
+        if isNewStep, kind != .scene { camera.turn(forward: new.stepIndex > old.stepIndex) }
         if kind == old.shape.kind, kind == .wave || kind == .sheet { return }
         if old.shape.kind == .globe, kind != .globe {
             let spin = camera.takeSpin()
             swarm.rotate(by: spin.angle, speed: spin.speed)
         }
         startSprings(new.shape)
-        let layout = new.shape.layout(phase: phase)
-        swarm.move(to: layout.points, keys: layout.keys, kind: kind, staggered: isNewStep || new.staggers)
+        if let stage = new.stage {
+            scene = scene ?? DotScene(new.shape, stage: stage)
+            scene?.show(new.shape, stage: stage)
+        } else {
+            scene = nil
+        }
+        let layout = scene?.layout ?? new.shape.layout(phase: phase)
+        sizeTargets = layout.sizes
+        swarm.move(to: layout.points, keys: layout.keys, kind: kind, staggered: isNewStep || new.staggers, split: layout.split)
         dotSize.target = layout.dotSize
         if let segments = layout.segments { self.segments = swarm.targetIndex.map { segments[$0] } }
     }
 
-    func draw(in context: GraphicsContext, size: CGSize, bleed: Double) {
-        let width = (size.width - 2 * bleed) / 402
-        let scale = min(width, (height.value - 2 * bleed - 28 * fill.value) / (420 + 100 * fill.value))
+    func draw(in context: GraphicsContext, size: CGSize) {
+        let width = size.width / 402
+        let scale = min(width, (height.value - 28 * fill.value) / (420 + 100 * fill.value))
         guard scale > 0 else { return }
         let across = scale + (width - scale) * fill.value
         let colors = tint > 0 ? Self.nutrients.count : 1
         var paths = Array(repeating: Path(), count: Self.shades * colors)
         for (dot, position) in swarm.positions.enumerated() {
             let point = camera.project(position)
-            let diameter = dotSize.value * (0.58 + 0.46 * point.depth) * scale
+            let diameter = dotSize.value * sizes[dot] * (0.58 + 0.46 * point.depth) * scale
             let shade = Int((point.depth * Double(Self.shades - 1)).rounded())
             paths[shade * colors + (colors > 1 ? segments[dot] : 0)].addEllipse(in: CGRect(
                 x: size.width / 2 + point.x * across - diameter / 2,

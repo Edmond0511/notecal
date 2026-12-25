@@ -17,6 +17,9 @@ struct SetupView: View {
     @State private var tilt = 0.0
     @State private var size = CGSize(width: 402, height: 600)
     @State private var isFinishing = false
+    @State private var bottomInset = 0.0
+    @State private var dotsSize = CGSize(width: 402, height: 772)
+    @State private var wordsHeight = 71.0
 
     var body: some View {
         VStack(spacing: 0) {
@@ -50,6 +53,7 @@ struct SetupView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
+        .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { bottomInset = $0 }
         .safeAreaBar(edge: .bottom) { continueButton }
         .background(Color(.systemGroupedBackground))
         .navigationBarTitleDisplayMode(.inline)
@@ -70,13 +74,14 @@ struct SetupView: View {
 
     private var dots: some View {
         DotField(shape: shape, stepIndex: min(flow.step.rawValue, SetupStep.loading.rawValue), tilt: flow.step == .activity ? 0 : tilt,
-                 staggers: flow.step == .loading, waveSpeed: flow.data.waveSpeed(for: flow.step))
+                 staggers: flow.step == .loading, waveSpeed: flow.data.waveSpeed(for: flow.step), stage: flow.step == .loading ? stage : nil)
+            .onGeometryChange(for: CGSize.self) { $0.size } action: { dotsSize = $0 }
             // Draws at full size in the 392 pt between the title and the caption.
             .padding(.top, -14)
             // The activity wave swings lower than any other shape.
-            .padding(.bottom, flow.step == .activity ? 24 : -14)
+            .padding(.bottom, flow.step == .activity ? 24 : flow.step == .loading ? -bottomInset : -14)
             // The wave runs to both edges of an iPad, and the sheet takes all the space down to the choices.
-            .frame(minHeight: 110, maxHeight: flow.step == .goal ? .infinity : min(size.width * 392 / 402, flow.step == .activity ? .infinity : 600))
+            .frame(minHeight: 110, maxHeight: flow.step == .goal || flow.step == .loading ? .infinity : min(size.width * 392 / 402, flow.step == .activity ? .infinity : 600))
             .geometryGroup()
             .transaction { if reduceMotion { $0.animation = nil } }
             .overlay {
@@ -84,6 +89,7 @@ struct SetupView: View {
                     SetupTotal(calories: Int(goals.targetKcal)).accessibilityFocused($focus, equals: .results)
                 }
             }
+            .overlay(alignment: .top) { loadingWords }
     }
 
     private var goals: UserGoals? { flow.data.goalsInput.map { GoalsCalculator.calculateGoals($0, now: .now) } }
@@ -91,7 +97,7 @@ struct SetupView: View {
     private var shape: DotShape {
         guard let goals else { return flow.data.dotShape(for: flow.step) }
         return switch flow.step {
-        case .loading: loadingNumber.map(DotShape.number) ?? .globe
+        case .loading: flow.data.dotShape(for: loading, goals: goals)
         case .results: .ring(protein: goals.targetProtein * 4, fat: goals.targetFat * 9, carbs: goals.targetCarbs * 4)
         default: flow.data.dotShape(for: flow.step)
         }
@@ -149,29 +155,33 @@ struct SetupView: View {
         move { $0.advance() }
     }
 
+    private var stage: DotStage {
+        DotStage(width: dotsSize.width, height: dotsSize.height, wordsHeight: wordsHeight, isReading: loading == .answers)
+    }
+
+    private var loadingWords: some View {
+        ZStack(alignment: .top) {
+            if flow.step == .loading {
+                SetupLoadingWords(title: loadingText, detail: loadingDetail)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { wordsHeight = $0 }
+                    .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+                    .offset(y: stage.wordsTop)
+                    .id(loading)
+                    .transition(wordsChange)
+            }
+        }
+    }
+
     private var caption: some View {
         ZStack(alignment: .top) {
             switch flow.step {
-            case .loading:
-                VStack(spacing: 4) {
-                    Text(loadingText).font(.title2.weight(.semibold))
-                    if let loadingDetail { Text(loadingDetail).font(.subheadline).foregroundStyle(.secondary) }
-                }
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-                .dynamicTypeSize(...DynamicTypeSize.accessibility2)
-                .padding(.horizontal, 28)
-                .id(loading)
-                .transition(textChange)
-                // Numbers and the globe end well above the bottom of the dot area.
-                .padding(.top, -40)
             case .results:
                 if let goals { SetupResults(goals: goals, data: flow.data, isTight: size.height < 520).transition(.opacity) }
             default:
                 SetupCaption(step: flow.step, data: $flow.data).id(flow.step).transition(textChange)
             }
         }
-        .frame(minHeight: flow.step == .health || flow.step == .goal ? 0 : captionHeight, alignment: .top)
+        .frame(minHeight: [.health, .goal, .loading].contains(flow.step) ? 0 : captionHeight, alignment: .top)
         .frame(maxWidth: .infinity)
         .readableWidth()
     }
@@ -211,7 +221,7 @@ struct SetupView: View {
             }
         }
         .padding(.horizontal, 22)
-        .frame(height: flow.step == .health || flow.step == .results ? 0 : 60)
+        .frame(height: [.health, .loading, .results].contains(flow.step) ? 0 : 60)
         .readableWidth()
         .allowsHitTesting(flow.step == .sex || flow.step == .goal)
     }
@@ -245,6 +255,12 @@ struct SetupView: View {
     private var change: Animation { reduceMotion ? .easeInOut(duration: 0.25) : .smooth(duration: 0.45) }
     private var textChange: AnyTransition {
         reduceMotion ? .opacity : .asymmetric(insertion: AnyTransition(.blurReplace).animation(.smooth(duration: 0.35).delay(0.12)),
+                                              removal: AnyTransition(.blurReplace).animation(.easeOut(duration: 0.18)))
+    }
+
+    /// The number changes first, so its words follow a little later.
+    private var wordsChange: AnyTransition {
+        reduceMotion ? .opacity : .asymmetric(insertion: AnyTransition(.blurReplace).animation(.smooth(duration: 0.35).delay(loading == .answers ? 0.12 : 0.5)),
                                               removal: AnyTransition(.blurReplace).animation(.easeOut(duration: 0.18)))
     }
 

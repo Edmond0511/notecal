@@ -2,7 +2,7 @@ import Foundation
 
 /// Dots on springs that carry over from one shape to the next.
 public struct DotSwarm: Sendable {
-    public enum Kind: Sendable { case symbol, number, wave, sheet, globe, ring }
+    public enum Kind: Sendable { case symbol, number, wave, sheet, globe, ring, scene }
 
     public private(set) var positions: [SIMD3<Double>]
     /// Dot to index in the last target.
@@ -12,6 +12,7 @@ public struct DotSwarm: Sendable {
     private var velocities: [SIMD3<Double>]
     private var targets: [SIMD3<Double>]
     private var keys: [Int]?
+    private var split: Int?
     private var kind: Kind
     private var delays: [Double]
     private var sinceDeparture = Double.infinity
@@ -26,16 +27,19 @@ public struct DotSwarm: Sendable {
         self.kind = kind
     }
 
-    public mutating func move(to points: [SIMD3<Double>], keys: [Int]? = nil, kind: Kind, staggered: Bool = false) {
+    public mutating func move(to points: [SIMD3<Double>], keys: [Int]? = nil, kind: Kind, staggered: Bool = false, split: Int? = nil) {
         let old = self.kind
-        if kind != old || kind == .number || kind == .symbol {
-            targetIndex = match(points, keys: keys, kind: kind)
+        if kind != old || kind == .number || kind == .symbol || kind == .scene {
+            targetIndex = match(points, keys: keys, kind: kind, split: split)
         }
         update(points: points)
+        // A picture waits until the number above it and its words have changed.
+        let wait = split != nil && self.split != nil ? 0.45 : 0
         self.keys = keys
         self.kind = kind
+        self.split = split
         // Dragging a ruler changes the number many times a second, so those dots leave at once.
-        if kind != old || kind == .symbol || (kind == .number && staggered) { depart() }
+        if kind != old || kind == .symbol || kind == .scene || (kind == .number && staggered) { depart(pictureWait: wait) }
     }
 
     public mutating func update(points: [SIMD3<Double>]) {
@@ -54,10 +58,18 @@ public struct DotSwarm: Sendable {
         isSettled = false
     }
 
+    /// Keeps every dot of a flat `.scene` where it is on screen when the area around it changes.
+    public mutating func reframe(scale: Double, down: Double) {
+        for dot in positions.indices {
+            let point = positions[dot]
+            positions[dot] = SIMD3(point.x * scale, point.y * scale + down * (640 + point.z) / 640, point.z)
+        }
+    }
+
     public mutating func step(_ dt: Double) {
         guard !isSettled else { return }
         let dt = min(max(dt, 0), 0.034), half = dt / 2
-        let stiffness: Double = kind == .wave || kind == .sheet || kind == .globe ? 120 : 96
+        let stiffness: Double = kind == .wave || kind == .sheet || kind == .globe || kind == .scene ? 120 : 96
         var moving = false
         for dot in positions.indices {
             let target = targets[targetIndex[dot]]
@@ -88,7 +100,7 @@ public struct DotSwarm: Sendable {
     }
 
     /// Staggers the start and pushes each dot sideways, so paths curve.
-    private mutating func depart() {
+    private mutating func depart(pictureWait: Double) {
         let isRing = kind == .ring, push = isRing ? 1.5 : 0.55
         var seed = 77
         for dot in positions.indices {
@@ -96,12 +108,13 @@ public struct DotSwarm: Sendable {
             let jitter = Double(seed) / 2_147_483_647
             let target = targets[targetIndex[dot]], path = target - positions[dot]
             delays[dot] = isRing ? jitter * 0.16 : min(max((target.x + 181) / 362, 0), 1) * 0.2 + jitter * 0.05
+            if let split, targetIndex[dot] >= split { delays[dot] += pictureWait }
             velocities[dot] += SIMD3(-path.y, path.x, 0) * push
         }
         sinceDeparture = 0
     }
 
-    private func match(_ points: [SIMD3<Double>], keys newKeys: [Int]?, kind newKind: Kind) -> [Int] {
+    private func match(_ points: [SIMD3<Double>], keys newKeys: [Int]?, kind newKind: Kind, split newSplit: Int?) -> [Int] {
         var result = targetIndex
         var dots = Array(positions.indices), open = Array(points.indices)
         if let keys, let newKeys {
@@ -123,9 +136,16 @@ public struct DotSwarm: Sendable {
             open.removeAll(where: taken.contains)
             dots.removeAll(where: kept.contains)
         }
-        let isRound = newKind == .ring || newKind == .globe || (newKind != .wave && newKind != .sheet && (kind == .ring || kind == .globe))
-        for (dot, index) in zip(Self.order(dots, of: positions, isRound: isRound), Self.order(open, of: points, isRound: isRound)) {
-            result[dot] = index
+        let isRound = newKind == .ring || newKind == .globe || (newKind != .wave && newKind != .sheet && newKind != .scene && (kind == .ring || kind == .globe))
+        // Number and picture keep their own dots. On the first page the highest dots go to the number.
+        let spelled = split.map { old in dots.filter { targetIndex[$0] < old } }
+            ?? Array(dots.sorted { positions[$0].y < positions[$1].y }.prefix(newSplit ?? 0))
+        let isSpelled = Set(newSplit == nil ? [] : spelled)
+        for number in [true, false] {
+            let from = dots.filter { isSpelled.contains($0) == number }, to = open.filter { ($0 < newSplit ?? 0) == number }
+            for (dot, index) in zip(Self.order(from, of: positions, isRound: isRound), Self.order(to, of: points, isRound: isRound)) {
+                result[dot] = index
+            }
         }
         return result
     }

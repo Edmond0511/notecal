@@ -9,6 +9,8 @@ struct DotField: View {
     /// True while the loading numbers follow each other within one step.
     var staggers = false
     var waveSpeed = 0.35
+    /// Set while a calculation page is on screen.
+    var stage: DotStage?
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
@@ -17,23 +19,27 @@ struct DotField: View {
 
     // A canvas cuts off at its bounds, and the wave runs past them.
     private static let bleed = 140.0
+    /// The last calculation page reaches far below the ring that its dots turn into.
+    private var bleedBelow: Double { shape.kind == .ring ? 500 : Self.bleed }
 
     var body: some View {
-        let input = DotFieldMotion.Input(shape: shape, stepIndex: stepIndex, tilt: tilt, staggers: staggers, waveSpeed: waveSpeed)
+        let input = DotFieldMotion.Input(shape: shape, stepIndex: stepIndex, tilt: tilt, staggers: staggers, waveSpeed: waveSpeed, stage: stage)
         ZStack {
             if reduceMotion {
                 Canvas { context, size in
                     let still = DotFieldMotion()
-                    still.advance(to: .now, input: input, size: size)
-                    still.draw(in: context, size: size, bleed: Self.bleed)
+                    let area = area(in: size)
+                    still.advance(to: .now, input: input, size: area)
+                    still.draw(in: inset(context), size: area)
                 }
                 .id(fadeKey)
                 .transition(.opacity)
             } else {
                 TimelineView(.animation(paused: isResting || scenePhase == .background)) { timeline in
                     Canvas { context, size in
-                        motion.advance(to: timeline.date, input: input, size: size)
-                        motion.draw(in: context, size: size, bleed: Self.bleed)
+                        let area = area(in: size)
+                        motion.advance(to: timeline.date, input: input, size: area)
+                        motion.draw(in: inset(context), size: area)
                     }
                     .onChange(of: timeline.date) { isResting = motion.isSettled }
                 }
@@ -45,9 +51,20 @@ struct DotField: View {
         }
         .animation(reduceMotion ? .easeInOut(duration: 0.25) : nil, value: fadeKey)
         .onChange(of: reduceMotion) { motion = DotFieldMotion() }
-        .padding(-Self.bleed)
+        .padding([.horizontal, .top], -Self.bleed)
+        .padding(.bottom, -bleedBelow)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+    }
+
+    private func area(in canvas: CGSize) -> CGSize {
+        CGSize(width: canvas.width - 2 * Self.bleed, height: canvas.height - Self.bleed - bleedBelow)
+    }
+
+    private func inset(_ context: GraphicsContext) -> GraphicsContext {
+        var context = context
+        context.translateBy(x: Self.bleed, y: Self.bleed)
+        return context
     }
 
     /// Under Reduce Motion a new key cross-fades. Dragging a ruler keeps the key, so its many values never pile up.

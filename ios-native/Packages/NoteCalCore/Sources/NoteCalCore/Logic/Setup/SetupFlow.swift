@@ -20,7 +20,7 @@ public struct SetupFlow: Equatable, Sendable {
         case .weight: data.weightKg != nil
         case .activity: data.activity != nil
         case .goal: data.goal != nil
-        case .target: Onboarding.canAdvance(step: OnboardingStep.weightTarget.rawValue, data: data)
+        case .target: data.hasValidWeightTarget
         case .health, .loading, .results: true
         }
     }

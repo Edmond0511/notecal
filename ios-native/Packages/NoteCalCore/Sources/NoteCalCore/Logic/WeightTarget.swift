@@ -34,6 +34,15 @@ extension OnboardingData {
         set { timelineWeeks = Double(newValue) * Self.weeksPerMonth }
     }
 
+    public var hasValidWeightTarget: Bool {
+        guard let targetWeightKg, targetWeightKg > 0, let timelineWeeks, timelineWeeks > 0, let weightKg else { return false }
+        switch goal {
+        case .lose: return targetWeightKg < weightKg
+        case .gain: return targetWeightKg > weightKg
+        default: return true
+        }
+    }
+
     /// Also replaces a target that no longer fits after the weight or the goal changed.
     public mutating func seedWeightTarget() {
         if timelineWeeks == nil { timelineMonths = Self.defaultMonths }

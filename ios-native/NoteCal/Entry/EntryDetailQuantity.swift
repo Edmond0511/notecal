@@ -1,7 +1,6 @@
 import NoteCalKit
 import SwiftUI
 
-/// Has its own keypad, because the system keyboard moves the sheet a second time while it opens.
 struct EntryDetailQuantityEditor: View {
     private enum Choice: Hashable {
         case unit(QuantityUnits.QuantityUnit)
@@ -14,7 +13,6 @@ struct EntryDetailQuantityEditor: View {
     let onSave: (ItemMath.Quantity) -> Void
     @State private var text: String
     @State private var choice: Choice
-    /// True until a key is pressed, so that typing replaces the shown amount.
     @State private var isFresh = true
     @State private var taps = 0
 
@@ -30,7 +28,7 @@ struct EntryDetailQuantityEditor: View {
             VStack(spacing: 16) {
                 amount
                 EntryDetailChips(choices: choices, selection: choice, title: title, onSelect: select)
-                keypad
+                AmountKeypad(text: $text, isFresh: $isFresh)
             }
         }
         .sensoryFeedback(.selection, trigger: taps)
@@ -49,33 +47,6 @@ struct EntryDetailQuantityEditor: View {
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .combine)
     }
-
-    private var keypad: some View {
-        LazyVGrid(columns: Array(repeating: GridItem(spacing: 8), count: 3), spacing: 8) {
-            ForEach(["1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "0"], id: \.self) { key in
-                keyButton { press(key) } label: { Text(key) }
-            }
-            keyButton { delete() } label: { Image(systemName: "delete.left").accessibilityLabel("Delete") }
-        }
-    }
-
-    private func keyButton(_ action: @escaping () -> Void, @ViewBuilder label: () -> some View) -> some View {
-        Button {
-            action()
-            taps += 1
-        } label: {
-            label().font(.title2.weight(.medium)).frame(maxWidth: .infinity, minHeight: 52).contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-    }
-
-    private func press(_ key: String) {
-        let old = isFresh || text == "0" && key != "." ? "" : text
-        guard old.count < 6, key != "." || !old.contains(".") else { return }
-        (text, isFresh) = (key == "." && old.isEmpty ? "0." : old + key, false)
-    }
-
-    private func delete() { (text, isFresh) = (String(text.dropLast()), false) }
 
     private var choices: [Choice] {
         let hasWeight = ItemMath.gramsPerServing(item) != nil

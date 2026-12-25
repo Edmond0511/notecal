@@ -75,9 +75,11 @@ private func matches(_ actual: Any?, _ expected: Any) -> Bool {
         #expect(NumberFormat.jsString(x) == expected)
     }
 
-    @Test func waterPresetsMirrorRN() {
-        #expect(WaterUnits.presets.map(\.id) == ["glass", "cup", "mug", "bottle", "sports", "bigBottle"])
-        #expect(WaterUnits.presets.last == .init(id: "bigBottle", label: "Big Bottle", amountMl: 1000, displayValue: 1, displayUnit: .L))
+    @Test func aWaterLogStartsWithAGlass() {
+        #expect(WaterUnits.WaterUnit.allCases.map { WaterUnits.formatInUnit(WaterUnits.glassMl, $0) } == ["250", "0.25", "8"])
+    }
+
+    @Test func weightUnitsStartWithServings() {
         #expect(QuantityUnits.weightUnits == [.servings, .g, .oz, .lbs])
     }
 }

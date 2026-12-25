@@ -13,19 +13,18 @@ struct DotShapeTests {
         #expect(layout.points.allSatisfy { $0.x.isFinite && $0.y.isFinite && $0.z.isFinite })
     }
 
-    @Test(arguments: ["1", "28", "173", "1111", "9999", "5'10\"", "8'0\""])
+    @Test(arguments: ["1", "28", "46", "173", "1111", "9999", "5'10\"", "8'0\""])
     func numbersFitTheScreen(text: String) throws {
         let layout = DotShape.number(text).layout()
         let height = try #require(layout.digitHeight)
         #expect(layout.points.count == DotShape.count)
         #expect(layout.points.allSatisfy { abs($0.x) <= 175 && abs($0.y) <= height / 2 + 5 })
-        #expect(Set(try #require(layout.keys)).count == DotShape.count)
+        #expect(Set(try #require(layout.keys)).count == text.count)
     }
 
     @Test func numbersShareTheKeysOfEqualDigitsInTheSamePlace() throws {
         let from = Set(try #require(DotShape.number("28").layout().keys))
-        let shared = from.intersection(try #require(DotShape.number("29").layout().keys))
-        #expect(shared.count == 370)
+        #expect(from.intersection(try #require(DotShape.number("29").layout().keys)).count == 1)
         #expect(from.isDisjoint(with: try #require(DotShape.number("82").layout().keys)))
     }
 

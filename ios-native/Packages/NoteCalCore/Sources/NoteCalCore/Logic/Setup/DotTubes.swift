@@ -45,8 +45,8 @@ struct DotTubes {
 
     var length: Double { lines.reduce(0) { $0 + Self.length($1) } }
 
-    /// `count` dots wound evenly around the lines, neighbors in the list next to each other on the tube.
-    func dots(_ count: Int, turns around: Double, phase: Double) -> [SIMD3<Double>] {
+    /// `count` dots wound evenly around the lines, one turn every `pitch`, neighbors in the list next to each other on the tube.
+    func dots(_ count: Int, pitch: Double, phase: Double) -> [SIMD3<Double>] {
         let spacing = length / Double(count)
         var line = 0, corner = 0, passed = 0.0
         return (0..<count).map { dot in
@@ -60,7 +60,7 @@ struct DotTubes {
                 size = hypot(step.x, step.y)
             }
             let center = lines[line][corner] + step * ((distance - passed) / size)
-            let angle = Double(dot) / around * 2 * .pi + phase, out = cos(angle) * Self.radius / size
+            let angle = distance / pitch * 2 * .pi + phase, out = cos(angle) * Self.radius / size
             return SIMD3(center.x - step.y * out, center.y + step.x * out, sin(angle) * Self.radius)
         }
     }

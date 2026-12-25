@@ -22,6 +22,7 @@ public enum DotShape: Equatable, Sendable {
 
 public struct DotLayout: Equatable, Sendable {
     public var points: [SIMD3<Double>]
+    /// The digit each dot belongs to, the same for equal digits in the same place.
     public var keys: [Int]?
     public var segments: [Int]?
     public var dotSize: Double
@@ -33,30 +34,34 @@ private extension DotShape {
 
     static func symbol(_ sex: Sex, phase: Double) -> DotLayout {
         let tubes = DotTubes.symbol(sex), scale = 178.0
-        let middle = sex == .female ? 0.6 : sex == .male ? 0.6 : 0.33
-        let points = tubes.dots(count, turns: 12.5, phase: phase * 0.5).map {
+        let middle = sex == .other ? 0.33 : 0.6
+        let points = tubes.dots(count, pitch: tubes.length / 72, phase: phase * 0.5).map {
             rippled(($0 - SIMD3(tubes.width / 2, middle, 0)) * scale, phase: phase)
         }
         return DotLayout(points: points, dotSize: 5)
     }
 
     static func number(_ text: String, phase: Double) -> DotLayout {
-        let glyphs = text.map { (code: Int($0.unicodeScalars.first!.value), tubes: DotTubes.digits[$0]!) }
+        // Digits share one width, so the others stay put when one changes.
+        let glyphs = text.map { character in
+            let tubes = DotTubes.digits[character]!
+            return (code: Int(character.unicodeScalars.first!.value), tubes: tubes, width: character.isNumber ? 0.6 : tubes.width)
+        }
         let border = 2 * DotTubes.radius, gap = 0.12
-        let width = glyphs.reduce(-gap) { $0 + $1.tubes.width + border + gap }
+        let width = glyphs.reduce(-gap) { $0 + $1.width + border + gap }
         let length = glyphs.reduce(0) { $0 + $1.tubes.length }
         let scale = min(338 / width, 168 / (1 + border))
-        let turns = glyphs.count < 3 ? 10.5 : 8.5
+        let pitch = glyphs.count < 3 ? 0.056 : glyphs.count == 3 ? 0.066 : 0.085
         var points: [SIMD3<Double>] = [], keys: [Int] = []
         var left = -width / 2 + DotTubes.radius
         for (place, glyph) in glyphs.enumerated() {
             let share = Int((Double(count) * glyph.tubes.length / length).rounded())
             let dots = place == glyphs.count - 1 ? count - points.count : share
-            points += glyph.tubes.dots(dots, turns: turns, phase: phase * 0.5).map {
-                rippled(($0 + SIMD3(left, -0.5, 0)) * scale, phase: phase)
+            points += glyph.tubes.dots(dots, pitch: pitch, phase: phase * 0.5).map {
+                rippled(($0 + SIMD3(left + (glyph.width - glyph.tubes.width) / 2, -0.5, 0)) * scale, phase: phase)
             }
-            keys += (0..<dots).map { (place * 128 + glyph.code) * 1024 + $0 }
-            left += glyph.tubes.width + border + gap
+            keys += Array(repeating: place * 128 + glyph.code, count: dots)
+            left += glyph.width + border + gap
         }
         let spacing = (length * 2 * .pi * DotTubes.radius / Double(count)).squareRoot() * scale
         return DotLayout(points: points, keys: keys, dotSize: min(max(spacing * 0.6, 3), 5.5), digitHeight: (1 + border) * scale)

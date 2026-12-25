@@ -17,7 +17,7 @@ struct AuthButtonStyle: ButtonStyle {
             .font(.body.weight(.medium))
             .foregroundStyle(filled ? Color(.systemBackground) : .primary)
             .frame(maxWidth: .infinity, minHeight: Self.height)
-            .background(filled ? Color.primary : Color(.secondarySystemBackground), in: .capsule)
+            .background(filled ? Color(.label) : Color(.secondarySystemBackground), in: .capsule)
             .opacity(configuration.isPressed || !isEnabled ? 0.6 : 1)
     }
 }

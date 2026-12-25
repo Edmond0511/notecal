@@ -1,6 +1,7 @@
 #if DEBUG
 import Auth
 @testable import NoteCalKit
+import Supabase
 import SwiftData
 import SwiftUI
 
@@ -36,7 +37,7 @@ struct HomePreview: View {
         return .init(
             importRN: { _, _ in },
             makeBackend: {
-                .init(auth: PreviewAuth(), sync: PreviewRemote(), photos: PreviewRemote(), nutrition: PreviewNutrition(),
+                .init(client: PreviewSearch.client, auth: PreviewAuth(), sync: PreviewRemote(), photos: PreviewRemote(), nutrition: PreviewNutrition(),
                       reconcile: { true }, deleteAccount: {})
             },
             stores: UserStores(directory: directory, suitePrefix: name), deviceDefaults: UserDefaults(suiteName: name)!,
@@ -61,6 +62,53 @@ private struct PreviewRemote: SyncRemote, PhotoStorage {
     func upload(_ jpeg: Data, to path: String) async throws {}
     func download(_ path: String) async throws -> Data { Data() }
     func remove(_ paths: [String]) async throws {}
+}
+
+/// Answers food searches with samples and fails every other request.
+private final class PreviewSearch: URLProtocol {
+    static var client: SupabaseClient {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [PreviewSearch.self]
+        let config = NoteCalConfig(supabaseURL: URL(string: "https://preview.invalid")!, supabaseAnonKey: "preview",
+                                   revenueCatKey: "", googleIOSClientID: "", googleWebClientID: "")
+        return SupabaseProvider.makeClient(config: config, session: URLSession(configuration: configuration))
+    }
+
+    private static let foods: [(name: String, brand: String?, serving: String, grams: Double, macros: Macros)] = [
+        ("Banana", nil, "1 medium", 118, Macros(kcal: 105, protein: 1.3, fat: 0.4, carbs: 27)),
+        ("Banana Bread", nil, "1 slice", 60, Macros(kcal: 196, protein: 2.6, fat: 6.3, carbs: 32.8)),
+        ("Banana Chips", nil, "1 oz", 28, Macros(kcal: 147, protein: 0.7, fat: 9.5, carbs: 16.6)),
+        ("Chicken Breast", nil, "100 g", 100, Macros(kcal: 165, protein: 31, fat: 3.6, carbs: 0)),
+        ("Banana Greek Yogurt", "Sample Dairy", "1 cup", 150, Macros(kcal: 130, protein: 12, fat: 2, carbs: 17)),
+        ("Banana Nut Granola Bar", "Sample Foods", "1 bar", 40, Macros(kcal: 180, protein: 4, fat: 8, carbs: 24)),
+    ]
+
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override func stopLoading() {}
+
+    override func startLoading() {
+        guard request.url?.lastPathComponent == "food-search", let stream = request.httpBodyStream else {
+            client?.urlProtocol(self, didFailWithError: URLError(.notConnectedToInternet))
+            return
+        }
+        stream.open()
+        defer { stream.close() }
+        let query = ((try? JSONSerialization.jsonObject(with: stream)) as? [String: Any])?["query"] as? String ?? ""
+        let results = Self.foods.enumerated().filter { $0.element.name.localizedCaseInsensitiveContains(query) }.map { index, food in
+            let serving = FatSecretServing(servingId: "\(index)", description: food.serving, metricAmount: food.grams, metricUnit: "g", macros: food.macros)
+            return DatabaseSearchResult(foodId: "\(index)", source: .fs, name: food.name, brand: food.brand, fsServings: [serving])
+        }
+        let body = Response(common: results.filter { $0.brand == nil }, branded: results.filter { $0.brand != nil }, query: query, cached: false)
+        client?.urlProtocol(self, didReceive: HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!,
+                            cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: (try? NoteCalJSON.encoder.encode(body)) ?? Data())
+        client?.urlProtocolDidFinishLoading(self)
+    }
+
+    private struct Response: Encodable {
+        let common: [DatabaseSearchResult], branded: [DatabaseSearchResult], query: String, cached: Bool
+    }
 }
 
 private final class PreviewPurchases: PurchasesClient {

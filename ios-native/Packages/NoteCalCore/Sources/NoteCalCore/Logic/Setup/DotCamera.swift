@@ -52,7 +52,7 @@ public struct DotCamera: Sendable {
         let sways = kind == .wave || kind == .sheet || kind == .globe || (sinceChange < 5 && kind != .scene && kind != .balls)
         sway.step(dt, to: sways ? 1 : 0, stiffness: 5, damping: 4.6)
 
-        spinSpeed.step(dt, to: kind == .globe ? 3.4 : 0, stiffness: 30, damping: 11)
+        spinSpeed.step(dt, to: kind == .globe ? 0.5 : 0, stiffness: 30, damping: 11)
         spin += spinSpeed.value * dt
         aim()
         isSettled = sway.value == 0 && spinSpeed.value == 0 && kind != .globe && push == 0

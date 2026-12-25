@@ -29,6 +29,8 @@ struct PickTray<ID: Hashable>: View {
         }
         .padding(.horizontal, 10)
         .padding(.bottom, 10)
+        // Larger text would cut off the total.
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         .glassEffect(.regular, in: .rect(cornerRadius: 32))
         .padding(.horizontal)
         .padding(.bottom, 8)

@@ -56,18 +56,23 @@ struct LogSheet<Content: View, Trailing: View>: View {
 struct GlassIconButton: View {
     let title: String
     let symbol: String
+    let size: Double
+    let tint: Color?
     let action: () -> Void
 
-    init(_ title: String, _ symbol: String, action: @escaping () -> Void) { (self.title, self.symbol, self.action) = (title, symbol, action) }
+    /// Over a camera, `tint` is nil so the glass follows the picture.
+    init(_ title: String, _ symbol: String, size: Double = 44, tint: Color? = .white.opacity(0.7), action: @escaping () -> Void) {
+        (self.title, self.symbol, self.size, self.tint, self.action) = (title, symbol, size, tint, action)
+    }
 
     var body: some View {
         Button(title, systemImage: symbol, action: action)
             .labelStyle(.iconOnly)
             .font(.title3)
             .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-            .frame(width: 44, height: 44)
+            .frame(width: size, height: size)
             .contentShape(.circle)
-            .glassEffect(.regular.tint(.white.opacity(0.7)).interactive(), in: .circle)
+            .glassEffect(.regular.tint(tint).interactive(), in: .circle)
             .buttonStyle(.plain)
     }
 }

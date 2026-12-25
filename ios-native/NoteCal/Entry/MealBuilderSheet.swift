@@ -38,6 +38,8 @@ struct MealBuilderSheet: View {
             case .ingredient(let item): item.id
             }
         }
+
+        var isCamera: Bool { if case .barcode = self { true } else { false } }
     }
 
     init(date: DayKey, meal: CustomMeal? = nil, items: [CustomMealItem] = []) {
@@ -94,7 +96,8 @@ struct MealBuilderSheet: View {
                 }
             }
         }
-        .sheet(item: $sheet) { content($0).modelContext(modelContext) }
+        .sheet(item: sheet(isCamera: false)) { content($0).modelContext(modelContext) }
+        .fullScreenCover(item: sheet(isCamera: true)) { content($0).modelContext(modelContext) }
         .alert("Delete Meal", isPresented: $confirmsDelete) {
             Button("Cancel", role: .cancel) {}
             Button("Delete", role: .destructive, action: delete)
@@ -103,6 +106,12 @@ struct MealBuilderSheet: View {
             Text(errorMessage ?? "")
         }
         .sensoryFeedback(.warning, trigger: deleted)
+    }
+
+    private func sheet(isCamera: Bool) -> Binding<Sheet?> {
+        Binding { sheet?.isCamera == isCamera ? sheet : nil } set: { new in
+            if new != nil || sheet?.isCamera == isCamera { sheet = new }
+        }
     }
 
     @ViewBuilder private func content(_ sheet: Sheet) -> some View {

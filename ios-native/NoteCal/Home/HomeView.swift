@@ -67,8 +67,15 @@ struct HomeView: View {
         .onChange(of: home.sheet) { loadSettings() }
         .sensoryFeedback(.impact(weight: .light), trigger: home.day)
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in home.refreshToday() }
-        .sheet(item: $home.sheet, onDismiss: loadSettings) { HomeSheetView(sheet: $0, home: home, sheetZoom: sheetZoom) }
+        .sheet(item: sheet(isCamera: false), onDismiss: loadSettings) { HomeSheetView(sheet: $0, home: home, sheetZoom: sheetZoom) }
+        .fullScreenCover(item: sheet(isCamera: true)) { HomeSheetView(sheet: $0, home: home, sheetZoom: sheetZoom) }
         .fullScreenCover(isPresented: $home.showsPaywall) { PaywallView { home.showsPaywall = false } }
+    }
+
+    private func sheet(isCamera: Bool) -> Binding<HomeSheet?> {
+        Binding { home.sheet?.isCamera == isCamera ? home.sheet : nil } set: { new in
+            if new != nil || home.sheet?.isCamera == isCamera { home.sheet = new }
+        }
     }
 
     private var dayTitle: some View {

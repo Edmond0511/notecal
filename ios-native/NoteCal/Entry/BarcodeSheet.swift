@@ -9,7 +9,7 @@ struct BarcodeSheet: View {
 
     @Environment(AppSession.self) private var session
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.openURL) private var openURL
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let date: DayKey
     @State private var access = AVCaptureDevice.authorizationStatus(for: .video)
     @State private var phase = Phase.scanning
@@ -17,53 +17,63 @@ struct BarcodeSheet: View {
     @State private var isTorchOn = false
 
     var body: some View {
-        NavigationStack {
-            content
-                .navigationTitle("Scan Barcode")
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    ToolbarItem(placement: .cancellationAction) { Button("Close", systemImage: "xmark") { dismiss() } }
-                    if canScan {
-                        ToolbarItem(placement: .primaryAction) {
-                            Button("Flash", systemImage: isTorchOn ? "bolt.fill" : "bolt.slash.fill") { isTorchOn = BarcodeScanner.setTorch(!isTorchOn) }
-                        }
-                    }
-                }
+        screen
+            .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: phase)
+            .sensoryFeedback(.success, trigger: phase) { old, new in old == .scanning && new == .loading }
+            .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
+                access = AVCaptureDevice.authorizationStatus(for: .video)
+            }
+            // The camera stops behind a result, which can switch the torch off.
+            .onReceive(NotificationCenter.default.publisher(for: AVCaptureSession.didStartRunningNotification).receive(on: DispatchQueue.main)) { _ in
+                if isTorchOn { isTorchOn = BarcodeScanner.setTorch(true) }
+            }
+    }
+
+    private var screen: some View {
+        VStack(spacing: 0) {
+            CameraHeader(title: "Scan Barcode") { dismiss() }
+            if canScan { controls } else { unavailable }
         }
-        .sheet(isPresented: Binding { phase != .scanning } set: { if !$0 { closeResult() } }) {
-            BarcodeResultView(phase: phase, date: date, onScanAgain: scanAgain) { dismiss() }
-                .presentationDetents(phase == .loading ? [.medium] : [.large])
-                .presentationDragIndicator(.visible)
-        }
-        .sensoryFeedback(.success, trigger: phase) { old, new in old == .scanning && new == .loading }
-        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
-            access = AVCaptureDevice.authorizationStatus(for: .video)
-        }
-        // The camera stops behind a result, which can switch the torch off.
-        .onReceive(NotificationCenter.default.publisher(for: AVCaptureSession.didStartRunningNotification).receive(on: DispatchQueue.main)) { _ in
-            if isTorchOn { isTorchOn = BarcodeScanner.setTorch(true) }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background {
+            if canScan {
+                BarcodeScanner(isScanning: phase == .scanning, onScan: scanned)
+                    .overlay { BarcodeViewfinder(isScanning: phase == .scanning) }
+                    .ignoresSafeArea()
+            } else {
+                Color(.systemGroupedBackground).ignoresSafeArea()
+            }
         }
     }
 
     private var canScan: Bool { DataScannerViewController.isSupported && access == .authorized }
 
-    @ViewBuilder private var content: some View {
-        if !DataScannerViewController.isSupported {
-            ContentUnavailableView("Scanner Unavailable", systemImage: "barcode.viewfinder", description: Text("This device cannot scan barcodes."))
-        } else if access == .authorized {
-            BarcodeScanner(isScanning: phase == .scanning, onScan: scanned)
-                .overlay { BarcodeViewfinder() }
-                .ignoresSafeArea(edges: .bottom)
-        } else {
-            let canAsk = access == .notDetermined
-            ContentUnavailableView {
-                Label("Camera Access", systemImage: "camera")
-            } description: {
-                Text(canAsk ? "NoteCal needs camera access to scan barcodes on food products"
-                    : "Camera access is disabled. Enable it in Settings to scan barcodes.")
-            } actions: {
-                Button(canAsk ? "Continue" : "Open Settings") { if canAsk { askForAccess() } else { openSettings() } }.buttonStyle(.glassProminent)
+    @ViewBuilder private var controls: some View {
+        Spacer(minLength: 16)
+        if phase == .scanning {
+            VStack(spacing: 24) {
+                CameraHint(title: "Line up the barcode", symbol: "barcode")
+                GlassIconButton(isTorchOn ? "Turn Flash Off" : "Turn Flash On", isTorchOn ? "bolt.fill" : "bolt.slash", size: 56, tint: nil) {
+                    isTorchOn = BarcodeScanner.setTorch(!isTorchOn)
+                }
             }
+            .padding(.bottom, 24)
+            .transition(.opacity)
+        } else {
+            BarcodeResultPanel(phase: phase, date: date, onScanAgain: scanAgain, onClose: closeResult) { dismiss() }
+                .padding(.horizontal, 12)
+                .padding(.bottom, 8)
+                .frame(maxWidth: 560)
+                .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
+        }
+    }
+
+    @ViewBuilder private var unavailable: some View {
+        if DataScannerViewController.isSupported {
+            CameraAccessView(canAsk: access == .notDetermined, reason: "NoteCal needs camera access to scan barcodes on food products",
+                             deniedReason: "Camera access is disabled. Enable it in Settings to scan barcodes.", onAsk: askForAccess)
+        } else {
+            ContentUnavailableView("Scanner Unavailable", systemImage: "barcode.viewfinder", description: Text("This device cannot scan barcodes."))
         }
     }
 
@@ -74,9 +84,7 @@ struct BarcodeSheet: View {
         }
     }
 
-    private func openSettings() { if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) } }
-
-    /// A code that stays in view is ignored for two seconds, or dragging its result down would open it again.
+    /// A code that stays in view is ignored for two seconds, or closing its result would open it again.
     private func closeResult() {
         guard phase != .scanning else { return }
         lastScan.ignoredUntil = .now + 2

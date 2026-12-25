@@ -88,10 +88,10 @@ private final class PreviewSearch: URLProtocol {
 
     private static let foods: [(name: String, brand: String?, serving: String, grams: Double, macros: Macros)] = [
         ("Banana", nil, "1 medium", 118, Macros(kcal: 105, protein: 1.3, fat: 0.4, carbs: 27)),
+        ("Banana Greek Yogurt", "Sample Dairy", "1 cup", 150, Macros(kcal: 130, protein: 12, fat: 2, carbs: 17)),
         ("Banana Bread", nil, "1 slice", 60, Macros(kcal: 196, protein: 2.6, fat: 6.3, carbs: 32.8)),
         ("Banana Chips", nil, "1 oz", 28, Macros(kcal: 147, protein: 0.7, fat: 9.5, carbs: 16.6)),
         ("Chicken Breast", nil, "100 g", 100, Macros(kcal: 165, protein: 31, fat: 3.6, carbs: 0)),
-        ("Banana Greek Yogurt", "Sample Dairy", "1 cup", 150, Macros(kcal: 130, protein: 12, fat: 2, carbs: 17)),
         ("Banana Nut Granola Bar", "Sample Foods", "1 bar", 40, Macros(kcal: 180, protein: 4, fat: 8, carbs: 24)),
     ]
 
@@ -111,7 +111,8 @@ private final class PreviewSearch: URLProtocol {
             let serving = FatSecretServing(servingId: "\(index)", description: food.serving, metricAmount: food.grams, metricUnit: "g", macros: food.macros)
             return DatabaseSearchResult(foodId: "\(index)", source: .fs, name: food.name, brand: food.brand, fsServings: [serving])
         }
-        let body = Response(common: results.filter { $0.brand == nil }, branded: results.filter { $0.brand != nil }, query: query, cached: false)
+        let body = Response(common: results.filter { $0.brand == nil }, branded: results.filter { $0.brand != nil }, query: query, cached: false,
+                            order: results.compactMap(\.foodId))
         client?.urlProtocol(self, didReceive: HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!,
                             cacheStoragePolicy: .notAllowed)
         client?.urlProtocol(self, didLoad: (try? NoteCalJSON.encoder.encode(body)) ?? Data())
@@ -119,7 +120,7 @@ private final class PreviewSearch: URLProtocol {
     }
 
     private struct Response: Encodable {
-        let common: [DatabaseSearchResult], branded: [DatabaseSearchResult], query: String, cached: Bool
+        let common: [DatabaseSearchResult], branded: [DatabaseSearchResult], query: String, cached: Bool, order: [String]
     }
 }
 

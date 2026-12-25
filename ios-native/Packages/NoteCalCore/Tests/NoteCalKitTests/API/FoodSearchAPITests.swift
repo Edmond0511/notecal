@@ -19,6 +19,15 @@ extension NutritionAPITests {
             #expect(StubURLProtocol.lastBody == ["query": "apple", "limit": 5])
         }
 
+        @Test(arguments: [(#","order":["2","1","3"]"#, ["2", "1", "3"]), (#","order":["3"]"#, ["3", "1", "2"]), ("", ["1", "2", "3"])])
+        func mixesCommonAndBrandedInTheServersOrder(order: String, expected: [String]) async throws {
+            func food(_ id: String) -> String { #"{"foodId":"\#(id)","source":"FS","name":"Apple"}"# }
+            let client = stubClient(.http(200, """
+            {"common":[\(food("1"))],"branded":[\(food("2")),\(food("3"))],"query":"apple","cached":false\(order)}
+            """))
+            #expect(try await FoodSearchAPI(client: client).search(query: "apple").all.map(\.foodId) == expected)
+        }
+
         @Test(arguments: ["", " a \n"]) func rejectsShortQueriesWithoutARequest(query: String) async {
             await #expect(throws: FoodSearchAPIError.queryTooShort) { try await FoodSearchAPI(client: stubClient(.never)).search(query: query) }
             #expect(StubURLProtocol.lastRequest == nil)

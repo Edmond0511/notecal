@@ -6,6 +6,7 @@ import SwiftUI
 struct SearchSheet: View {
     private enum Phase: Equatable { case idle, searching, results(FoodSearchResponse), failed(String) }
     private enum Tab: String, CaseIterable { case search = "Search", meals = "My Meals" }
+    private enum Kind: String, CaseIterable { case all = "All", common = "Common", branded = "Branded" }
     private struct MealDraft: Identifiable {
         let id = UUID()
         var meal: CustomMeal?
@@ -24,6 +25,7 @@ struct SearchSheet: View {
     @State private var mealsQuery = ""
     @State private var isSearching = true
     @State private var phase = Phase.idle
+    @State private var kind = Kind.all
     @State private var recents: [DatabaseSearchResult] = []
     @State private var picks: [SearchPick] = []
     @State private var detail: SearchPick?
@@ -113,10 +115,29 @@ struct SearchSheet: View {
                 }
             }
         case .results(let response):
-            if !response.common.isEmpty { Section("Common Foods") { rows(response.common) } }
-            if !response.branded.isEmpty { Section("Branded") { rows(response.branded) } }
+            if !response.isEmpty {
+                // With only one kind of food there is nothing to filter.
+                let isMixed = !response.common.isEmpty && !response.branded.isEmpty
+                Section {
+                    rows(isMixed ? foods(in: response) : response.all)
+                } header: {
+                    if isMixed {
+                        EntryDetailChips(choices: Kind.allCases, selection: kind, title: \.rawValue) { kind = $0 }
+                            .textCase(nil)
+                            .sensoryFeedback(.selection, trigger: kind)
+                    }
+                }
+            }
             if !response.isEmpty { SearchAttribution().listRowBackground(Color.clear) }
         default: EmptyView()
+        }
+    }
+
+    private func foods(in response: FoodSearchResponse) -> [DatabaseSearchResult] {
+        switch kind {
+        case .all: response.all
+        case .common: response.common
+        case .branded: response.branded
         }
     }
 

@@ -33,7 +33,7 @@ struct DotTubes {
         }
     }
 
-    private static let six = [arc(0.3, 0.68, 0.3, 0.32, 180, 540), [SIMD2(0.5, 0.03), SIMD2(0.36, 0), SIMD2(0.22, 0.06), SIMD2(0.1, 0.2), SIMD2(0.03, 0.4), SIMD2(0, 0.68)]]
+    private static let six = [arc(0.3, 0.7, 0.3, 0.3, 180, 540), arc(0.54, 0.7, 0.54, 0.7, 270, 180)]
 
     /// Degrees, clockwise from the right.
     static func arc(_ x: Double, _ y: Double, _ width: Double, _ height: Double, _ from: Double, _ to: Double) -> Line {

@@ -49,7 +49,7 @@ public struct DotCamera: Sendable {
         turning.step(dt, to: push, stiffness: 38, damping: 12.3)
         drag.step(dt, to: tilt, stiffness: 60, damping: 15.5)
         // Shapes that stand still stop swaying after 5 s, so the view can stop its clock.
-        let sways = kind == .wave || kind == .sheet || kind == .globe || sinceChange < 5
+        let sways = kind == .wave || kind == .sheet || kind == .globe || (sinceChange < 5 && kind != .scene)
         sway.step(dt, to: sways ? 1 : 0, stiffness: 5, damping: 4.6)
 
         spinSpeed.step(dt, to: kind == .globe ? 3.4 : 0, stiffness: 30, damping: 11)
@@ -80,6 +80,12 @@ public struct DotCamera: Sendable {
         return (x * scale, y * scale, min(max((52 + lift.value - shade) / 21 / 4, 0), 1))
     }
 
+    /// The point that a camera facing front, as for `.scene`, shows at this place and depth.
+    static func flat(x: Double, y: Double, depth: Double) -> SIMD3<Double> {
+        let z = 52 - depth * 84, scale = (640 + z) / 640
+        return SIMD3(x * scale, y * scale, z)
+    }
+
     private mutating func aim() {
         let angle = yaw.value + turning.value + drag.value + spin
             + sin(clock * 0.8) * 0.12 * sway.value
@@ -94,6 +100,7 @@ public struct DotCamera: Sendable {
         case .sheet: (0.32 * slope, 0.5, -50, 0)
         case .globe: (0.09, 0.1, 0, 0)
         case .ring: (0.2, -0.16, 0, 0)
+        case .scene: (0, 0, 0, 0)
         }
     }
 }

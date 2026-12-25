@@ -1,23 +1,30 @@
 import Foundation
 
-public enum DotShape: Equatable, Sendable {
+public indirect enum DotShape: Equatable, Sendable {
     case sex(Sex)
     case number(String)
     case wave(amplitude: Double)
     /// A positive slope falls from left to right.
     case sheet(slope: Double)
     case globe
+    case moon
+    /// The water behind "Reading your answers".
+    case reading
+    /// A calculation page: a number with a picture below it.
+    case page(number: String, picture: DotShape)
     case ring(protein: Double, fat: Double, carbs: Double)
 
     public static let count = 900
 
-    public func layout(phase: Double = 0) -> DotLayout {
+    public func layout(phase: Double = 0, count: Int = count) -> DotLayout {
         switch self {
         case .sex(let sex): Self.symbol(sex)
-        case .number(let text): text.isEmpty ? Self.sphere : Self.number(text)
-        case .wave(let amplitude): Self.wave(amplitude: amplitude, phase: phase)
-        case .sheet(let slope): Self.sheet(slope: slope, phase: phase)
+        case .number(let text): text.isEmpty ? Self.sphere : Self.number(text, count: count)
+        case .wave(let amplitude): Self.wave(amplitude: amplitude, phase: phase, count: count)
+        case .sheet(let slope): Self.sheet(slope: slope, phase: phase, count: count)
         case .globe: Self.sphere
+        case .moon: Self.moon(phase: phase, count: count)
+        case .reading, .page: DotScene(self, stage: DotStage(isReading: self == .reading)).layout
         case .ring(let protein, let fat, let carbs): Self.torus([protein, fat, carbs])
         }
     }
@@ -28,6 +35,10 @@ public struct DotLayout: Equatable, Sendable {
     /// The digit each dot belongs to, the same for equal digits in the same place.
     public var keys: [Int]?
     public var segments: [Int]?
+    /// How large each dot is next to `dotSize`.
+    public var sizes: [Double]?
+    /// Dots before this index spell a number, the others draw a picture.
+    public var split: Int?
     public var dotSize: Double
     public var digitHeight: Double?
 }
@@ -42,7 +53,7 @@ private extension DotShape {
         return DotLayout(points: filled(dots, count: count).map { deep($0 - SIMD3(tubes.width / 2, middle, 0), scale: scale) }, dotSize: 5)
     }
 
-    static func number(_ text: String) -> DotLayout {
+    static func number(_ text: String, count: Int) -> DotLayout {
         // Digits share one width and one number of dots, so the others stay put when one changes.
         let glyphs = text.map { character in
             let tubes = DotTubes.digits[character]!
@@ -55,9 +66,11 @@ private extension DotShape {
         // Marks are so short that they need closer rings to read as strokes.
         let markSpacing = 0.65
         let length = glyphs.reduce(0) { $0 + ($1.isDigit ? longest : $1.tubes.length / markSpacing) }
-        let around = max(6, Int((2 * .pi * DotTubes.radius * Double(count) / length).squareRoot().rounded()))
+        // Too few dots to go all the way around would not read as digits.
+        let isFront = count < Self.count, arc = isFront ? Double.pi : 2 * .pi
+        let around = max(isFront ? 3 : 6, Int((arc * DotTubes.radius * Double(count) / length).squareRoot().rounded()))
         let spacing = length * Double(around) / Double(count)
-        let dots = glyphs.map { $0.tubes.dots(around: around, spacing: $0.isDigit ? spacing : spacing * markSpacing) }
+        let dots = glyphs.map { $0.tubes.dots(around: around, spacing: $0.isDigit ? spacing : spacing * markSpacing, isFront: isFront) }
         let marks = zip(glyphs, dots).reduce(0) { $0 + ($1.0.isDigit ? 0 : $1.1.count) }
         let share = (count - marks) / max(glyphs.count(where: \.isDigit), 1)
         var points: [SIMD3<Double>] = [], keys: [Int] = []
@@ -82,10 +95,10 @@ private extension DotShape {
         SIMD3(point.x * scale, point.y * scale, point.z * min(scale * 1.8, 23 / DotTubes.radius))
     }
 
-    static func wave(amplitude: Double, phase: Double) -> DotLayout {
+    static func wave(amplitude: Double, phase: Double, count: Int) -> DotLayout {
         let points = (0..<count).map { dot in
             let x = -190 + Double(dot % 30) * 13.1
-            let z = -170 + Double(dot / 30) * 11.7
+            let z = -170 + Double(dot / 30) * (count == Self.count ? 11.7 : 351 / Double(count / 30))
             let ripple = sin(x * 0.026 + z * 0.013 - phase) * amplitude
             let swell = cos(z * 0.03 + phase * 0.6) * amplitude * 0.5
             return SIMD3(x, -34 + ripple + swell, z)
@@ -93,8 +106,8 @@ private extension DotShape {
         return DotLayout(points: points, dotSize: 4.7)
     }
 
-    static func sheet(slope: Double, phase: Double) -> DotLayout {
-        let columns = 36, rows = count / columns
+    static func sheet(slope: Double, phase: Double, count: Int) -> DotLayout {
+        let rows = min(25, count / 30), columns = count / rows
         let points = (0..<count).map { dot in
             // The camera turns with the slope, so the high side needs more sheet to run off the screen.
             let x = -333 + Double(dot % columns) / Double(columns - 1) * 666 - 67 * slope
@@ -104,6 +117,19 @@ private extension DotShape {
             return SIMD3(x, -62 + (fall * 2 - 1) * 114 * slope + ripple, z)
         }
         return DotLayout(points: points, dotSize: 6.6)
+    }
+
+    /// A lit crescent on a pale disc, which breathes a little.
+    static func moon(phase: Double, count: Int) -> DotLayout {
+        let radius = 146 + sin(phase) * 2.2
+        let points = (0..<count).map { dot in
+            let out = ((Double(dot) + 0.5) / Double(count)).squareRoot(), angle = Double(dot) * goldenAngle
+            let x = cos(angle) * out, y = sin(angle) * out
+            // The shadow is a second disc, moved up and to the right.
+            let light = min(max((hypot(x - 0.42 * cos(0.42), y + 0.42 * sin(0.42)) - 0.81) / 0.15, 0), 1)
+            return DotCamera.flat(x: x * radius, y: y * radius, depth: light * light * (3 - 2 * light))
+        }
+        return DotLayout(points: points, dotSize: 8.2)
     }
 
     static let sphere: DotLayout = {

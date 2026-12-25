@@ -16,6 +16,16 @@ extension OnboardingData {
         }
     }
 
+    /// What the dots draw while the plan is calculated.
+    public func dotShape(for loading: SetupLoading, goals: UserGoals) -> DotShape {
+        switch loading {
+        case .answers: .reading
+        case .rest: .page(number: "\(Int(goals.bmr))", picture: .moon)
+        case .week: .page(number: "\(Int(goals.tdee))", picture: dotShape(for: .activity))
+        case .target: .page(number: "\(Int(goals.targetKcal))", picture: dotShape(for: .goal))
+        }
+    }
+
     /// Radians a second: the more active, the faster the wave travels.
     public func waveSpeed(for step: SetupStep) -> Double {
         switch step {
@@ -33,6 +43,7 @@ extension DotShape {
         case .wave: .wave
         case .sheet: .sheet
         case .globe: .globe
+        case .moon, .reading, .page: .scene
         case .ring: .ring
         }
     }

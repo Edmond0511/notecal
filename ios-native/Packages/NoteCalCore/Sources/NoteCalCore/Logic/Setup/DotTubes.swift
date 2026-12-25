@@ -59,12 +59,12 @@ struct DotTubes {
 
     var length: Double { lines.reduce(0) { $0 + Self.length($1) } }
 
-    /// Rings of dots along the lines, every other one turned by half a dot. Where tubes meet, only their shared outside gets dots.
-    func dots(around: Int, spacing: Double) -> [SIMD3<Double>] {
+    /// Rings of dots along the lines, every other one turned by half a dot. Where tubes meet, only their shared outside gets dots. A front has dots only on the side that faces you.
+    func dots(around: Int, spacing: Double, isFront: Bool = false) -> [SIMD3<Double>] {
         var dots: [SIMD3<Double>] = []
         for line in lines {
             let isClosed = hypot(line[0].x - line.last!.x, line[0].y - line.last!.y) < 1e-6
-            let rings = isClosed ? Int(Self.length(line) / spacing / 2) * 2 : Int(Self.length(line) / spacing)
+            let rings = isClosed ? Int(Self.length(line) / spacing / 2) * 2 : max(Int(Self.length(line) / spacing), 2)
             let step = Self.length(line) / Double(isClosed ? rings : rings - 1)
             var corner = 0, passed = 0.0
             for ring in 0..<rings {
@@ -78,7 +78,7 @@ struct DotTubes {
                 }
                 let center = line[corner] + way * ((distance - passed) / size)
                 for dot in 0..<around {
-                    let angle = (Double(dot) + (ring.isMultiple(of: 2) ? 0 : 0.5)) / Double(around) * 2 * .pi
+                    let angle = isFront ? (1 + (Double(dot) + 0.5) / Double(around)) * .pi : (Double(dot) + (ring.isMultiple(of: 2) ? 0 : 0.5)) / Double(around) * 2 * .pi
                     let out = cos(angle) * Self.radius / size
                     let point = SIMD3(center.x - way.y * out, center.y + way.x * out, sin(angle) * Self.radius)
                     if isOutside(point), !dots.contains(where: { abs($0.x - point.x) < spacing && (($0 - point) * ($0 - point)).sum() < spacing * spacing * 0.5 }) {

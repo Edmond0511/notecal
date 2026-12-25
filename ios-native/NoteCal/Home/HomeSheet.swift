@@ -6,6 +6,7 @@ enum HomeSheet: Hashable, Identifiable {
     case entry(id: String)
 
     var id: Self { self }
+    var isCamera: Bool { self == .barcode || self == .photo }
 }
 
 struct HomeSheetView: View {

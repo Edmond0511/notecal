@@ -29,6 +29,44 @@ struct SearchPick: Identifiable, Hashable {
     /// From the same builder that logs the food, so the preview always matches the entry.
     var macros: Macros { entry(id: "", date: "", now: .distantPast).items[0].macros }
 
+    /// The food without macros edited by hand.
+    var calculatedItem: FoodItem {
+        var pick = self
+        pick.overrides = .init()
+        return pick.entry(id: "", date: "", now: .distantPast).items[0]
+    }
+
+    /// False when the size of a serving is unknown, or not in g or ml, which `EntryBuilders` cannot scale.
+    var canEditQuantity: Bool { amount.isScalable && ["g", "ml"].contains(calculatedItem.unit) }
+
+    /// "1 tbsp · 14g", or the weight alone when no serving matches it.
+    var amountText: String {
+        let item = calculatedItem, size = QuantityUnits.formatQtyValue(item.qty) + item.unit
+        guard let serving = servings.first(where: { $0.servingId == amount.servingId }) else { return size }
+        let isSize = serving.description.filter { $0 != " " } == size
+        return isSize || !canEditQuantity ? serving.description : "\(serving.description) · \(size)"
+    }
+
+    /// Drops macros edited by hand, as they were for the old amount.
+    mutating func setQuantity(_ quantity: ItemMath.Quantity) {
+        let edited = ItemMath.setting(quantity, in: calculatedItem)
+        let size = (ItemMath.gramsPerServing(edited) ?? edited.qty) * (edited.servings ?? 1)
+        overrides = .init()
+        if let serving = servings.first(where: { $0.metricAmount == size }) { amount.select(serving) } else {
+            amount.select(grams: NumberFormat.jsRound(size * 100) / 100)
+        }
+    }
+
+    mutating func setOverride(_ value: Double?, for nutrient: ItemMath.Nutrient) {
+        switch nutrient {
+        case .kcal: overrides.kcal = value
+        case .protein: overrides.protein = value
+        case .fat: overrides.fat = value
+        case .carbs: overrides.carbs = value
+        default: break
+        }
+    }
+
     @MainActor var mealItem: CustomMealItem {
         var item = switch food {
         case .scanned(let product): CustomMealItem(barcode: product, servingId: amount.servingId, grams: amount.customGrams)

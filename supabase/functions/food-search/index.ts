@@ -163,7 +163,7 @@ async function checkRateLimit(
 function normalizeCacheKey(query: string): string {
   // Bump the version suffix to invalidate after changing the nutrient
   // extraction in _shared/fatsecret.ts.
-  return "fs:search:v3:" + query.toLowerCase().trim().replace(/\s+/g, " ");
+  return "fs:search:v4:" + query.toLowerCase().trim().replace(/\s+/g, " ");
 }
 
 function fsSearchResultToResult(food: any): DatabaseSearchResult | null {
@@ -386,7 +386,10 @@ serve(async (req) => {
     const trimmedCommon = common.slice(0, limit);
     const trimmedBranded = branded.slice(0, limit);
 
-    const responseBody = { common: trimmedCommon, branded: trimmedBranded };
+    // FatSecret's ranking, which the two lists alone lose.
+    const kept = new Set([...trimmedCommon, ...trimmedBranded].map((r) => r.foodId));
+    const order = foodArray.map((food) => String(food.food_id)).filter((id) => kept.has(id));
+    const responseBody = { common: trimmedCommon, branded: trimmedBranded, order };
 
     // Cache results (7 days)
     const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();

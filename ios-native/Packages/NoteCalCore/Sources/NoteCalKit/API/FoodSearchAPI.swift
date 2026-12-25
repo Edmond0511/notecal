@@ -14,6 +14,17 @@ public struct FoodSearchResponse: Decodable, Equatable, Sendable {
     public var branded: [DatabaseSearchResult]
     public var query: String
     public var cached: Bool
+    /// Food ids, best match first. Older cached answers have none.
+    public var order: [String]?
+
+    /// Common and branded foods in one list, best match first.
+    public var all: [DatabaseSearchResult] {
+        let ranks = Dictionary((order ?? []).enumerated().map { ($1, $0) }, uniquingKeysWith: min)
+        return (common + branded).enumerated().sorted { a, b in
+            let (rankA, rankB) = (ranks[a.element.foodId ?? ""] ?? .max, ranks[b.element.foodId ?? ""] ?? .max)
+            return (rankA, a.offset) < (rankB, b.offset)
+        }.map(\.element)
+    }
 }
 
 public struct FoodSearchAPI: Sendable {

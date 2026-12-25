@@ -10,12 +10,12 @@ struct DotSwarmTests {
     }
 
     /// Three 100 dot blocks stand in for digits: the first two stay, the last one changes.
-    private static let before = block(x: -165, width: 90, dots: 100) + block(x: -45, width: 90, dots: 100) + block(x: 75, width: 90, dots: 100)
+    static let before = block(x: -165, width: 90, dots: 100) + block(x: -45, width: 90, dots: 100) + block(x: 75, width: 90, dots: 100)
     private static let after = block(x: -165, width: 90, dots: 100) + block(x: -45, width: 90, dots: 100) + block(x: 100, width: 40, dots: 100)
     private static let keysBefore = Array(0..<count)
     private static let keysAfter = Array(0..<200) + Array(2000..<2100)
 
-    private static let globe = (0..<count).map { index -> SIMD3<Double> in
+    static let globe = (0..<count).map { index -> SIMD3<Double> in
         let y = 1 - 2 * (Double(index) + 0.5) / Double(count), radius = (1 - y * y).squareRoot(), angle = Double(index) * 2.39996
         return SIMD3(cos(angle) * radius, y, sin(angle) * radius) * 142
     }
@@ -41,8 +41,7 @@ struct DotSwarmTests {
         var swarm = DotSwarm(points: Self.ring, kind: .ring)
         for shape in Self.shapes {
             swarm.move(to: shape.points, keys: shape.keys, kind: shape.kind)
-            #expect(swarm.targetIndex.sorted() == Array(0..<Self.count))
-            #expect(!swarm.isSettled)
+            #expect(swarm.targetIndex.sorted() == Array(0..<Self.count) && !swarm.isSettled)
             var largestStep = 0.0
             for _ in 0..<(2 * rate) {
                 let last = swarm.positions
@@ -50,8 +49,7 @@ struct DotSwarmTests {
                 largestStep = max(largestStep, zip(last, swarm.positions).map(Self.distance).max() ?? 0)
             }
             #expect(largestStep < 40)
-            #expect(Self.largestGap(swarm, shape.points) < 0.5)
-            #expect(swarm.isSettled)
+            #expect(Self.largestGap(swarm, shape.points) < 0.5 && swarm.isSettled)
         }
     }
 

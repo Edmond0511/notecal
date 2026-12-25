@@ -7,7 +7,6 @@ public struct DotCamera: Sendable {
     private var yaw = Spring(), pitch = Spring(), lift = Spring()
     private var turning = Spring(), drag = Spring(), spinSpeed = Spring(), sway = Spring()
     private var push = 0.0, spin = 0.0, clock = 0.0, sinceChange = 0.0
-    private var coast: Coast?
     private var kind = DotSwarm.Kind.symbol
     private var yawAxis = SIMD2(1.0, 0.0), pitchAxis = SIMD2(1.0, 0.0)
 
@@ -24,10 +23,18 @@ public struct DotCamera: Sendable {
         isSettled = false
     }
 
+    /// Hand this to `DotSwarm.rotate` before leaving the globe: it has no front, so the dots can keep the spin and the next shape faces front.
+    public mutating func takeSpin() -> (angle: Double, speed: Double) {
+        let taken = (angle: spin, speed: spinSpeed.value)
+        (spin, spinSpeed) = (0, Spring())
+        aim()
+        isSettled = false
+        return taken
+    }
+
     public mutating func step(_ dt: Double, kind: DotSwarm.Kind, tilt: Double) {
         let dt = min(max(dt, 0), 0.034)
         if kind != self.kind { sinceChange = 0 }
-        if kind == .globe { coast = nil } else if self.kind == .globe { coast = Coast(from: spin, speed: spinSpeed.value) }
         self.kind = kind
         clock += dt
         sinceChange += dt
@@ -43,17 +50,10 @@ public struct DotCamera: Sendable {
         let sways = kind == .globe || kind == .wave || sinceChange < 5
         sway.step(dt, to: sways ? 1 : 0, stiffness: 5, damping: 4.6)
 
-        if kind == .globe {
-            spinSpeed.step(dt, to: 3.4, stiffness: 30, damping: 11)
-            spin += spinSpeed.value * dt
-        } else if var coast {
-            coast.time += dt
-            let isDone = coast.time >= coast.duration
-            (spin, spinSpeed) = isDone ? (0, Spring()) : (coast.now.angle, Spring(coast.now.speed))
-            self.coast = isDone ? nil : coast
-        }
+        spinSpeed.step(dt, to: kind == .globe ? 3.4 : 0, stiffness: 30, damping: 11)
+        spin += spinSpeed.value * dt
         aim()
-        isSettled = sway.value == 0 && coast == nil && kind != .globe && push == 0
+        isSettled = sway.value == 0 && spinSpeed.value == 0 && kind != .globe && push == 0
             && yaw.isResting && pitch.isResting && lift.isResting && turning.isResting && drag.isResting
     }
 
@@ -62,7 +62,7 @@ public struct DotCamera: Sendable {
         self.kind = kind
         (yaw, pitch, lift) = (Spring(pose.yaw), Spring(pose.pitch), Spring(pose.lift))
         (turning, drag, spinSpeed, sway) = (Spring(), Spring(), Spring(), Spring())
-        (push, spin, clock, sinceChange, coast) = (0, 0, 0, 0, nil)
+        (push, spin, clock, sinceChange) = (0, 0, 0, 0)
         aim()
         isSettled = true
     }
@@ -90,26 +90,6 @@ public struct DotCamera: Sendable {
         case .globe: (0.09, 0.1, 0)
         case .ring: (0.2, -0.16, 0)
         }
-    }
-}
-
-/// Carries the globe's spin on to a full turn ahead: a cubic from the current speed to rest.
-private struct Coast {
-    let start: Double, startSpeed: Double, distance: Double, duration: Double
-    var time = 0.0
-
-    init(from start: Double, speed: Double) {
-        // With less room than this it could not stop in 0.6 s without going backwards.
-        let nearest = start + speed * 0.235, fullTurn = 2 * Double.pi
-        (self.start, startSpeed) = (start, speed)
-        distance = (nearest / fullTurn).rounded(.up) * fullTurn - start
-        duration = max(0.6, distance / 3.8)
-    }
-
-    var now: (angle: Double, speed: Double) {
-        let t = min(time / duration, 1), left = 1 - t
-        return (start + startSpeed * duration * t * left * left + distance * t * t * (3 - 2 * t),
-                startSpeed * left * (1 - 3 * t) + distance / duration * 6 * t * left)
     }
 }
 

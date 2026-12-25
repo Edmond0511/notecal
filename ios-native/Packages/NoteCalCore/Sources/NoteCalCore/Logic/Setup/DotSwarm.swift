@@ -43,6 +43,17 @@ public struct DotSwarm: Sendable {
         isSettled = false
     }
 
+    /// Takes over a turn around y from `DotCamera.takeSpin`, with the same sense as its projection.
+    public mutating func rotate(by angle: Double, speed: Double) {
+        let c = cos(angle), s = sin(angle)
+        for dot in positions.indices {
+            let p = positions[dot], v = velocities[dot]
+            positions[dot] = SIMD3(p.x * c + p.z * s, p.y, p.z * c - p.x * s)
+            velocities[dot] = SIMD3(v.x * c + v.z * s + speed * positions[dot].z, v.y, v.z * c - v.x * s - speed * positions[dot].x)
+        }
+        isSettled = false
+    }
+
     public mutating func step(_ dt: Double) {
         guard !isSettled else { return }
         let dt = min(max(dt, 0), 0.034), half = dt / 2
@@ -50,7 +61,7 @@ public struct DotSwarm: Sendable {
         var moving = false
         for dot in positions.indices {
             let target = targets[targetIndex[dot]]
-            let pull = Self.smoothstep((sinceDeparture - delays[dot]) / 0.28)
+            let start = min(max((sinceDeparture - delays[dot]) / 0.28, 0), 1), pull = start * start * (3 - 2 * start)
             let k = stiffness * pull + 3 * (1 - pull)
             let damping = 2 * k.squareRoot() * (1 - pull * 0.02) + (1 - pull) * 2
             var position = positions[dot], velocity = velocities[dot]
@@ -124,10 +135,5 @@ public struct DotSwarm: Sendable {
         return stride(from: 0, to: sorted.count, by: strip).flatMap { start in
             sorted[start..<min(start + strip, sorted.count)].sorted { places[$0].y < places[$1].y }
         }
-    }
-
-    private static func smoothstep(_ value: Double) -> Double {
-        let x = min(max(value, 0), 1)
-        return x * x * (3 - 2 * x)
     }
 }

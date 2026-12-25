@@ -15,9 +15,9 @@ extension OnboardingData {
         var ruler: SetupRuler
         switch step {
         case .age: ruler = SetupRuler(range: 13...100, spacing: 16, majorEvery: 5)
-        case .height where heightUnit == .imperial: ruler = SetupRuler(range: 48...90, spacing: 20, majorEvery: 6)
-        case .height: ruler = SetupRuler(range: 120...230, spacing: 11, majorEvery: 10)
-        case .weight: ruler = SetupRuler(range: weightUnit == .imperial ? 80...400 : 36...180, spacing: 11, majorEvery: 10)
+        case .height where heightUnit == .imperial: ruler = SetupRuler(range: 36...96, spacing: 20, majorEvery: 6)
+        case .height: ruler = SetupRuler(range: 90...245, spacing: 11, majorEvery: 10)
+        case .weight: ruler = SetupRuler(range: weightUnit == .imperial ? 60...700 : 27...320, spacing: 11, majorEvery: 10)
         case .activity: ruler = SetupRuler(range: 0...ActivityLevel.allCases.count - 1, spacing: 78, majorEvery: 1)
         case .target: ruler = SetupRuler(range: targetWeightRange, spacing: 11, majorEvery: 10)
         case .sex, .goal, .health, .loading, .results: return nil

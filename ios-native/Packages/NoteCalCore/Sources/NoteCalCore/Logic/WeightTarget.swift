@@ -39,6 +39,10 @@ extension OnboardingData {
         if timelineWeeks == nil { timelineMonths = Self.defaultMonths }
         let range = targetWeightRange
         guard targetWeightKg == nil || !range.contains(targetWeight) else { return }
+        if goal == .lose, targetWeightKg != nil, targetWeight < range.lowerBound {
+            targetWeight = range.lowerBound
+            return
+        }
         targetWeight = goal == .lose ? max(range.upperBound - 4, range.lowerBound) : range.lowerBound + 4
     }
 

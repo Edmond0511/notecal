@@ -17,20 +17,20 @@ private let rulerSteps: [SetupStep] = [.age, .height, .weight, .activity, .targe
 
     @Test func rangesFollowTheUnits() {
         var data = data
-        #expect(data.ruler(for: .height) == SetupRuler(range: 120...230, spacing: 11, majorEvery: 10))
-        #expect(data.ruler(for: .weight)?.range == 36...180)
+        #expect(data.ruler(for: .height) == SetupRuler(range: 90...245, spacing: 11, majorEvery: 10))
+        #expect(data.ruler(for: .weight)?.range == 27...320)
         #expect(data.ruler(for: .target)?.range == data.targetWeightRange)
         (data.heightUnit, data.weightUnit) = (.imperial, .imperial)
-        #expect(data.ruler(for: .height) == SetupRuler(range: 48...90, spacing: 20, majorEvery: 6))
-        #expect(data.ruler(for: .weight)?.range == 80...400)
+        #expect(data.ruler(for: .height) == SetupRuler(range: 36...96, spacing: 20, majorEvery: 6))
+        #expect(data.ruler(for: .weight)?.range == 60...700)
         #expect(data.ruler(for: .goal) == nil)
     }
 
     @Test func widensToIncludeAStoredValue() {
         var data = data
-        (data.weightKg, data.heightCm) = (200, 110)
-        #expect(data.ruler(for: .weight)?.range == 36...200)
-        #expect(data.ruler(for: .height)?.range == 110...230)
+        (data.weightKg, data.heightCm) = (350, 80)
+        #expect(data.ruler(for: .weight)?.range == 27...350)
+        #expect(data.ruler(for: .height)?.range == 80...245)
     }
 
     @Test(arguments: [UnitSystem.metric, .imperial])
@@ -62,5 +62,25 @@ private let rulerSteps: [SetupStep] = [.age, .height, .weight, .activity, .targe
         #expect(data.targetWeightRange == 34...69)
         (data.heightCm, data.goal) = (170, .gain)
         #expect(data.targetWeightRange == 71...106)
+    }
+
+    @Test func aTargetBelowTheLimitMovesToTheLimit() {
+        var data = data
+        (data.heightCm, data.weightKg, data.targetWeightKg) = (170, 80, 52)
+        data.seedWeightTarget()
+        #expect(data.targetWeightKg == 54)
+        data.targetWeightKg = 85
+        data.seedWeightTarget()
+        #expect(data.targetWeightKg == 75)
+    }
+
+    @Test func theLowestTargetStaysLowestAfterSwitchingUnits() {
+        var data = data
+        (data.heightCm, data.weightKg, data.weightUnit) = (146, 60, .imperial)
+        #expect(data.targetWeightRange.lowerBound == 87)
+        data.targetWeight = 87
+        data.weightUnit = .metric
+        data.seedWeightTarget()
+        #expect(data.targetWeightKg == 40)
     }
 }

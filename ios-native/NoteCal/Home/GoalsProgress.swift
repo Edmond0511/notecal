@@ -9,8 +9,6 @@ struct GoalsProgress: View {
         let target: Double
 
         var id: ItemMath.Nutrient { nutrient }
-        var isOver: Bool { value > target }
-        var difference: String { NumberFormat.truncateNumber(abs(target - value), maxDigits: 5) }
         var valueText: String { text(value) }
         var targetText: String { text(target) }
         var spokenText: String { "\(nutrient.title), \(valueText) of \(targetText)" }
@@ -68,10 +66,10 @@ struct GoalsProgress: View {
             ring(calories, size: 112, lineWidth: 12, icon: 40)
             VStack(alignment: .leading, spacing: 2) {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text(calories.difference).font(.system(size: 44, weight: .bold))
-                    Text(calories.isOver ? "cal over" : "cal left").font(.headline).foregroundStyle(.secondary)
+                    Text(calories.valueText).font(.system(size: 44, weight: .bold))
+                    Text("cal").font(.headline).foregroundStyle(.secondary)
                 }
-                Text("\(calories.valueText) of \(calories.targetText) cal").font(.subheadline).foregroundStyle(.secondary)
+                Text("of \(calories.targetText) cal").font(.subheadline).foregroundStyle(.secondary)
             }
             .lineLimit(1)
             .minimumScaleFactor(0.6)

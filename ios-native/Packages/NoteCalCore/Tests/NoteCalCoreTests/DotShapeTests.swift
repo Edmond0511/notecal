@@ -29,11 +29,32 @@ struct DotShapeTests {
     }
 
     @Test(arguments: [.number("28"), .sex(.male)] as [DotShape])
-    func numbersAndSymbolsAreDeepAndMove(shape: DotShape) {
-        let points = shape.layout(phase: 0).points, later = shape.layout(phase: 0.02).points
+    func numbersAndSymbolsAreDeepAndStill(shape: DotShape) {
+        let points = shape.layout().points
         #expect(points.map(\.z).max()! - points.map(\.z).min()! > 40)
-        #expect(points != later)
-        #expect(zip(points, later).allSatisfy { hypot($0.x - $1.x, $0.y - $1.y) < 1 && abs($0.z - $1.z) < 1 })
+        #expect(shape.layout(phase: 2) == shape.layout())
+    }
+
+    @Test(arguments: ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"])
+    func everyDigitHasRoomForItsDots(digit: String) throws {
+        for text in ["DD", "DDD", "DDDD", "D'D\"", "D'1D\""] {
+            let layout = DotShape.number(text.replacing("D", with: digit)).layout(), keys = try #require(layout.keys)
+            let first = zip(keys, layout.points).filter { $0.0 == keys[0] }.map(\.1)
+            #expect(Set(first).count < first.count)
+        }
+    }
+
+    @Test(arguments: ["2", "4", "5", "7"])
+    func cornersHaveNoNotchAndNoPile(digit: Character) throws {
+        let tubes = try #require(DotTubes.digits[digit]), spacing = 0.06
+        let dots = tubes.dots(around: 10, spacing: spacing)
+        for (index, dot) in dots.enumerated() {
+            let gaps = dots.indices.filter { $0 != index }.map { other in
+                let way = dots[other] - dot
+                return (way * way).sum().squareRoot()
+            }
+            #expect(gaps.min()! > spacing * 0.7 && gaps.min()! < spacing * 1.6)
+        }
     }
 
     @Test func emptyNumberIsTheGlobe() {

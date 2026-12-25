@@ -18,7 +18,7 @@ struct DotCameraTests {
     }
 
     @Test(arguments: [DotSwarm.Kind.symbol, .number, .ring, .wave, .globe])
-    func onlyTheRingRests(kind: DotSwarm.Kind) {
+    func onlyTheWaveAndGlobeKeepMoving(kind: DotSwarm.Kind) {
         var camera = DotCamera(), still = DotCamera()
         Self.run(&camera, seconds: 2, kind: .globe)
         _ = camera.takeSpin()
@@ -27,8 +27,17 @@ struct DotCameraTests {
         #expect(!camera.isSettled)
         Self.run(&camera, seconds: 9, kind: kind)
         still.snap(kind: kind)
-        #expect(camera.isSettled == (kind == .ring))
+        #expect(camera.isSettled == (kind != .wave && kind != .globe))
         #expect(!camera.isSettled || Self.move([Self.corner], camera, [Self.corner], still) < 0.01)
+    }
+
+    @Test func bothEndsOfANumberAreEquallyDark() {
+        var number = DotCamera(), ring = DotCamera()
+        Self.run(&number, seconds: 12, kind: .number, tilt: 0.3)
+        Self.run(&ring, seconds: 12, kind: .ring, tilt: 0.3)
+        let left = SIMD3(-150.0, 0, 0), right = SIMD3(150.0, 0, 0)
+        #expect(abs(number.project(left).depth - number.project(right).depth) < 0.01)
+        #expect(abs(ring.project(left).depth - ring.project(right).depth) > 0.5)
     }
 
     @Test(arguments: [true, false])

@@ -20,7 +20,6 @@ extension OnboardingData {
     public func waveSpeed(for step: SetupStep) -> Double {
         switch step {
         case .activity: 0.9 + Double(rulerValue(for: step)) * 1.05
-        case .sex, .age, .height, .weight, .target, .loading: 1.1
         default: 0.35
         }
     }

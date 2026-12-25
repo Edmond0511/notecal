@@ -29,6 +29,5 @@ import Testing
     @Test func activitySpeedsUpTheWave() {
         #expect(data.waveSpeed(for: .activity) == 3)
         #expect(data.waveSpeed(for: .goal) == 0.35)
-        #expect(data.waveSpeed(for: .age) == 1.1)
     }
 }

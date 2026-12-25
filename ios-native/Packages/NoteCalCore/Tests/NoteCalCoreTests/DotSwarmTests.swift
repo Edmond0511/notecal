@@ -74,7 +74,7 @@ struct DotSwarmTests {
         #expect(swarm.targetIndex.sorted() == Array(0..<DotShape.count))
         let shifts = old.points.indices.filter { oldKeys[$0] == oldKeys[0] && newKeys[swarm.targetIndex[$0]] == oldKeys[0] }
             .map { hypot(old.points[$0].x - new.points[swarm.targetIndex[$0]].x, old.points[$0].y - new.points[swarm.targetIndex[$0]].y) }
-        #expect(shifts.sorted()[shifts.count / 2] < 3 && shifts.max()! < 20)
+        #expect(shifts.max()! < 0.01)
     }
 
     @Test func numbersTakeShortPaths() {

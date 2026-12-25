@@ -7,19 +7,28 @@ struct ProviderButtons: View {
     var providers: [AuthProvider] = [.apple, .google]
     var showEmail: (() -> Void)?
     @Environment(AppSession.self) private var session
+    @Environment(\.authorizationController) private var authorizationController
     @State private var signIn = ProviderSignIn()
-    @State private var nonce = AppleNonce()
     @State private var emailTaps = 0
 
     var body: some View {
         VStack(spacing: 12) {
-            if providers.contains(.apple) { apple }
+            if providers.contains(.apple) {
+                Button { run(.apple, signInWithApple) } label: {
+                    if signIn.loading == .apple {
+                        ProgressView().tint(Color(.systemBackground))
+                    } else {
+                        label("Continue with Apple") { Image(systemName: "apple.logo") }
+                    }
+                }
+                .buttonStyle(AuthButtonStyle(filled: true))
+            }
             if providers.contains(.google) {
                 Button { run(.google, signInWithGoogle) } label: {
                     if signIn.loading == .google {
                         ProgressView()
                     } else {
-                        HStack { Image(bundled: "google-g"); Text("Continue with Google") }
+                        label("Continue with Google") { Image(bundled: "google-g").resizable().scaledToFit().frame(height: 20) }
                     }
                 }
             }
@@ -27,7 +36,9 @@ struct ProviderButtons: View {
                 Button {
                     emailTaps += 1
                     showEmail()
-                } label: { Label("Continue with email", systemImage: "envelope") }
+                } label: {
+                    label("Continue with email") { Image(systemName: "envelope").imageScale(.small) }
+                }
             }
             if let error = signIn.error { AuthErrorLabel(message: error) }
         }
@@ -37,28 +48,31 @@ struct ProviderButtons: View {
         .sensoryFeedback(.impact(weight: .light), trigger: emailTaps)
     }
 
-    private var apple: some View {
-        SignInWithAppleButton(.continue) { request in
-            nonce = AppleNonce()
-            request.requestedScopes = [.fullName, .email]
-            request.nonce = nonce.sha256
-        } onCompletion: { result in
-            run(.apple) { try await signInWithApple(result) }
+    /// Every label is as wide as the longest one, so logos and words line up between buttons.
+    private func label(_ title: String, @ViewBuilder logo: () -> some View) -> some View {
+        HStack(spacing: 10) {
+            logo().frame(width: 26).accessibilityHidden(true)
+            ZStack(alignment: .leading) {
+                Text("Continue with Google").hidden()
+                Text(title)
+            }
         }
-        .frame(height: AuthButtonStyle.height)
-        .clipShape(.capsule)
-        .opacity(signIn.loading == .apple ? 0.3 : 1)
-        .overlay { if signIn.loading == .apple { ProgressView() } }
+        // Apple asks for a title of about 43% of the button's height.
+        .font(.title2.weight(.medium))
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
 
     private func run(_ provider: AuthProvider, _ work: @escaping @MainActor () async throws -> Void) {
         Task { if await signIn.run(provider, work) { await session.finishSignIn() } }
     }
 
-    private func signInWithApple(_ result: Result<ASAuthorization, any Error>) async throws {
-        let authorization: ASAuthorization
-        do { authorization = try result.get() } catch ASAuthorizationError.canceled { throw CancellationError() }
-        guard let token = (authorization.credential as? ASAuthorizationAppleIDCredential)?.identityToken else {
+    private func signInWithApple() async throws {
+        let nonce = AppleNonce(), request = ASAuthorizationAppleIDProvider().createRequest()
+        request.requestedScopes = [.fullName, .email]
+        request.nonce = nonce.sha256
+        let result: ASAuthorizationResult
+        do { result = try await authorizationController.performRequest(request) } catch ASAuthorizationError.canceled { throw CancellationError() }
+        guard case .appleID(let credential) = result, let token = credential.identityToken else {
             throw AuthServiceError.failed(message: "No identity token received from Apple")
         }
         try await session.backend?.authService?.signInWithApple(idToken: String(decoding: token, as: UTF8.self), rawNonce: nonce.raw)

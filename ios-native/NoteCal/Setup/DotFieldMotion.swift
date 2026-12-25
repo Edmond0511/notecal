@@ -18,17 +18,23 @@ final class DotFieldMotion {
     private var camera = DotCamera()
     private var lastDate = Date.distantPast
     private var dotSize = Spring(), amplitude = Spring(), slope = Spring()
+    /// 1 while the sheet fills the space, 0 for shapes that keep their proportions.
+    private var fill = Spring()
+    /// Steps have dot areas of different heights, so the center glides from one to the next.
+    private var height = Spring()
     private var phase = 0.0, tint = 0.0
     private var segments = Array(repeating: 0, count: DotShape.count)
 
     private static let shades = 12
     private static let nutrients: [ItemMath.Nutrient] = [.protein, .fat, .carbs]
 
-    func advance(to date: Date, input new: Input) {
+    func advance(to date: Date, input new: Input, size: CGSize) {
+        height.target = size.height
         if let old = input {
             if old.shape != new.shape || old.stepIndex != new.stepIndex { change(from: old, to: new) }
         } else {
             start(new)
+            height = Spring(size.height)
         }
         input = new
 
@@ -41,27 +47,31 @@ final class DotFieldMotion {
             amplitude.step(dt, stiffness: 30, damping: 11)
             phase += new.waveSpeed * dt
             swarm.update(points: DotShape.wave(amplitude: amplitude.value).layout(phase: phase).points)
-        case .tube(let tilt):
-            slope.target = tilt
+        case .sheet(let fall):
+            slope.target = fall
             slope.step(dt, stiffness: 30, damping: 11)
             phase += new.waveSpeed * dt
-            swarm.update(points: DotShape.tube(slope: slope.value).layout(phase: phase).points)
+            swarm.update(points: DotShape.sheet(slope: slope.value).layout(phase: phase).points)
         default: break
         }
         dotSize.step(dt, stiffness: 60, damping: 15.5)
+        fill.target = new.shape.kind == .sheet ? 1 : 0
+        fill.step(dt, stiffness: 60, damping: 15.5)
+        height.step(dt, stiffness: 60, damping: 15.5)
         tint = min(max(tint + (new.shape.kind == .ring ? dt : -dt) / 0.42, 0), 1)
         swarm.step(dt)
-        camera.step(dt, kind: new.shape.kind, tilt: new.tilt)
-        isSettled = swarm.isSettled && camera.isSettled
+        camera.step(dt, kind: new.shape.kind, tilt: new.tilt, slope: slope.target)
+        isSettled = swarm.isSettled && camera.isSettled && height.isResting
     }
 
     private func start(_ new: Input) {
         let layout = new.shape.layout(), kind = new.shape.kind
         swarm = DotSwarm(points: layout.points, keys: layout.keys, kind: kind)
-        camera.snap(kind: kind)
         dotSize = Spring(layout.dotSize)
+        fill = Spring(kind == .sheet ? 1 : 0)
         tint = kind == .ring ? 1 : 0
         startSprings(new.shape)
+        camera.snap(kind: kind, slope: slope.value)
         if let segments = layout.segments { self.segments = segments }
         // The first frame shows the shape in place.
         lastDate = .distantFuture
@@ -70,7 +80,7 @@ final class DotFieldMotion {
     private func startSprings(_ shape: DotShape) {
         switch shape {
         case .wave(let height): amplitude = Spring(height)
-        case .tube(let tilt): slope = Spring(tilt)
+        case .sheet(let fall): slope = Spring(fall)
         default: break
         }
     }
@@ -78,7 +88,7 @@ final class DotFieldMotion {
     private func change(from old: Input, to new: Input) {
         let isNewStep = old.stepIndex != new.stepIndex, kind = new.shape.kind
         if isNewStep { camera.turn(forward: new.stepIndex > old.stepIndex) }
-        if kind == old.shape.kind, kind == .wave || kind == .tube { return }
+        if kind == old.shape.kind, kind == .wave || kind == .sheet { return }
         if old.shape.kind == .globe, kind != .globe {
             let spin = camera.takeSpin()
             swarm.rotate(by: spin.angle, speed: spin.speed)
@@ -91,8 +101,10 @@ final class DotFieldMotion {
     }
 
     func draw(in context: GraphicsContext, size: CGSize, bleed: Double) {
-        let scale = min((size.width - 2 * bleed) / 402, (size.height - 2 * bleed) / 420)
+        let width = (size.width - 2 * bleed) / 402
+        let scale = min(width, (height.value - 2 * bleed - 28 * fill.value) / (420 + 100 * fill.value))
         guard scale > 0 else { return }
+        let across = scale + (width - scale) * fill.value
         let colors = tint > 0 ? Self.nutrients.count : 1
         var paths = Array(repeating: Path(), count: Self.shades * colors)
         for (dot, position) in swarm.positions.enumerated() {
@@ -100,8 +112,8 @@ final class DotFieldMotion {
             let diameter = dotSize.value * (0.58 + 0.46 * point.depth) * scale
             let shade = Int((point.depth * Double(Self.shades - 1)).rounded())
             paths[shade * colors + (colors > 1 ? segments[dot] : 0)].addEllipse(in: CGRect(
-                x: size.width / 2 + point.x * scale - diameter / 2,
-                y: size.height / 2 + point.y * scale - diameter / 2,
+                x: size.width / 2 + point.x * across - diameter / 2,
+                y: height.value / 2 + point.y * scale - diameter / 2,
                 width: diameter,
                 height: diameter
             ))
@@ -126,6 +138,8 @@ private struct Spring {
     private var velocity = 0.0
 
     init(_ value: Double = 0) { (self.value, target) = (value, value) }
+
+    var isResting: Bool { abs(target - value) < 0.1 && abs(velocity) < 0.1 }
 
     mutating func step(_ dt: Double, stiffness: Double, damping: Double) {
         velocity += ((target - value) * stiffness - velocity * damping) * dt

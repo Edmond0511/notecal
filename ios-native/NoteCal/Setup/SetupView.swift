@@ -75,8 +75,8 @@ struct SetupView: View {
             .padding(.top, -14)
             // The activity wave swings lower than any other shape.
             .padding(.bottom, flow.step == .activity ? 24 : -14)
-            // The wave runs to both edges of an iPad.
-            .frame(minHeight: 110, maxHeight: min(size.width * 392 / 402, flow.step == .activity ? .infinity : 600))
+            // The wave runs to both edges of an iPad, and the sheet takes all the space down to the choices.
+            .frame(minHeight: 110, maxHeight: flow.step == .goal ? .infinity : min(size.width * 392 / 402, flow.step == .activity ? .infinity : 600))
             .geometryGroup()
             .transaction { if reduceMotion { $0.animation = nil } }
             .overlay {
@@ -171,7 +171,7 @@ struct SetupView: View {
                 SetupCaption(step: flow.step, data: $flow.data).id(flow.step).transition(textChange)
             }
         }
-        .frame(minHeight: flow.step == .health ? 0 : captionHeight, alignment: .top)
+        .frame(minHeight: flow.step == .health || flow.step == .goal ? 0 : captionHeight, alignment: .top)
         .frame(maxWidth: .infinity)
         .readableWidth()
     }

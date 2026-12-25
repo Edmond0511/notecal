@@ -64,19 +64,18 @@ struct GoalsProgress: View {
         let layout = isLarge ? AnyLayout(VStackLayout(alignment: .leading, spacing: 16)) : AnyLayout(HStackLayout(spacing: 24))
         return layout {
             ring(calories, size: 112, lineWidth: 12, icon: 40)
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text(calories.valueText).font(.system(size: 44, weight: .bold))
-                    Text("cal").font(.headline).foregroundStyle(.secondary)
-                }
-                Text("of \(calories.targetText) cal").font(.subheadline).foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(calories.nutrient.title).font(.headline)
+                Text("\(Text(calories.valueText).font(.largeTitle.bold()).foregroundStyle(.primary)) / \(calories.targetText) cal")
+                    .foregroundStyle(.secondary)
             }
             .lineLimit(1)
             .minimumScaleFactor(0.6)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .detailCard()
-        .accessibilityElement(children: .combine)
+        .accessibilityElement()
+        .accessibilityLabel(calories.spokenText)
     }
 
     private func macroCard(_ amount: Amount) -> some View {

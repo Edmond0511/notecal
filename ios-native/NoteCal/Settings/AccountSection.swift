@@ -10,7 +10,7 @@ struct AccountRow: View {
     var body: some View {
         let lines = [name, email, "Signed in with \(provider)"].compactMap { $0 }
         HStack(spacing: 12) {
-            ProfilePicture(url: photoURL, name: name ?? email)
+            ProfilePicture(url: photoURL, name: name ?? email ?? provider)
             VStack(alignment: .leading, spacing: 2) {
                 Text(lines[0]).font(.headline)
                 if lines.count > 1 {

@@ -35,7 +35,7 @@ extension ItemMath.Nutrient {
         }
     }
 
-    fileprivate var lightColor: Color {
+    var lightColor: Color {
         switch self {
         case .kcal: Color(hex: 0xFFB199)
         case .protein: Color(hex: 0xB3B5FA)

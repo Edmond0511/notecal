@@ -28,7 +28,7 @@ struct ProviderButtons: View {
                     if signIn.loading == .google {
                         ProgressView()
                     } else {
-                        label("Continue with Google") { Image(bundled: "google-g").resizable().scaledToFit().frame(height: 20) }
+                        label("Continue with Google") { Image(bundled: "google-g").resizable().scaledToFit().frame(height: 17) }
                     }
                 }
             }
@@ -50,16 +50,13 @@ struct ProviderButtons: View {
 
     /// Every label is as wide as the longest one, so logos and words line up between buttons.
     private func label(_ title: String, @ViewBuilder logo: () -> some View) -> some View {
-        HStack(spacing: 10) {
-            logo().frame(width: 26).accessibilityHidden(true)
+        HStack(spacing: 8) {
+            logo().frame(width: 22).accessibilityHidden(true)
             ZStack(alignment: .leading) {
                 Text("Continue with Google").hidden()
                 Text(title)
             }
         }
-        // Apple asks for a title of about 43% of the button's height.
-        .font(.title2.weight(.medium))
-        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
 
     private func run(_ provider: AuthProvider, _ work: @escaping @MainActor () async throws -> Void) {

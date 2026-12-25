@@ -45,3 +45,14 @@ extension OnboardingData {
         }
     }
 }
+
+extension UserGoals {
+    var isRaisedToMinimum: Bool { goalType != .gain && targetKcal > tdee }
+
+    var targetDetail: String {
+        let change = Int(targetKcal - tdee)
+        if isRaisedToMinimum { return "Raised to our daily minimum." }
+        if change == 0 { return "The same as you burn." }
+        return change < 0 ? "\(-change) less than you burn." : "\(change) more than you burn."
+    }
+}

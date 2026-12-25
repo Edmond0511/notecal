@@ -77,7 +77,7 @@ private func walk(_ flow: inout SetupFlow) -> [SetupStep] {
         #expect(flow.progress == 1)
     }
 
-    @Test(arguments: [(0, SetupLoading.answers), (1.14, .answers), (1.15, .rest), (2.09, .rest), (2.1, .week), (3.04, .week), (3.05, .target), (4, .target)])
+    @Test(arguments: [(0, SetupLoading.answers), (1.39, .answers), (1.4, .rest), (4.49, .rest), (4.5, .week), (7.19, .week), (7.2, .target), (10, .target)])
     func loadingPhasesStartOnTime(elapsed: Double, expected: SetupLoading) {
         #expect(SetupLoading(elapsed: elapsed) == expected)
     }

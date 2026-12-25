@@ -39,11 +39,10 @@ struct GetStartedView: View {
     }
 }
 
-/// An iPhone running the app: a note is looked up line by line, then one entry opens.
+/// An iPhone running the app: the last line of a note is looked up, then one entry opens.
 struct LandingPhone: View {
     private static let frames: [(image: String, seconds: Double)] = [
-        ("landing-thinking", 2.4), ("landing-first-answer", 0.8), ("landing-second-answer", 0.8),
-        ("landing-answered", 1.8), ("landing-details", 3.8),
+        ("landing-thinking", 2.6), ("landing-answered", 1.8), ("landing-details", 3.8),
     ]
 
     @State private var index = 0

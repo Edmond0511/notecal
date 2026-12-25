@@ -3,115 +3,77 @@ import SwiftUI
 struct GetStartedView: View {
     let getStarted: () -> Void
     let signIn: () -> Void
-    @State private var index = 0
 
     var body: some View {
         VStack(spacing: 24) {
-            Slide.all[index].headline
-                .font(.title.bold())
+            Text("The simplest way\nto track calories.")
+                .font(.largeTitle.bold())
                 .multilineTextAlignment(.center)
-                .frame(minHeight: 80)
-                .id(index)
-                .transition(.opacity)
-                .animation(.easeOut(duration: 0.5), value: index)
-            SlideCarousel(index: $index)
-            VStack(spacing: 16) {
-                Button(action: getStarted) {
-                    Label("Get started", systemImage: "arrow.right").labelStyle(TrailingIconLabelStyle())
-                }
-                .buttonStyle(AuthButtonStyle(filled: true))
-                HStack(spacing: 4) {
-                    Text("Already have an account?").foregroundStyle(.secondary)
-                    Button(action: signIn) { Text("Sign in").underline() }.foregroundStyle(.primary)
-                }
-                .font(.footnote)
-            }
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 16)
+            LandingPhone()
         }
-        .padding(.horizontal, 28)
-        .padding(.vertical, 24)
+        .padding(.horizontal, 24)
         .readableWidth()
+        .safeAreaBar(edge: .bottom) { actions }
+        .background(Color(.systemGroupedBackground))
         .toolbar(.hidden, for: .navigationBar)
     }
-}
 
-private struct TrailingIconLabelStyle: LabelStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        HStack { configuration.title; configuration.icon }
+    private var actions: some View {
+        VStack(spacing: 4) {
+            Button(action: getStarted) { Text("Get started").font(.headline).frame(maxWidth: .infinity, minHeight: 34) }
+                .buttonStyle(.glassProminent)
+                .buttonBorderShape(.capsule)
+                .controlSize(.large)
+            HStack(spacing: 4) {
+                Text("Already have an account?").foregroundStyle(.secondary)
+                Button(action: signIn) { Text("Sign in").underline().frame(minHeight: 44).contentShape(.rect) }
+                    .buttonStyle(.plain)
+            }
+            .font(.subheadline)
+        }
+        .padding(.horizontal, 24)
+        .padding(.top, 12)
+        .readableWidth()
     }
 }
 
-struct Slide {
-    let image: String
-    let headline: Text
-
-    private init(_ image: String, _ start: String, accent: String, _ end: String) {
-        self.image = image
-        headline = Text(start + accent + end)
-    }
-
-    static let all = [
-        Slide("screen-1-notes", "Just write what you ate.\nWe'll do the ", accent: "math", "."),
-        Slide("screen-2-nutrition", "Every meal,\n", accent: "broken down", "."),
-        Slide("screen-3-search", "Search any\n", accent: "branded", " meal."),
-        Slide("screen-4-meal", "Save your meals.\nLog it in ", accent: "seconds", "."),
-        Slide("screen-5-progress", "See your day\nin ", accent: "one glance", "."),
+/// An iPhone running the app: a note is looked up line by line, then one entry opens.
+struct LandingPhone: View {
+    private static let frames: [(image: String, seconds: Double)] = [
+        ("landing-thinking", 2.4), ("landing-first-answer", 0.8), ("landing-second-answer", 0.8),
+        ("landing-answered", 1.8), ("landing-details", 3.8),
     ]
-}
 
-struct SlideCarousel: View {
-    private struct Autoplay: Equatable { var index: Int, isPaused: Bool }
-
-    @Binding var index: Int
-    @GestureState private var isTouching = false
+    @State private var index = 0
 
     var body: some View {
-        VStack(spacing: 16) {
-            ZStack {
-                ForEach(Slide.all.indices, id: \.self) { slide in
-                    Image(bundled: Slide.all[slide].image)
-                        .resizable()
-                        .scaledToFit()
-                        .opacity(slide == index ? 1 : 0)
-                }
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .animation(.easeOut(duration: 0.6), value: index)
-            .contentShape(.rect)
-            .gesture(swipe)
-            .accessibilityHidden(true)
-            HStack(spacing: 6) {
-                ForEach(Slide.all.indices, id: \.self) { slide in
-                    Button { index = slide } label: {
-                        Capsule()
-                            .fill(slide == index ? Color.primary : Color(.tertiaryLabel))
-                            .frame(width: slide == index ? 22 : 6, height: 6)
-                            .padding(.vertical, 12)
-                            .contentShape(.rect)
+        Color.clear
+            .overlay(alignment: .top) {
+                ZStack {
+                    ForEach(Self.frames.indices, id: \.self) { frame in
+                        // Earlier frames stay behind the current one, so the phone never turns see-through mid-fade.
+                        Image(bundled: Self.frames[frame].image).resizable().scaledToFit().opacity(frame <= index ? 1 : 0)
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Slide \(slide + 1)")
+                }
+                .padding(.horizontal, 8)
+                .fixedSize(horizontal: false, vertical: true)
+            }
+            .mask {
+                VStack(spacing: 0) {
+                    Color.black
+                    LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: 104)
                 }
             }
-            .animation(.easeOut(duration: 0.3), value: index)
-        }
-        // A new index restarts the timer, so a tapped dot stays for the full time.
-        .task(id: Autoplay(index: index, isPaused: isTouching)) {
-            guard !isTouching, (try? await Task.sleep(for: .seconds(3.5))) != nil else { return }
-            advance(by: 1)
-        }
-    }
-
-    private var swipe: some Gesture {
-        DragGesture(minimumDistance: 0)
-            .updating($isTouching) { _, isTouching, _ in isTouching = true }
-            .onEnded { drag in
-                let (width, height) = (drag.translation.width, drag.translation.height)
-                guard abs(width) > abs(height), abs(width) > 40 || abs(drag.velocity.width) > 400 else { return }
-                advance(by: width < 0 ? 1 : -1)
+            .animation(.smooth(duration: 0.45), value: index)
+            .accessibilityHidden(true)
+            .task {
+                while (try? await Task.sleep(for: .seconds(Self.frames[index].seconds))) != nil {
+                    index = (index + 1) % Self.frames.count
+                }
             }
     }
-
-    private func advance(by step: Int) { index = (index + step + Slide.all.count) % Slide.all.count }
 }
 
 #Preview { GetStartedView {} signIn: {} }

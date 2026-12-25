@@ -5,13 +5,12 @@ import SwiftUI
 struct SignInView: View {
     let showEmail: () -> Void
     @Environment(\.dismiss) private var dismiss
-    @State private var index = 0
     @State private var backTaps = 0
 
     var body: some View {
         VStack(spacing: 20) {
             Text("Start tracking today.").font(.largeTitle.bold())
-            SlideCarousel(index: $index)
+            LandingPhone()
             ProviderButtons(showEmail: showEmail)
             LegalFooter(showsAttribution: true)
         }

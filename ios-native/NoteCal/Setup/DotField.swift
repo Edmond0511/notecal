@@ -27,7 +27,7 @@ struct DotField: View {
                     still.advance(to: .now, input: input)
                     still.draw(in: context, size: size, bleed: Self.bleed)
                 }
-                .id(String(describing: shape))
+                .id(fadeKey)
                 .transition(.opacity)
             } else {
                 TimelineView(.animation(paused: isResting || scenePhase == .background)) { timeline in
@@ -42,10 +42,18 @@ struct DotField: View {
                 .onDisappear { isResting = true }
             }
         }
-        .animation(reduceMotion ? .easeInOut(duration: 0.25) : nil, value: shape)
+        .animation(reduceMotion ? .easeInOut(duration: 0.25) : nil, value: fadeKey)
+        .onChange(of: reduceMotion) { motion = DotFieldMotion() }
         .padding(-Self.bleed)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+    }
+
+    /// Under Reduce Motion a new key cross-fades. Dragging a ruler keeps the key, so its many values never pile up.
+    private var fadeKey: [String] {
+        var key = ["\(stepIndex)", "\(shape.kind)"]
+        if staggers || shape.kind == .symbol { key.append("\(shape)") }
+        return key
     }
 
     private func wake() {

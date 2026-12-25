@@ -4,7 +4,7 @@ import Testing
 
 struct DotShapeTests {
     @Test(arguments: [
-        .sex(.female), .sex(.male), .sex(.other), .number("28"), .number(""), .wave(amplitude: 58), .tube(slope: -1), .globe,
+        .sex(.female), .sex(.male), .sex(.other), .number("28"), .number(""), .wave(amplitude: 58), .sheet(slope: -1), .globe,
         .ring(protein: 0.3, fat: 0.3, carbs: 0.4), .ring(protein: 1, fat: 0, carbs: 0),
     ] as [DotShape])
     func everyShapeHasAllDots(shape: DotShape) {
@@ -61,25 +61,53 @@ struct DotShapeTests {
         #expect(DotShape.number("").layout() == DotShape.globe.layout())
     }
 
-    @Test(arguments: [DotShape.wave(amplitude: 9), .tube(slope: 0)])
+    @Test(arguments: [DotShape.wave(amplitude: 9), .sheet(slope: 0)])
     func phaseMovesTheShape(shape: DotShape) {
         #expect(shape.layout(phase: 0) != shape.layout(phase: 1))
     }
 
-    @Test(arguments: [1.0, 0, -1])
-    func tubeSlopesOnScreen(slope: Double) {
+    private static func sheet(_ slope: Double, phase: Double) -> [(x: Double, y: Double, depth: Double)] {
         var camera = DotCamera()
-        camera.snap(kind: .tube)
-        var drop = 0.0
-        for step in 0..<16 {
-            let phase = Double(step) * .pi / 8
-            let points = DotShape.tube(slope: slope).layout(phase: phase).points.map(camera.project)
-            #expect(points.allSatisfy { abs($0.x) < 196 && abs($0.y) < 170 })
-            let start: Double = points.prefix(12).map(\.y).reduce(0, +) / 12
-            let end: Double = points.suffix(12).map(\.y).reduce(0, +) / 12
-            drop += (end - start) / 16
+        camera.snap(kind: .sheet, slope: slope)
+        return DotShape.sheet(slope: slope).layout(phase: phase).points.map(camera.project)
+    }
+
+    private static let phases = (0..<48).map { Double($0) * .pi / 8 }
+
+    @Test(arguments: [1.0, 0, -1])
+    func sheetSlopesOnScreen(slope: Double) {
+        for phase in Self.phases {
+            let points = Self.sheet(slope, phase: phase)
+            let left = points.filter { (-201 ... -150).contains($0.x) }.map(\.y), right = points.filter { (150...201).contains($0.x) }.map(\.y)
+            let drop = right.reduce(0, +) / Double(right.count) - left.reduce(0, +) / Double(left.count)
+            #expect(abs(drop - slope * 240) < 40)
         }
-        #expect(abs(drop - slope * 192) < 15)
+    }
+
+    @Test(arguments: [1.0, 0, -1])
+    func sheetRunsOffTheSidesAndStaysBetweenTitleAndChoices(slope: Double) {
+        for phase in Self.phases {
+            let points = Self.sheet(slope, phase: phase)
+            for row in stride(from: 0, to: DotShape.count, by: 36) {
+                #expect(points[row].x < -205 && points[row + 35].x > 205)
+            }
+            #expect(points.filter { abs($0.x) < 205 }.allSatisfy { abs($0.y) < 255 })
+        }
+    }
+
+    @Test func loseAndGainMirrorEachOther() {
+        func calm(_ slope: Double) -> [(x: Double, y: Double, depth: Double)] {
+            var camera = DotCamera()
+            camera.snap(kind: .sheet, slope: slope)
+            // Ripples cancel out over whole turns.
+            let moments = (0..<16).map { DotShape.sheet(slope: slope).layout(phase: Double($0) * 5 * .pi / 16).points }
+            return moments[0].indices.map { dot in camera.project(moments.reduce(.zero) { $0 + $1[dot] } / 16) }
+        }
+        let lose = calm(1), gain = calm(-1)
+        for dot in lose.indices {
+            let twin = gain[dot / 36 * 36 + 35 - dot % 36]
+            #expect(abs(lose[dot].x + twin.x) < 0.01 && abs(lose[dot].y - twin.y) < 0.01)
+        }
     }
 
     @Test func ringSegmentsFollowTheShares() throws {

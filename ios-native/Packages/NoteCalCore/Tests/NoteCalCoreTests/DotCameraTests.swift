@@ -17,8 +17,8 @@ struct DotCameraTests {
         #expect(abs(camera.project(.zero).depth - 52.0 / 84) < 1e-9)
     }
 
-    @Test(arguments: [DotSwarm.Kind.symbol, .number, .ring, .wave, .tube, .globe])
-    func onlyTheWaveTubeAndGlobeKeepMoving(kind: DotSwarm.Kind) {
+    @Test(arguments: [DotSwarm.Kind.symbol, .number, .ring, .wave, .sheet, .globe])
+    func onlyTheWaveSheetAndGlobeKeepMoving(kind: DotSwarm.Kind) {
         var camera = DotCamera(), still = DotCamera()
         Self.run(&camera, seconds: 2, kind: .globe)
         _ = camera.takeSpin()
@@ -27,7 +27,7 @@ struct DotCameraTests {
         #expect(!camera.isSettled)
         Self.run(&camera, seconds: 9, kind: kind)
         still.snap(kind: kind)
-        #expect(camera.isSettled == (kind != .wave && kind != .tube && kind != .globe))
+        #expect(camera.isSettled == (kind != .wave && kind != .sheet && kind != .globe))
         #expect(!camera.isSettled || Self.move([Self.corner], camera, [Self.corner], still) < 0.01)
     }
 
@@ -89,6 +89,24 @@ struct DotCameraTests {
         let front = swarm.targetIndex.map { DotSwarmTests.before[$0] }
         #expect(Self.move(swarm.positions, camera, front, camera) < 0.5)
         #expect(abs(camera.project(SIMD3(0, 0, 100)).x) < 100 * sin(0.22))
+    }
+
+    @Test func theSheetTurnsWithItsSlope() {
+        var camera = DotCamera(), last = 0.0
+        camera.snap(kind: .sheet, slope: 1)
+        let near = SIMD3(0.0, 0, -100)
+        last = camera.project(near).x
+        #expect(last < -30)
+        for goal in [-1.0, 1, 0, -1] {
+            for _ in 0..<12 {
+                camera.step(1 / 60, kind: .sheet, tilt: 0, slope: goal)
+                let x = camera.project(near).x
+                #expect(abs(x - last) < 4)
+                last = x
+            }
+        }
+        for _ in 0..<120 { camera.step(1 / 60, kind: .sheet, tilt: 0, slope: -1) }
+        #expect(camera.project(near).x > 15)
     }
 
     @Test func tiltTurnsTheShapeAndLetsGo() {

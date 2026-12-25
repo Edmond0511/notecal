@@ -24,7 +24,7 @@ struct DotField: View {
             if reduceMotion {
                 Canvas { context, size in
                     let still = DotFieldMotion()
-                    still.advance(to: .now, input: input)
+                    still.advance(to: .now, input: input, size: size)
                     still.draw(in: context, size: size, bleed: Self.bleed)
                 }
                 .id(fadeKey)
@@ -32,12 +32,13 @@ struct DotField: View {
             } else {
                 TimelineView(.animation(paused: isResting || scenePhase == .background)) { timeline in
                     Canvas { context, size in
-                        motion.advance(to: timeline.date, input: input)
+                        motion.advance(to: timeline.date, input: input, size: size)
                         motion.draw(in: context, size: size, bleed: Self.bleed)
                     }
                     .onChange(of: timeline.date) { isResting = motion.isSettled }
                 }
                 .onChange(of: input) { wake() }
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { _ in wake() }
                 .onAppear { wake() }
                 .onDisappear { isResting = true }
             }

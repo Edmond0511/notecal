@@ -7,9 +7,9 @@ extension OnboardingData {
         case .activity: .wave(amplitude: 6 + Double(rulerValue(for: step)) * 15)
         case .goal:
             switch goal {
-            case .lose: .tube(slope: 1)
-            case .maintain: .tube(slope: 0)
-            case .gain: .tube(slope: -1)
+            case .lose: .sheet(slope: 1)
+            case .maintain: .sheet(slope: 0)
+            case .gain: .sheet(slope: -1)
             case nil: .globe
             }
         case .health, .loading, .results: .globe
@@ -31,7 +31,7 @@ extension DotShape {
         case .sex: .symbol
         case .number(let text): text.isEmpty ? .globe : .number
         case .wave: .wave
-        case .tube: .tube
+        case .sheet: .sheet
         case .globe: .globe
         case .ring: .ring
         }

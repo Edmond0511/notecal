@@ -14,8 +14,8 @@ import Testing
     }
 
     @Test(arguments: [(GoalType.lose, 1.0), (.maintain, 0), (.gain, -1)])
-    func goalTiltsTheTube(goal: GoalType, slope: Double) {
-        #expect(OnboardingData(goal: goal).dotShape(for: .goal) == .tube(slope: slope))
+    func goalTiltsTheSheet(goal: GoalType, slope: Double) {
+        #expect(OnboardingData(goal: goal).dotShape(for: .goal) == .sheet(slope: slope))
     }
 
     @Test func missingAnswersAreTheGlobe() {

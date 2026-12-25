@@ -2,7 +2,7 @@ import Foundation
 
 /// Dots on springs that carry over from one shape to the next.
 public struct DotSwarm: Sendable {
-    public enum Kind: Sendable { case symbol, number, wave, tube, globe, ring }
+    public enum Kind: Sendable { case symbol, number, wave, sheet, globe, ring }
 
     public private(set) var positions: [SIMD3<Double>]
     /// Dot to index in the last target.
@@ -57,7 +57,7 @@ public struct DotSwarm: Sendable {
     public mutating func step(_ dt: Double) {
         guard !isSettled else { return }
         let dt = min(max(dt, 0), 0.034), half = dt / 2
-        let stiffness: Double = kind == .wave || kind == .tube || kind == .globe ? 120 : 96
+        let stiffness: Double = kind == .wave || kind == .sheet || kind == .globe ? 120 : 96
         var moving = false
         for dot in positions.indices {
             let target = targets[targetIndex[dot]]
@@ -123,7 +123,7 @@ public struct DotSwarm: Sendable {
             open.removeAll(where: taken.contains)
             dots.removeAll(where: kept.contains)
         }
-        let isRound = newKind == .ring || newKind == .globe || (newKind != .wave && newKind != .tube && (kind == .ring || kind == .globe))
+        let isRound = newKind == .ring || newKind == .globe || (newKind != .wave && newKind != .sheet && (kind == .ring || kind == .globe))
         for (dot, index) in zip(Self.order(dots, of: positions, isRound: isRound), Self.order(open, of: points, isRound: isRound)) {
             result[dot] = index
         }

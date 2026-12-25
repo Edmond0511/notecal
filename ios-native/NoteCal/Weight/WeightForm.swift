@@ -6,17 +6,22 @@ import SwiftUI
 /// Logs a weight, or edits `entry`.
 struct WeightForm: View {
     @Environment(AppSession.self) private var session
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
     let entry: WeightEntry?
-    let units: UnitSystem
+    let history: [WeightEntry]
+    @Binding var units: UnitSystem
     let onDelete: (String) -> Void
-    private let initialWeight: String
 
     @State private var weight: String
+    /// The weight behind the rounded text, until the text is changed by hand.
+    @State private var exactKg: Double?
+    @State private var isFresh = true
     @State private var date: Date
     @State private var note: String
     @State private var photos: [WeightPhoto]
+    @State private var showsKeypad = false
     @State private var showsCalendar = false
     @State private var showsPhotoOptions = false
     @State private var showsCamera = false
@@ -29,61 +34,34 @@ struct WeightForm: View {
     @State private var isSaving = false
     @State private var saved = false
     @State private var saveFailures = 0
-    @FocusState private var isWeightFocused: Bool
 
-    init(entry: WeightEntry?, units: UnitSystem, onDelete: @escaping (String) -> Void) {
-        (self.entry, self.units, self.onDelete) = (entry, units, onDelete)
-        initialWeight = entry.map { WeightFormat.text($0.weightKg, units) } ?? ""
-        _weight = State(initialValue: initialWeight)
+    /// `history` is sorted newest first. A new weight starts at the latest one, or at `profileKg` when there is none.
+    init(entry: WeightEntry?, history: [WeightEntry], profileKg: Double?, units: Binding<UnitSystem>, onDelete: @escaping (String) -> Void) {
+        (self.entry, self.history, self.onDelete) = (entry, history, onDelete)
+        _units = units
+        let kg = entry?.weightKg ?? history.first?.weightKg ?? profileKg ?? 70
+        _exactKg = State(initialValue: kg)
+        _weight = State(initialValue: Self.text(kg, units.wrappedValue))
         _date = State(initialValue: entry.flatMap { DayKeys.date(from: $0.date) } ?? .now)
         _note = State(initialValue: entry?.note ?? "")
         _photos = State(initialValue: entry?.photoReferences.map(WeightPhoto.stored) ?? [])
     }
 
     var body: some View {
-        NavigationStack {
-            Form {
-                Section {
-                    HStack(alignment: .firstTextBaseline) {
-                        TextField("0.0", text: $weight)
-                            .font(.system(size: 48, weight: .semibold, design: .rounded))
-                            .multilineTextAlignment(.center)
-                            .keyboardType(.decimalPad)
-                            .focused($isWeightFocused)
-                            .onChange(of: weight) { _, text in weight = WeightFormat.cleanInput(text) }
-                        Text(WeightFormat.unit(units)).font(.title3).foregroundStyle(.secondary)
-                    }
-                    .listRowSeparator(.hidden)
-                    Button {
-                        isWeightFocused = false
-                        withAnimation { showsCalendar.toggle() }
-                    } label: {
-                        LabeledContent("Date", value: WeightFormat.dateLabel(DayKeys.key(for: date)))
-                    }
-                    .tint(.primary)
-                    if showsCalendar { DatePicker("Date", selection: $date, displayedComponents: .date).datePickerStyle(.graphical) }
-                }
-                Section("Note") { TextField("Optional", text: $note, axis: .vertical) }
-                Section("Progress Photos") { photoStrip }
+        LogSheet(entry == nil ? "Log Weight" : "Edit Entry", actionTitle: entry == nil ? "Log Weight" : "Save", isDisabled: kg == nil || isSaving, action: save) {
+            weightCard
+            if showsKeypad {
+                AmountKeypad(text: typedWeight, isFresh: $isFresh, rowHeight: 46)
+                    .padding(.horizontal)
+                    .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 26))
+                    .transition(.opacity)
+            } else {
+                details.transition(.opacity)
             }
-            .navigationTitle(entry == nil ? "Log Weight" : "Edit Entry")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                if let entry {
-                    ToolbarItem(placement: .primaryAction) {
-                        Button("Delete", systemImage: "trash", role: .destructive) { deletingID = entry.id }.tint(.red)
-                    }
-                }
-            }
-            .safeAreaBar(edge: .bottom) {
-                Button(action: save) { Label("Save Entry", systemImage: "checkmark").frame(maxWidth: .infinity) }
-                    .buttonStyle(.glassProminent)
-                    .controlSize(.large)
-                    .disabled(weight.isEmpty || isSaving)
-                    .padding()
-            }
+        } trailing: {
+            if let entry { GlassIconButton("Delete", "trash") { deletingID = entry.id }.foregroundStyle(.red) }
         }
+        .onChange(of: units) { old, new in convert(from: old, to: new) }
         .confirmationDialog("Add Photo", isPresented: $showsPhotoOptions, titleVisibility: .visible) {
             if UIImagePickerController.isSourceTypeAvailable(.camera) { Button("Take Photo") { openCamera() } }
             Button("Choose from Library") { showsLibrary = true }
@@ -101,41 +79,148 @@ struct WeightForm: View {
             dismiss()
         }
         .weightErrorAlert($errorMessage)
+        .sensoryFeedback(.selection, trigger: units)
+        .sensoryFeedback(.impact(weight: .light), trigger: showsKeypad)
         .sensoryFeedback(.success, trigger: saved)
         .sensoryFeedback(.error, trigger: saveFailures)
     }
 
-    private var photoStrip: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 12) {
-                ForEach(photos) { photo in
-                    Button { preview = photo } label: {
-                        WeightPhotoImage(photo: photo).frame(width: 72, height: 72).clipShape(.rect(cornerRadius: 12))
-                    }
-                    .accessibilityLabel("Progress Photos")
-                    .overlay(alignment: .topTrailing) {
-                        Button("Remove", systemImage: "xmark.circle.fill") { photos.removeAll { $0.id == photo.id } }
-                            .labelStyle(.iconOnly)
-                            .symbolRenderingMode(.palette)
-                            .foregroundStyle(.white, .red)
-                            .padding(4)
+    private var weightCard: some View {
+        VStack(spacing: 16) {
+            VStack(spacing: 2) {
+                HStack(alignment: .firstTextBaseline, spacing: 4) {
+                    Button { toggle($showsKeypad) } label: {
+                        Text(weight.isEmpty ? "0" : weight)
+                            .font(.system(size: 48, weight: .bold))
+                            .monospacedDigit()
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.5)
                             .contentShape(.rect)
                     }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Weight")
+                    .accessibilityValue("\(weight) \(WeightFormat.unit(units))")
+                    .accessibilityHint(showsKeypad ? "Hides the keypad" : "Shows a keypad")
+                    Menu {
+                        Picker("Weight unit", selection: $units) {
+                            ForEach([UnitSystem.metric, .imperial], id: \.self) { Text(WeightFormat.unit($0)) }
+                        }
+                    } label: { UnitMenuLabel(unit: WeightFormat.unit(units)) }
+                        .padding(.vertical, -11)
+                        .accessibilityLabel("Weight unit")
+                        .accessibilityValue(WeightFormat.unit(units))
+                }
+                Text(comparison).font(.subheadline).multilineTextAlignment(.center).monospacedDigit().foregroundStyle(.secondary)
+            }
+            RulerPicker(label: "Weight", value: tenths, ruler: ruler, valueText: "\(weight) \(WeightFormat.unit(units))", tilt: .constant(0))
+                .frame(height: 64)
+                .mask {
+                    LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.2),
+                                           .init(color: .black, location: 0.8), .init(color: .clear, location: 1)],
+                                   startPoint: .leading, endPoint: .trailing)
+                }
+                .padding(.horizontal, -16)
+        }
+        .detailCard()
+    }
+
+    private var details: some View {
+        VStack(spacing: 0) {
+            Button { toggle($showsCalendar) } label: {
+                row("Date") { Text(WeightFormat.dateLabel(DayKeys.key(for: date))).foregroundStyle(.secondary) }
+            }
+            .buttonStyle(.plain)
+            if showsCalendar {
+                DatePicker("Date", selection: $date, displayedComponents: .date)
+                    .datePickerStyle(.graphical)
+                    .padding(.horizontal)
+                    .onChange(of: date) { toggle($showsCalendar) }
+            } else {
+                Divider().padding(.leading)
+                row("Note") {
+                    TextField("Add", text: $note, axis: .vertical).multilineTextAlignment(.trailing).foregroundStyle(.secondary).lineLimit(1...4)
+                }
+                Divider().padding(.leading)
+                row("Photos") { photoStrip }
+            }
+        }
+        .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 26))
+    }
+
+    private func row(_ title: String, @ViewBuilder value: () -> some View) -> some View {
+        HStack(spacing: 16) {
+            Text(title)
+            value().frame(maxWidth: .infinity, alignment: .trailing)
+        }
+        .padding(.horizontal)
+        .padding(.vertical, 8)
+        .frame(minHeight: 56)
+        .contentShape(.rect)
+    }
+
+    private var photoStrip: some View {
+        ScrollView(.horizontal) {
+            HStack(spacing: 8) {
+                ForEach(photos) { photo in
+                    Menu {
+                        Button("View Photo", systemImage: "photo") { preview = photo }
+                        Button("Remove Photo", systemImage: "trash", role: .destructive) { photos.removeAll { $0.id == photo.id } }
+                    } label: {
+                        WeightPhotoImage(photo: photo).frame(width: 44, height: 44).clipShape(.rect(cornerRadius: 12))
+                    }
+                    .accessibilityLabel("Progress Photo")
                 }
                 Button { showsPhotoOptions = true } label: {
-                    Image(systemName: "camera").frame(width: 72, height: 72).background(.quaternary, in: .rect(cornerRadius: 12))
+                    Image(systemName: "camera").dynamicTypeSize(...DynamicTypeSize.xxxLarge).frame(width: 44, height: 44).background(.quaternary.opacity(0.5), in: .rect(cornerRadius: 12))
                 }
                 .accessibilityLabel("Add Photo")
             }
             .buttonStyle(.plain)
         }
+        .scrollIndicators(.hidden)
+        .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+        .defaultScrollAnchor(.trailing)
+    }
+
+    private static func text(_ kg: Double, _ units: UnitSystem) -> String { NumberFormat.toFixed(WeightFormat.display(kg, units), 1) }
+
+    private var kg: Double? { exactKg ?? WeightFormat.kg(from: weight, units) }
+
+    /// The latest other weight up to the chosen day.
+    private var comparison: String {
+        guard let kg else { return "Enter a weight" }
+        let day = DayKeys.key(for: date)
+        return WeightFormat.comparison(kg, to: history.first { $0.date <= day && $0.id != entry?.id }, units)
+    }
+
+    private var ruler: SetupRuler {
+        let range = units == .imperial ? 400...7000 : 200...3200
+        return SetupRuler(range: min(range.lowerBound, shownTenths)...max(range.upperBound, shownTenths), spacing: 11, majorEvery: 10)
+    }
+
+    private var shownTenths: Int { Int(NumberFormat.jsRound((Double(weight) ?? 0) * 10)) }
+
+    private var tenths: Binding<Int> {
+        Binding { shownTenths } set: { value in
+            (weight, exactKg, isFresh) = (NumberFormat.toFixed(Double(value) / 10, 1), nil, true)
+        }
+    }
+
+    private var typedWeight: Binding<String> {
+        Binding { weight } set: { (weight, exactKg) = ($0, nil) }
+    }
+
+    private func toggle(_ flag: Binding<Bool>) {
+        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.25)) { flag.wrappedValue.toggle() }
+    }
+
+    private func convert(from old: UnitSystem, to new: UnitSystem) {
+        guard let kg = exactKg ?? WeightFormat.kg(from: weight, old) else { return }
+        (exactKg, weight, isFresh) = (kg, Self.text(kg, new), true)
     }
 
     private func save() {
-        // The shown weight is rounded, so an untouched one keeps its stored value.
-        let unchangedKg = weight == initialWeight ? entry?.weightKg : nil
-        guard let kg = unchangedKg ?? WeightFormat.kg(from: weight, units) else { saveFailures += 1; return }
-        guard let store = WeightStore(session: session) else { return }
+        guard let kg, let store = WeightStore(session: session) else { return }
         isSaving = true
         Task {
             defer { isSaving = false }

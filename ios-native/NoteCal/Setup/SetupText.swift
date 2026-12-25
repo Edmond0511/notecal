@@ -5,16 +5,13 @@ extension OnboardingData {
     var activityTitle: String { GoalsCalculator.getActivityLevelDescription(activity ?? .moderate).title }
 
     var activityDetail: String {
-        let week = switch activity ?? .moderate {
-        case .sedentary: "A desk job, no workouts"
-        case .light: "1 to 3 light workouts a week"
-        case .moderate: "3 to 5 workouts a week"
-        case .active: "6 or more, or a physical job"
-        case .extra_active: "Hard training every day"
+        switch activity ?? .moderate {
+        case .sedentary: "A desk job, no workouts."
+        case .light: "1 to 3 light workouts a week."
+        case .moderate: "3 to 5 workouts a week."
+        case .active: "6 or more, or a physical job."
+        case .extra_active: "Hard training every day."
         }
-        guard let sex, let age, let heightCm, let weightKg, let activity else { return "\(week)." }
-        let bmr = GoalsCalculator.calculateBMR(sex: sex, weightKg: weightKg, heightCm: heightCm, age: Double(age))
-        return "\(week). \(Int(GoalsCalculator.calculateTDEE(bmr: bmr, activityLevel: activity))) cal a day."
     }
 
     var weightToGo: String {

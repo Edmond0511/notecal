@@ -16,7 +16,7 @@ let package = Package(
         .package(url: "https://github.com/Tencent/MMKV", from: "2.5.0"),
     ],
     targets: [
-        .target(name: "NoteCalCore", resources: [.process("Resources")]),
+        .target(name: "NoteCalCore"),
         .target(name: "NoteCalKit", dependencies: [
             "NoteCalCore",
             .product(name: "Supabase", package: "supabase-swift"),

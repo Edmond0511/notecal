@@ -18,7 +18,11 @@ extension OnboardingData {
 
     /// Radians a second: the more active, the faster the wave travels.
     public func waveSpeed(for step: SetupStep) -> Double {
-        step == .activity ? 0.9 + Double(rulerValue(for: step)) * 1.05 : 0.35
+        switch step {
+        case .activity: 0.9 + Double(rulerValue(for: step)) * 1.05
+        case .sex, .age, .height, .weight, .target, .loading: 1.1
+        default: 0.35
+        }
     }
 }
 

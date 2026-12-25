@@ -25,8 +25,16 @@ struct DotShapeTests {
     @Test func numbersShareTheKeysOfEqualDigitsInTheSamePlace() throws {
         let from = Set(try #require(DotShape.number("28").layout().keys))
         let shared = from.intersection(try #require(DotShape.number("29").layout().keys))
-        #expect(shared.count == 398)
+        #expect(shared.count == 370)
         #expect(from.isDisjoint(with: try #require(DotShape.number("82").layout().keys)))
+    }
+
+    @Test(arguments: [.number("28"), .sex(.male)] as [DotShape])
+    func numbersAndSymbolsAreDeepAndMove(shape: DotShape) {
+        let points = shape.layout(phase: 0).points, later = shape.layout(phase: 0.02).points
+        #expect(points.map(\.z).max()! - points.map(\.z).min()! > 40)
+        #expect(points != later)
+        #expect(zip(points, later).allSatisfy { hypot($0.x - $1.x, $0.y - $1.y) < 1 && abs($0.z - $1.z) < 1 })
     }
 
     @Test func emptyNumberIsTheGlobe() {

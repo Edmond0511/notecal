@@ -11,8 +11,8 @@ public enum DotShape: Equatable, Sendable {
 
     public func layout(phase: Double = 0) -> DotLayout {
         switch self {
-        case .sex(let sex): Self.symbol(sex)
-        case .number(let text): text.isEmpty ? Self.sphere : Self.number(text)
+        case .sex(let sex): Self.symbol(sex, phase: phase)
+        case .number(let text): text.isEmpty ? Self.sphere : Self.number(text, phase: phase)
         case .wave(let amplitude, let slope): Self.wave(amplitude: amplitude, slope: slope, phase: phase)
         case .globe: Self.sphere
         case .ring(let protein, let fat, let carbs): Self.torus([protein, fat, carbs])
@@ -31,58 +31,41 @@ public struct DotLayout: Equatable, Sendable {
 private extension DotShape {
     static let goldenAngle = 2.39996
 
-    /// The same scatter on every launch, 0...1.
-    static let scatter: [Double] = {
-        var seed = 77
-        return (0..<count).map { _ in
-            seed = seed * 16807 % 2_147_483_647
-            return Double(seed) / 2_147_483_647
+    static func symbol(_ sex: Sex, phase: Double) -> DotLayout {
+        let tubes = DotTubes.symbol(sex), scale = 178.0
+        let middle = sex == .female ? 0.6 : sex == .male ? 0.6 : 0.33
+        let points = tubes.dots(count, turns: 12.5, phase: phase * 0.5).map {
+            rippled(($0 - SIMD3(tubes.width / 2, middle, 0)) * scale, phase: phase)
         }
-    }()
-
-    static func dotSize(area: Double, scale: Double) -> Double {
-        min(max((area * scale * scale / Double(count)).squareRoot() * 0.8, 2.5), 6)
+        return DotLayout(points: points, dotSize: 5)
     }
 
-    static func symbol(_ sex: Sex) -> DotLayout {
-        let index = switch sex {
-        case .female: 0
-        case .male: 1
-        case .other: 2
-        }
-        let glyph = SetupGlyphs.shared.symbols[index]
-        let scale = 0.8
-        let points = zip(glyph.points, scatter).map { point, random in
-            SIMD3((point.x - 200) * scale, (point.y - 200) * scale, (random - 0.5) * 30)
-        }
-        return DotLayout(points: points, dotSize: dotSize(area: glyph.area, scale: scale))
-    }
-
-    static func number(_ text: String) -> DotLayout {
-        let glyphs = SetupGlyphs.shared
-        let characters = text.map { (code: Int($0.unicodeScalars.first!.value), glyph: glyphs.digits[String($0)]!) }
-        let width = characters.reduce(0) { $0 + $1.glyph.advance }
-        let area = characters.reduce(0) { $0 + $1.glyph.area }
-        let scale = min(338 / width, 168 / glyphs.capHeight)
-        var points: [SIMD3<Double>] = []
-        var keys: [Int] = []
-        var left = -width * scale / 2
-        for (place, character) in characters.enumerated() {
-            let glyph = character.glyph
-            let share = Int((Double(count) * glyph.area / area).rounded())
-            let dots = place == characters.count - 1 ? count - points.count : min(glyph.points.count, share)
-            for dot in 0..<dots {
-                let point = glyph.points[dot % glyph.points.count]
-                points.append(SIMD3(
-                    left + (point.x - 30) * scale,
-                    (point.y - 40 - glyphs.capHeight / 2) * scale,
-                    (scatter[(dot * 3 + place * 200) % count] - 0.5) * 26
-                ))
-                keys.append((place * 128 + character.code) * 1024 + dot)
+    static func number(_ text: String, phase: Double) -> DotLayout {
+        let glyphs = text.map { (code: Int($0.unicodeScalars.first!.value), tubes: DotTubes.digits[$0]!) }
+        let border = 2 * DotTubes.radius, gap = 0.12
+        let width = glyphs.reduce(-gap) { $0 + $1.tubes.width + border + gap }
+        let length = glyphs.reduce(0) { $0 + $1.tubes.length }
+        let scale = min(338 / width, 168 / (1 + border))
+        let turns = glyphs.count < 3 ? 10.5 : 8.5
+        var points: [SIMD3<Double>] = [], keys: [Int] = []
+        var left = -width / 2 + DotTubes.radius
+        for (place, glyph) in glyphs.enumerated() {
+            let share = Int((Double(count) * glyph.tubes.length / length).rounded())
+            let dots = place == glyphs.count - 1 ? count - points.count : share
+            points += glyph.tubes.dots(dots, turns: turns, phase: phase * 0.5).map {
+                rippled(($0 + SIMD3(left, -0.5, 0)) * scale, phase: phase)
             }
-            left += glyph.advance * scale
+            keys += (0..<dots).map { (place * 128 + glyph.code) * 1024 + $0 }
+            left += glyph.tubes.width + border + gap
         }
-        return DotLayout(points: points, keys: keys, dotSize: dotSize(area: area, scale: scale), digitHeight: glyphs.capHeight * scale)
+        let spacing = (length * 2 * .pi * DotTubes.radius / Double(count)).squareRoot() * scale
+        return DotLayout(points: points, keys: keys, dotSize: min(max(spacing * 0.6, 3), 5.5), digitHeight: (1 + border) * scale)
+    }
+
+    /// The wave of the activity step, running through the depth of a shape.
+    static func rippled(_ point: SIMD3<Double>, phase: Double) -> SIMD3<Double> {
+        let ripple = sin(point.x * 0.022 + point.y * 0.012 - phase)
+        return SIMD3(point.x, point.y + ripple * 2, point.z + ripple * 18)
     }
 
     static func wave(amplitude: Double, slope: Double, phase: Double) -> DotLayout {

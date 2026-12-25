@@ -18,7 +18,7 @@ struct DotCameraTests {
     }
 
     @Test(arguments: [DotSwarm.Kind.symbol, .number, .ring, .wave, .globe])
-    func onlyWaveAndGlobeNeverRest(kind: DotSwarm.Kind) {
+    func onlyTheRingRests(kind: DotSwarm.Kind) {
         var camera = DotCamera(), still = DotCamera()
         Self.run(&camera, seconds: 2, kind: .globe)
         _ = camera.takeSpin()
@@ -27,7 +27,7 @@ struct DotCameraTests {
         #expect(!camera.isSettled)
         Self.run(&camera, seconds: 9, kind: kind)
         still.snap(kind: kind)
-        #expect(camera.isSettled == (kind != .wave && kind != .globe))
+        #expect(camera.isSettled == (kind == .ring))
         #expect(!camera.isSettled || Self.move([Self.corner], camera, [Self.corner], still) < 0.01)
     }
 
@@ -64,7 +64,7 @@ struct DotCameraTests {
 
     @Test(arguments: [0.02, 0.3, 0.7, 1.15, 1.6, 2, 3, 5])
     func numbersFaceFrontAfterTheGlobe(dwell: Double) {
-        var camera = DotCamera(), still = DotCamera(), swarm = DotSwarm(points: DotSwarmTests.globe, kind: .globe)
+        var camera = DotCamera(), swarm = DotSwarm(points: DotSwarmTests.globe, kind: .globe)
         Self.run(&camera, seconds: dwell, kind: .globe)
         var last = (swarm.positions, camera)
         let spin = camera.takeSpin()
@@ -77,19 +77,18 @@ struct DotCameraTests {
             #expect(Self.move(last.0, last.1, swarm.positions, camera) < 25)
             last = (swarm.positions, camera)
         }
-        still.snap(kind: .number)
         let front = swarm.targetIndex.map { DotSwarmTests.before[$0] }
-        #expect(Self.move(swarm.positions, camera, front, still) < 0.5)
-        #expect(zip(swarm.positions, front).allSatisfy { abs(camera.project($0).depth - still.project($1).depth) < 0.01 })
+        #expect(Self.move(swarm.positions, camera, front, camera) < 0.5)
+        #expect(abs(camera.project(SIMD3(0, 0, 100)).x) < 100 * sin(0.22))
     }
 
     @Test func tiltTurnsTheShapeAndLetsGo() {
         var camera = DotCamera()
-        Self.run(&camera, seconds: 12, kind: .number)
+        Self.run(&camera, seconds: 12, kind: .ring)
         let rest = camera.project(Self.corner)
-        Self.run(&camera, seconds: 1, kind: .number, tilt: 0.5)
+        Self.run(&camera, seconds: 1, kind: .ring, tilt: 0.5)
         #expect(camera.project(Self.corner).x < rest.x - 2)
-        Self.run(&camera, seconds: 3, kind: .number)
+        Self.run(&camera, seconds: 3, kind: .ring)
         #expect(camera.isSettled && abs(camera.project(Self.corner).x - rest.x) < 0.01)
     }
 }

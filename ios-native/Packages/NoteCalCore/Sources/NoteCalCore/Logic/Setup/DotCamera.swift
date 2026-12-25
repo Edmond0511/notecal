@@ -46,8 +46,8 @@ public struct DotCamera: Sendable {
         push = abs(push) < 0.001 ? 0 : push * exp(-5 * dt)
         turning.step(dt, to: push, stiffness: 38, damping: 12.3)
         drag.step(dt, to: tilt, stiffness: 60, damping: 15.5)
-        // The sway fades after 5 s so the view can stop its clock.
-        let sways = kind == .globe || kind == .wave || sinceChange < 5
+        // On the results the sway fades after 5 s so the view can stop its clock.
+        let sways = kind != .ring || sinceChange < 5
         sway.step(dt, to: sways ? 1 : 0, stiffness: 5, damping: 4.6)
 
         spinSpeed.step(dt, to: kind == .globe ? 3.4 : 0, stiffness: 30, damping: 11)
@@ -85,7 +85,7 @@ public struct DotCamera: Sendable {
 
     private static func pose(_ kind: DotSwarm.Kind) -> (yaw: Double, pitch: Double, lift: Double) {
         switch kind {
-        case .symbol, .number: (0.09, 0.1, 24)
+        case .symbol, .number: (0.09, 0.1, 4)
         case .wave: (0.5, 0.6, 0)
         case .globe: (0.09, 0.1, 0)
         case .ring: (0.2, -0.16, 0)

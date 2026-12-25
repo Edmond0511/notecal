@@ -39,8 +39,12 @@ final class DotFieldMotion {
             (amplitude.target, slope.target) = (height, tilt)
             amplitude.step(dt, stiffness: 30, damping: 11)
             slope.step(dt, stiffness: 30, damping: 11)
+        }
+        if new.shape.kind != .ring, new.shape.kind != .globe {
             phase += new.waveSpeed * dt
-            swarm.update(points: DotShape.wave(amplitude: amplitude.value, slope: slope.value).layout(phase: phase).points)
+            var shape = new.shape
+            if case .wave = shape { shape = .wave(amplitude: amplitude.value, slope: slope.value) }
+            swarm.update(points: shape.layout(phase: phase).points)
         }
         dotSize.step(dt, stiffness: 60, damping: 15.5)
         tint = min(max(tint + (new.shape.kind == .ring ? dt : -dt) / 0.42, 0), 1)

@@ -70,7 +70,7 @@ struct DotField: View {
     /// Under Reduce Motion a new key cross-fades. Dragging a ruler keeps the key, so its many values never pile up.
     private var fadeKey: [String] {
         var key = ["\(stepIndex)", "\(shape.kind)"]
-        if staggers || shape.kind == .symbol { key.append("\(shape)") }
+        if staggers || [.symbol, .ring, .balls].contains(shape.kind) { key.append("\(shape)") }
         return key
     }
 

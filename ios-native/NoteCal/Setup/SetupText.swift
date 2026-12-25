@@ -26,15 +26,6 @@ extension OnboardingData {
         return rate == "0.0 lbs a week" ? "Under 0.1 lbs a week" : rate
     }
 
-    var targetDate: String {
-        let days = Int(NumberFormat.jsRound((timelineWeeks ?? 0) * 7))
-        return Calendar.current.date(byAdding: .day, value: days, to: .now)!.formatted(.dateTime.month(.abbreviated).day())
-    }
-
-    var outcome: String {
-        goal == .maintain ? "Holding steady at \(rulerValue(for: .weight)) \(weightUnitLabel)" : "\(targetWeight) \(weightUnitLabel) by \(targetDate)"
-    }
-
     func spokenValue(for step: SetupStep) -> String {
         let value = rulerValue(for: step)
         return switch step {

@@ -11,12 +11,16 @@ struct SetupView: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+    @Environment(\.dynamicTypeSize) private var typeSize
     @AccessibilityFocusState private var focus: SetupStep?
+    @AccessibilityFocusState private var explanationFocus: Int?
     @ScaledMetric(relativeTo: .title2) private var captionHeight = 54
     @State private var loading = SetupLoading.answers
     @State private var tilt = 0.0
     @State private var size = CGSize(width: 402, height: 600)
     @State private var isFinishing = false
+    /// The open step of "How we got this".
+    @State private var explained: Int?
     @State private var bottomInset = 0.0
     @State private var dotsSize = CGSize(width: 402, height: 772)
     @State private var wordsHeight = 71.0
@@ -61,13 +65,16 @@ struct SetupView: View {
         .toolbar {
             // An empty bar would collapse and move the dots.
             ToolbarItem(placement: .principal) {
-                SetupProgressBar(progress: flow.progress).foregroundStyle(Color(.label)).opacity(flow.step == .loading ? 0 : 1)
+                SetupProgressBar(progress: explained.map { Double($0 + 1) / Double(goalSteps.count) } ?? flow.progress).foregroundStyle(Color(.label)).opacity(flow.step == .loading ? 0 : 1)
             }
             if flow.step != .loading { ToolbarItem(placement: .cancellationAction) { backButton } }
+            if explained != nil { ToolbarItem(placement: .confirmationAction) { Button("Close") { explain(nil) } } }
         }
         .task(id: flow.step) { if flow.step == .loading { await load() } }
         .onChange(of: flow.step) { focus = flow.step }
         .onChange(of: announcement) { if let announcement { AccessibilityNotification.Announcement(announcement).post() } }
+        .onChange(of: explained) { if explained == nil { focus = .results } else { explanationFocus = explained } }
+        .sensoryFeedback(.selection, trigger: explained)
         .sensoryFeedback(.impact(weight: .light), trigger: flow.step)
         .sensoryFeedback(.impact(weight: .light), trigger: loading)
     }
@@ -81,12 +88,22 @@ struct SetupView: View {
             // The activity wave swings lower than any other shape.
             .padding(.bottom, flow.step == .activity ? 24 : flow.step == .loading ? -bottomInset : -14)
             // The wave runs to both edges of an iPad, and the sheet takes all the space down to the choices.
-            .frame(minHeight: 110, maxHeight: flow.step == .goal || flow.step == .loading ? .infinity : min(size.width * 392 / 402, flow.step == .activity ? .infinity : 600))
+            .frame(minHeight: explained == nil ? 110 : explanationHeight, maxHeight: explained != nil ? explanationHeight : flow.step == .goal || flow.step == .loading ? .infinity : min(size.width * 392 / 402, flow.step == .activity ? .infinity : 600))
             .geometryGroup()
             .transaction { if reduceMotion { $0.animation = nil } }
             .overlay {
                 if flow.step == .results, let goals {
-                    SetupTotal(calories: Int(goals.targetKcal)).accessibilityFocused($focus, equals: .results)
+                    let step = explained.map { goalSteps[$0] }
+                    SetupTotal(calories: step?.calories ?? Int(goals.targetKcal), unit: step?.unit ?? "cal a day")
+                        .accessibilityFocused($focus, equals: .results)
+                        .opacity(step?.course == nil ? 1 : 0)
+                        // Waits until the dots have left the middle.
+                        .animation(step?.course == nil && !reduceMotion ? .easeOut(duration: 0.3).delay(0.45) : .easeOut(duration: 0.18), value: step?.course)
+                        .accessibilityHidden(step?.course != nil)
+                    if let course = step?.course {
+                        SetupCourse(course: course).transition(reduceMotion ? .opacity : .asymmetric(
+                            insertion: .opacity.animation(.easeOut(duration: 0.35).delay(0.6)), removal: .opacity.animation(.easeOut(duration: 0.18))))
+                    }
                 }
             }
             .overlay(alignment: .top) { loadingWords }
@@ -94,7 +111,13 @@ struct SetupView: View {
 
     private var goals: UserGoals? { flow.data.goalsInput.map { GoalsCalculator.calculateGoals($0, now: .now) } }
 
+    private var goalSteps: [GoalStep] { goals.map { flow.data.goalSteps(for: $0, now: .now) } ?? [] }
+
+    /// The same on every step, so the ring never moves. Large text gets more of the page.
+    private var explanationHeight: Double { min(size.width * 0.78, size.height * (typeSize.isAccessibilitySize ? 0.3 : size.height < 520 ? 0.42 : 0.46), 400) }
+
     private var shape: DotShape {
+        if let explained { return goalSteps[explained].shape }
         guard let goals else { return flow.data.dotShape(for: flow.step) }
         return switch flow.step {
         case .loading: flow.data.dotShape(for: loading, goals: goals)
@@ -176,7 +199,13 @@ struct SetupView: View {
         ZStack(alignment: .top) {
             switch flow.step {
             case .results:
-                if let goals { SetupResults(goals: goals, data: flow.data, isTight: size.height < 520).transition(.opacity) }
+                if let explained {
+                    SetupExplanation(steps: goalSteps, index: explained, focus: $explanationFocus, textChange: textChange, show: explain)
+                        .transition(textChange)
+                } else if let goals {
+                    SetupResults(goals: goals, isTight: size.height < 520) { explain(0) }
+                        .transition(.asymmetric(insertion: .opacity, removal: textChange))
+                }
             default:
                 SetupCaption(step: flow.step, data: $flow.data).id(flow.step).transition(textChange)
             }
@@ -245,7 +274,9 @@ struct SetupView: View {
     }
 
     @ViewBuilder private var backButton: some View {
-        if flow.canGoBack {
+        if let explained {
+            Button("Back", systemImage: "chevron.backward") { explain(explained == 0 ? nil : explained - 1) }
+        } else if flow.canGoBack {
             Button("Back", systemImage: "chevron.backward") { move { $0.goBack() } }
         } else if let close {
             Button("Close", systemImage: "xmark", action: close)
@@ -266,6 +297,10 @@ struct SetupView: View {
 
     private func move(_ change: (inout SetupFlow) -> Void) {
         withAnimation(self.change) { change(&flow) }
+    }
+
+    private func explain(_ step: Int?) {
+        withAnimation(change) { explained = step }
     }
 
     private func save() {

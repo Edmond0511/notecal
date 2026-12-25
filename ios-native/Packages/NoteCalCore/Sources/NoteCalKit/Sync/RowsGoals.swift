@@ -38,7 +38,7 @@ public struct UserGoalsRow: Codable, Equatable, Sendable {
         (targetProtein, targetFat, targetCarbs) = (Numeric(value.targetProtein), Numeric(value.targetFat), Numeric(value.targetCarbs))
         manualTargets = try value.manualTargets.map { try JSONColumn($0) }
         targetWeightKg = value.targetWeightKg.map(Numeric.init)
-        timelineWeeks = value.timelineWeeks.map(Numeric.init)
+        timelineWeeks = value.timelineWeeks.map { Numeric(NumberFormat.jsRound($0)) }
         (createdAt, updatedAt) = (value.createdAt, value.updatedAt)
     }
 

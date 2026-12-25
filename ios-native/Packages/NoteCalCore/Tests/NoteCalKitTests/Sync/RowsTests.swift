@@ -62,6 +62,18 @@ private func expectKeys(_ row: some Encodable, _ keys: String) throws {
         #expect(try reread(goalsRow).unitSystem() == .imperial)
     }
 
+    /// The column is an integer, so the server rejects 17.33.
+    @Test(arguments: OnboardingData.timelineMonthRange) func goalTimelineIsSentInWholeWeeksAndKeepsItsMonths(months: Int) throws {
+        var data = OnboardingData()
+        data.timelineMonths = months
+        var goals = goals
+        goals.timelineWeeks = data.timelineWeeks
+        let row = try UserGoalsRow(goals, preferredUnits: .metric, userID: "u", now: now)
+        #expect(row.timelineWeeks?.value.truncatingRemainder(dividingBy: 1) == 0)
+        data.timelineWeeks = try row.value().timelineWeeks
+        #expect(data.timelineMonths == months)
+    }
+
     /// Every optional is empty, so a nil that omits its key fails here.
     @Test func keysMatchRNColumnsEvenWhenNil() throws {
         let bareEntry = Entry(id: "1", date: "20260115", rawText: "", status: .ok, items: [], createdAt: created, updatedAt: updated)

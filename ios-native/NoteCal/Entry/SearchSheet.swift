@@ -27,6 +27,7 @@ struct SearchSheet: View {
     @State private var recents: [DatabaseSearchResult] = []
     @State private var picks: [SearchPick] = []
     @State private var detail: SearchPick?
+    @State private var mealDeletes = 0
     @State private var isBusy = false
     @State private var errorMessage: String?
 
@@ -41,18 +42,28 @@ struct SearchSheet: View {
                     results
                 }
             }
-            .listStyle(.plain)
+            .listStyle(.insetGrouped)
+            .scrollContentBackground(.hidden)
+            .background(Color(.systemGroupedBackground))
             .scrollDismissesKeyboard(.immediately)
             .overlay { if tab == .search { message } }
             .disabled(isBusy)
-            .searchable(text: tab == .search ? $query : $mealsQuery, isPresented: $isSearching, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search")
+            .searchable(text: tab == .search ? $query : $mealsQuery, isPresented: $isSearching, placement: .toolbar, prompt: tab == .search ? "Search foods" : "Search my meals")
+            .searchPresentationToolbarBehavior(.avoidHidingContent)
             .autocorrectionDisabled()
             .textInputAutocapitalization(.never)
             .navigationTitle("Search Foods")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close", systemImage: "xmark") { dismiss() } } }
-            // Not in the toolbar, which is hidden while the search field is active.
-            .safeAreaBar(edge: .top) { if addMealIngredient == nil { tabPicker } }
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Close", systemImage: "xmark") { dismiss() } }
+                if addMealIngredient == nil { ToolbarItem(placement: .principal) { tabPicker } }
+                if tab == .meals {
+                    ToolbarItem(placement: .primaryAction) { Button("New Meal", systemImage: "plus") { mealDraft = MealDraft() } }
+                }
+                DefaultToolbarItem(kind: .search, placement: .bottomBar)
+            }
+            .sensoryFeedback(.selection, trigger: tab)
+            .sensoryFeedback(.warning, trigger: mealDeletes)
             .pickTray(isShown: tab == .search && !picks.isEmpty) {
                 PickTray(items: picks.map { .init(id: $0.id, name: $0.name, kcal: $0.macros.kcal) }) { id in
                     detail = picks.first { $0.id == id }
@@ -79,8 +90,7 @@ struct SearchSheet: View {
     private var tabPicker: some View {
         Picker("Show", selection: $tab) { ForEach(Tab.allCases, id: \.self) { Text($0.rawValue) } }
             .pickerStyle(.segmented)
-            .padding(.horizontal)
-            .padding(.vertical, 8)
+            .frame(width: 210)
     }
 
     private var addToMeal: ((SearchPick) -> Void)? {
@@ -105,7 +115,7 @@ struct SearchSheet: View {
         case .results(let response):
             if !response.common.isEmpty { Section("Common Foods") { rows(response.common) } }
             if !response.branded.isEmpty { Section("Branded") { rows(response.branded) } }
-            if !response.isEmpty { SearchAttribution().listRowSeparator(.hidden) }
+            if !response.isEmpty { SearchAttribution().listRowBackground(Color.clear) }
         default: EmptyView()
         }
     }
@@ -113,8 +123,8 @@ struct SearchSheet: View {
     @ViewBuilder private var message: some View {
         switch phase {
         case .idle where recents.isEmpty && picks.isEmpty:
-            ContentUnavailableView("Search for item in database", systemImage: "magnifyingglass",
-                                   description: Text("Type a food name to search the nutrition database"))
+            ContentUnavailableView("Search Foods", systemImage: "magnifyingglass",
+                                   description: Text("Type a food or brand to see its calories"))
         case .searching: ProgressView("Searching...")
         case .results(let response) where response.isEmpty:
             ContentUnavailableView("No results found", systemImage: "magnifyingglass", description: Text("Try a different search term"))
@@ -162,6 +172,7 @@ struct SearchSheet: View {
 
     /// The store waits for the server after the local delete, so this does not block the list.
     private func deleteMeal(id: String) {
+        mealDeletes += 1
         Task {
             do { try await LibraryStore(session: session)?.deleteMeal(id: id) } catch {
                 Self.logger.error("Could not delete a meal: \(error.localizedDescription)")

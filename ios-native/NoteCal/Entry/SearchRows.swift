@@ -11,7 +11,7 @@ struct SearchResultRow: View {
         HStack {
             Button(action: onOpen) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(pick.name).lineLimit(1)
+                    Text(pick.name).font(.headline).lineLimit(1)
                     if let brand = pick.brand { Text(brand).font(.subheadline).foregroundStyle(.secondary).lineLimit(1) }
                     SavedEntriesMacros(macros: pick.macros)
                 }

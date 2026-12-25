@@ -1,0 +1,261 @@
+import NoteCalKit
+import SwiftUI
+
+/// Every step of the goal setup, for Settings and for the first run. Needs a `NavigationStack` around it.
+struct SetupView: View {
+    @Binding var flow: SetupFlow
+    let finishTitle: String
+    /// Leaves from the first step. Nil when there is nowhere to go back to.
+    let close: (() -> Void)?
+    let finish: () async -> Void
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @AccessibilityFocusState private var focus: SetupStep?
+    @ScaledMetric(relativeTo: .title2) private var captionHeight = 54
+    @State private var loading = SetupLoading.answers
+    @State private var tilt = 0.0
+    @State private var size = CGSize(width: 402, height: 600)
+    @State private var isFinishing = false
+
+    var body: some View {
+        VStack(spacing: 0) {
+            if let title = flow.step.title {
+                ZStack(alignment: .leading) {
+                    Text(title)
+                        .font(.title.bold())
+                        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+                        .accessibilityAddTraits(.isHeader)
+                        .accessibilityFocused($focus, equals: flow.step)
+                        .id(flow.step)
+                        .transition(textChange)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 28)
+                .readableWidth()
+                .transition(.opacity)
+            }
+            ZStack {
+                ruler
+                VStack(spacing: 0) {
+                    dots.layoutPriority(1)
+                    caption.layoutPriority(2)
+                    Spacer(minLength: 0)
+                    controls
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
+        .safeAreaBar(edge: .bottom) { continueButton }
+        .background(Color(.systemGroupedBackground))
+        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarBackButtonHidden()
+        .toolbar {
+            // An empty bar would collapse and move the dots.
+            ToolbarItem(placement: .principal) {
+                SetupProgressBar(progress: flow.progress).foregroundStyle(Color(.label)).opacity(flow.step == .loading ? 0 : 1)
+            }
+            if flow.step != .loading { ToolbarItem(placement: .cancellationAction) { backButton } }
+        }
+        .task(id: flow.step) { if flow.step == .loading { await load() } }
+        .onChange(of: flow.step) { focus = flow.step }
+        .onChange(of: announcement) { if let announcement { AccessibilityNotification.Announcement(announcement).post() } }
+        .sensoryFeedback(.impact(weight: .light), trigger: flow.step)
+        .sensoryFeedback(.impact(weight: .light), trigger: loading)
+    }
+
+    private var dots: some View {
+        DotField(shape: shape, stepIndex: min(flow.step.rawValue, SetupStep.loading.rawValue), tilt: flow.step == .activity ? 0 : tilt,
+                 staggers: flow.step == .loading, waveSpeed: flow.data.waveSpeed(for: flow.step))
+            // Draws at full size in the 392 pt between the title and the caption.
+            .padding(.top, -14)
+            // The activity wave swings lower than any other shape.
+            .padding(.bottom, flow.step == .activity ? 24 : -14)
+            .frame(minHeight: 110, maxHeight: min(size.width * 392 / 402, 600))
+            .geometryGroup()
+            .transaction { if reduceMotion { $0.animation = nil } }
+            .overlay {
+                if flow.step == .results, let goals {
+                    SetupTotal(calories: Int(goals.targetKcal)).accessibilityFocused($focus, equals: .results)
+                }
+            }
+    }
+
+    private var goals: UserGoals? { flow.data.goalsInput.map { GoalsCalculator.calculateGoals($0, now: .now) } }
+
+    private var shape: DotShape {
+        guard let goals else { return flow.data.dotShape(for: flow.step) }
+        return switch flow.step {
+        case .loading: loadingNumber.map(DotShape.number) ?? .globe
+        case .results: .ring(protein: goals.targetProtein * 4, fat: goals.targetFat * 9, carbs: goals.targetCarbs * 4)
+        default: flow.data.dotShape(for: flow.step)
+        }
+    }
+
+    private var loadingNumber: String? {
+        guard let goals else { return nil }
+        return switch loading {
+        case .answers: nil
+        case .rest: "\(Int(goals.bmr))"
+        case .week: "\(Int(goals.tdee))"
+        case .target: "\(Int(goals.targetKcal))"
+        }
+    }
+
+    private var loadingText: String {
+        switch loading {
+        case .answers: "Reading your answers"
+        case .rest: "burned at rest"
+        case .week: "with your week added"
+        case .target:
+            switch flow.data.goal {
+            case .lose: "cal a day to lose weight"
+            case .gain: "cal a day to gain weight"
+            default: "cal a day to hold steady"
+            }
+        }
+    }
+
+    private var announcement: String? {
+        flow.step == .loading ? [loadingNumber, loadingText].compactMap(\.self).joined(separator: " ") : nil
+    }
+
+    private func load() async {
+        let start = ContinuousClock.now
+        while true {
+            let elapsed = (ContinuousClock.now - start) / .seconds(1)
+            guard elapsed < SetupLoading.duration else { break }
+            let phase = SetupLoading(elapsed: elapsed)
+            if phase != loading { withAnimation(change) { loading = phase } }
+            do { try await Task.sleep(for: .milliseconds(30)) } catch { return }
+        }
+        move { $0.advance() }
+    }
+
+    private var caption: some View {
+        ZStack(alignment: .top) {
+            switch flow.step {
+            case .loading:
+                Text(loadingText)
+                    .font(.title2.weight(.semibold))
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, 28)
+                    .id(loading)
+                    .transition(textChange)
+                    // Numbers and the globe end well above the bottom of the dot area.
+                    .padding(.top, -40)
+            case .results:
+                if let goals { SetupResults(goals: goals, data: flow.data, isTight: size.height < 520).transition(.opacity) }
+            default:
+                SetupCaption(step: flow.step, data: $flow.data).id(flow.step).transition(textChange)
+            }
+        }
+        .frame(minHeight: captionHeight, alignment: .top)
+        .frame(maxWidth: .infinity)
+        .readableWidth()
+    }
+
+    @ViewBuilder private var ruler: some View {
+        let step = flow.step
+        if let ruler = flow.data.ruler(for: step), let title = step.rulerTitle {
+            let value = Binding { flow.data.rulerValue(for: step) } set: {
+                // A ruler still gliding while its step fades out must not change the answer.
+                if flow.step == step { flow.data.setRulerValue($0, for: step) }
+            }
+            SetupRulerControl(title: title, value: value, ruler: ruler, valueText: flow.data.spokenValue(for: step), tilt: $tilt)
+                .id([step.rawValue, flow.data.heightUnit == .metric ? 0 : 1, flow.data.weightUnit == .metric ? 0 : 1])
+                .transition(.opacity)
+        }
+    }
+
+    @ViewBuilder private var controls: some View {
+        if flow.step == .target {
+            SetupMonths(data: $flow.data).padding(.horizontal, 28).padding(.vertical, 8).readableWidth().transition(.opacity)
+        }
+        ZStack {
+            // The ruler behind draws its ticks here.
+            Color.clear
+            if flow.step == .sex {
+                WordChoice(options: [(.female, "Female"), (.male, "Male"), (.other, "Other")], selection: $flow.data.sex).transition(.opacity)
+            } else if flow.step == .goal {
+                WordChoice(options: [(.lose, "Lose"), (.maintain, "Maintain"), (.gain, "Gain")], selection: $flow.data.goal).transition(.opacity)
+            }
+        }
+        .padding(.horizontal, 22)
+        .frame(height: flow.step == .results ? 0 : 60)
+        .readableWidth()
+        .allowsHitTesting(flow.step == .sex || flow.step == .goal)
+    }
+
+    private var continueButton: some View {
+        Button {
+            if flow.step == .results { save() } else { move { $0.advance() } }
+        } label: {
+            Text(flow.step == .results ? finishTitle : "Continue").font(.headline).frame(maxWidth: .infinity, minHeight: 34)
+        }
+        .buttonStyle(.glassProminent)
+        .buttonBorderShape(.capsule)
+        .controlSize(.large)
+        .disabled(!flow.canAdvance || isFinishing || flow.step == .loading)
+        .padding(.horizontal, 24)
+        .padding(.vertical, 12)
+        .readableWidth()
+        // Keeps its space while loading, so the dots stay where they are.
+        .opacity(flow.step == .loading ? 0 : 1)
+        .accessibilityHidden(flow.step == .loading)
+    }
+
+    @ViewBuilder private var backButton: some View {
+        if flow.canGoBack {
+            Button("Back", systemImage: "chevron.backward") { move { $0.goBack() } }
+        } else if let close {
+            Button("Close", systemImage: "xmark", action: close)
+        }
+    }
+
+    private var change: Animation { reduceMotion ? .easeInOut(duration: 0.25) : .smooth(duration: 0.45) }
+    private var textChange: AnyTransition {
+        reduceMotion ? .opacity : .asymmetric(insertion: AnyTransition(.blurReplace).animation(.smooth(duration: 0.35).delay(0.12)),
+                                              removal: AnyTransition(.blurReplace).animation(.easeOut(duration: 0.18)))
+    }
+
+    private func move(_ change: (inout SetupFlow) -> Void) {
+        withAnimation(self.change) { change(&flow) }
+    }
+
+    private func save() {
+        isFinishing = true
+        Task {
+            await finish()
+            isFinishing = false
+        }
+    }
+}
+
+private extension SetupStep {
+    var title: String? {
+        switch self {
+        case .sex: "What's your sex?"
+        case .age: "How old are you?"
+        case .height: "How tall are you?"
+        case .weight: "What do you weigh?"
+        case .activity: "How active are you?"
+        case .goal: "What's your goal?"
+        case .target: "Where to?"
+        case .health, .loading, .results: nil
+        }
+    }
+
+    var rulerTitle: String? {
+        switch self {
+        case .age: "Age"
+        case .height: "Height"
+        case .weight: "Weight"
+        case .activity: "Activity level"
+        case .target: "Target weight"
+        case .sex, .goal, .health, .loading, .results: nil
+        }
+    }
+}

@@ -13,22 +13,8 @@ public enum WaterUnits {
         }
     }
 
-    public struct WaterPreset: Equatable, Sendable, Identifiable {
-        public let id: String
-        public let label: String
-        public let amountMl: Double
-        public let displayValue: Double
-        public let displayUnit: WaterUnit
-    }
-
-    public static let presets: [WaterPreset] = [
-        WaterPreset(id: "glass", label: "Glass", amountMl: 250, displayValue: 250, displayUnit: .ml),
-        WaterPreset(id: "cup", label: "Cup", amountMl: 240, displayValue: 240, displayUnit: .ml),
-        WaterPreset(id: "mug", label: "Mug", amountMl: 350, displayValue: 350, displayUnit: .ml),
-        WaterPreset(id: "bottle", label: "Bottle", amountMl: 500, displayValue: 500, displayUnit: .ml),
-        WaterPreset(id: "sports", label: "Sports", amountMl: 750, displayValue: 750, displayUnit: .ml),
-        WaterPreset(id: "bigBottle", label: "Big Bottle", amountMl: 1000, displayValue: 1, displayUnit: .L),
-    ]
+    /// The amount a water log starts with.
+    public static let glassMl = 250.0
 
     public static func normalizeWaterUnit(_ raw: String) -> WaterUnit? {
         switch raw.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() {

@@ -28,7 +28,7 @@ struct GoalsPopupView: View {
                     }
                     .scrollBounceBehavior(.basedOnSize)
                     .toolbar {
-                        ToolbarItem(placement: .primaryAction) { glassButton("Edit", "pencil") { showsSettings = true } }
+                        ToolbarItem(placement: .primaryAction) { GlassIconButton("Edit", "pencil") { showsSettings = true } }
                             .sharedBackgroundVisibility(.hidden)
                     }
                 } else {
@@ -44,7 +44,7 @@ struct GoalsPopupView: View {
             .navigationTitle("Daily Progress")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { glassButton("Close", "xmark") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { GlassIconButton("Close", "xmark") { dismiss() } }
                     .sharedBackgroundVisibility(.hidden)
             }
         }
@@ -53,17 +53,6 @@ struct GoalsPopupView: View {
         .presentationBackground(Color(.systemGroupedBackground))
         .sensoryFeedback(.impact(weight: .light), trigger: showsSettings)
         .sheet(isPresented: $showsSettings) { SettingsView(opening: goals.isEmpty ? .goalsSetup : .nutritionTargets) }
-    }
-
-    /// The toolbar's own glass turns flat grey in a sheet this short.
-    private func glassButton(_ title: String, _ symbol: String, action: @escaping () -> Void) -> some View {
-        Button(title, systemImage: symbol, action: action)
-            .labelStyle(.iconOnly)
-            .font(.title3)
-            .frame(width: 44, height: 44)
-            .contentShape(.circle)
-            .glassEffect(.regular.tint(.white.opacity(0.7)).interactive(), in: .circle)
-            .buttonStyle(.plain)
     }
 }
 

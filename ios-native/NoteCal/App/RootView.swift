@@ -68,7 +68,7 @@ private struct SignedInView: View {
         if !goals.isEmpty {
             HomeView()
         } else if session.firstSyncDone {
-            OnboardingView()
+            NavigationStack { OnboardingView() }
         } else {
             SplashPlaceholder()
         }

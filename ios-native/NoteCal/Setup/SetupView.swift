@@ -72,7 +72,8 @@ struct SetupView: View {
             .padding(.top, -14)
             // The activity wave swings lower than any other shape.
             .padding(.bottom, flow.step == .activity ? 24 : -14)
-            .frame(minHeight: 110, maxHeight: min(size.width * 392 / 402, 600))
+            // A wave runs to both edges of an iPad.
+            .frame(minHeight: 110, maxHeight: min(size.width * 392 / 402, flow.step == .activity || flow.step == .goal ? .infinity : 600))
             .geometryGroup()
             .transaction { if reduceMotion { $0.animation = nil } }
             .overlay {
@@ -152,7 +153,7 @@ struct SetupView: View {
                 SetupCaption(step: flow.step, data: $flow.data).id(flow.step).transition(textChange)
             }
         }
-        .frame(minHeight: captionHeight, alignment: .top)
+        .frame(minHeight: flow.step == .health ? 0 : captionHeight, alignment: .top)
         .frame(maxWidth: .infinity)
         .readableWidth()
     }
@@ -173,6 +174,14 @@ struct SetupView: View {
     @ViewBuilder private var controls: some View {
         if flow.step == .target {
             SetupMonths(data: $flow.data).padding(.horizontal, 28).padding(.vertical, 8).readableWidth().transition(.opacity)
+        } else if flow.step == .health {
+            HealthConnectStep()
+                // Leaves room for the globe on a small phone.
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                .padding(.horizontal, 28)
+                .padding(.vertical, 12)
+                .readableWidth()
+                .transition(.opacity)
         }
         ZStack {
             // The ruler behind draws its ticks here.
@@ -184,7 +193,7 @@ struct SetupView: View {
             }
         }
         .padding(.horizontal, 22)
-        .frame(height: flow.step == .results ? 0 : 60)
+        .frame(height: flow.step == .health || flow.step == .results ? 0 : 60)
         .readableWidth()
         .allowsHitTesting(flow.step == .sex || flow.step == .goal)
     }
@@ -244,7 +253,8 @@ private extension SetupStep {
         case .activity: "How active are you?"
         case .goal: "What's your goal?"
         case .target: "Where to?"
-        case .health, .loading, .results: nil
+        case .health: "Connect Apple Health?"
+        case .loading, .results: nil
         }
     }
 

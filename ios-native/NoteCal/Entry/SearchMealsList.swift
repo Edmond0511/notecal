@@ -34,10 +34,7 @@ struct SearchMealsList: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .contentShape(.rect)
                 }
-                Button("Add \(meal.name)", systemImage: "plus.circle") { onLog(meal.id) }
-                    .labelStyle(.iconOnly)
-                    .font(.title2)
-                    .foregroundStyle(.secondary)
+                Button { onLog(meal.id) } label: { PickMark() }.accessibilityLabel("Add \(meal.name)")
             }
             .buttonStyle(.plain)
             .swipeActions {

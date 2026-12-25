@@ -15,6 +15,8 @@ struct HomePreview: View {
     chipotle bowl chicken white rice black beans corn salsa guac no cheese
     """
 
+    private static let saved = ["Banana", "Orange juice (OJ)", "Big Mac", "Scrambled eggs and toast", "Chipotle chicken burrito bowl"]
+
     var isPro = true
     @State private var session: AppSession?
 
@@ -28,7 +30,17 @@ struct HomePreview: View {
                 try? await GoalsStore(session: session)?.setManualTargets(ManualTargets(kcal: 2000, protein: 150, fat: 65, carbs: 200))
                 try? await EntryStore(session: session)?.applyDocument(date: DayKeys.key(for: .now), content: Self.note)
                 self.session = session
+                // Not in this task, which ends with the splash screen.
+                Task { await Self.saveFoods(session) }
             }
+        }
+    }
+
+    private static func saveFoods(_ session: AppSession) async {
+        for text in saved {
+            guard let answer = try? await PreviewNutrition().resolve(text: text) else { continue }
+            let entry = Entry(id: text, date: "", rawText: text, inlineKcal: answer.totals.kcal, status: .ok, items: answer.resolved, createdAt: .now, updatedAt: .now)
+            try? await LibraryStore(session: session)?.saveEntry(entry)
         }
     }
 

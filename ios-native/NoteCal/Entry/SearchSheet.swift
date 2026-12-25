@@ -38,11 +38,11 @@ struct SearchSheet: View {
                         run { try await LibraryStore(session: session)?.useMeal(id: id, date: date) }
                     } onDelete: { deleteMeal(id: $0) }
                 } else {
-                    if !picks.isEmpty { SearchSelectionStrip(picks: $picks) { detail = $0 } }
                     results
                 }
             }
             .listStyle(.plain)
+            .scrollDismissesKeyboard(.immediately)
             .overlay { if tab == .search { message } }
             .disabled(isBusy)
             .searchable(text: tab == .search ? $query : $mealsQuery, isPresented: $isSearching, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search")
@@ -53,7 +53,14 @@ struct SearchSheet: View {
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close", systemImage: "xmark") { dismiss() } } }
             // Not in the toolbar, which is hidden while the search field is active.
             .safeAreaBar(edge: .top) { if addMealIngredient == nil { tabPicker } }
-            .safeAreaBar(edge: .bottom) { if tab == .search, !picks.isEmpty { SearchAddButton(title: "Add") { log(picks) }.disabled(isBusy) } }
+            .pickTray(isShown: tab == .search && !picks.isEmpty) {
+                PickTray(items: picks.map { .init(id: $0.id, name: $0.name, kcal: $0.macros.kcal) }) { id in
+                    detail = picks.first { $0.id == id }
+                } onRemove: { id in
+                    picks.removeAll { $0.id == id }
+                } onAdd: { log(picks) }
+                    .disabled(isBusy)
+            }
             .navigationDestination(item: $detail) { pick in
                 SearchDetailView(pick: pick, buttonTitle: buttonTitle(for: pick), onAddToMeal: addToMeal, onAdd: finish)
                     .navigationTitle("Search Foods")
@@ -121,6 +128,7 @@ struct SearchSheet: View {
             SearchResultRow(pick: SearchPick(result), isSelected: picks.contains { $0.isSameFood(as: result) }) {
                 prepare(result) { detail = $0 }
             } onToggle: {
+                UIApplication.shared.endEditing()
                 if picks.contains(where: { $0.isSameFood(as: result) }) {
                     picks.removeAll { $0.isSameFood(as: result) }
                 } else {

@@ -4,7 +4,7 @@ import Foundation
 public struct DotCamera: Sendable {
     public private(set) var isSettled = false
 
-    private var yaw = Spring(), pitch = Spring(), lift = Spring()
+    private var yaw = Spring(), pitch = Spring(), lift = Spring(), evenness = Spring()
     private var turning = Spring(), drag = Spring(), spinSpeed = Spring(), sway = Spring()
     private var push = 0.0, spin = 0.0, clock = 0.0, sinceChange = 0.0
     private var kind = DotSwarm.Kind.symbol
@@ -43,24 +43,25 @@ public struct DotCamera: Sendable {
         yaw.step(dt, to: pose.yaw, stiffness: 40, damping: 12.6)
         pitch.step(dt, to: pose.pitch, stiffness: 40, damping: 12.6)
         lift.step(dt, to: pose.lift, stiffness: 40, damping: 12.6)
+        evenness.step(dt, to: pose.evenness, stiffness: 40, damping: 12.6)
         push = abs(push) < 0.001 ? 0 : push * exp(-5 * dt)
         turning.step(dt, to: push, stiffness: 38, damping: 12.3)
         drag.step(dt, to: tilt, stiffness: 60, damping: 15.5)
-        // The sway fades after 5 s so the view can stop its clock.
-        let sways = kind == .globe || kind == .wave || sinceChange < 5
+        // Shapes that stand still stop swaying after 5 s, so the view can stop its clock.
+        let sways = kind == .wave || kind == .globe || sinceChange < 5
         sway.step(dt, to: sways ? 1 : 0, stiffness: 5, damping: 4.6)
 
         spinSpeed.step(dt, to: kind == .globe ? 3.4 : 0, stiffness: 30, damping: 11)
         spin += spinSpeed.value * dt
         aim()
         isSettled = sway.value == 0 && spinSpeed.value == 0 && kind != .globe && push == 0
-            && yaw.isResting && pitch.isResting && lift.isResting && turning.isResting && drag.isResting
+            && yaw.isResting && pitch.isResting && lift.isResting && evenness.isResting && turning.isResting && drag.isResting
     }
 
     public mutating func snap(kind: DotSwarm.Kind) {
         let pose = Self.pose(kind)
         self.kind = kind
-        (yaw, pitch, lift) = (Spring(pose.yaw), Spring(pose.pitch), Spring(pose.lift))
+        (yaw, pitch, lift, evenness) = (Spring(pose.yaw), Spring(pose.pitch), Spring(pose.lift), Spring(pose.evenness))
         (turning, drag, spinSpeed, sway) = (Spring(), Spring(), Spring(), Spring())
         (push, spin, clock, sinceChange) = (0, 0, 0, 0)
         aim()
@@ -73,7 +74,9 @@ public struct DotCamera: Sendable {
         let y = point.y * pitchAxis.x - turned * pitchAxis.y
         let z = point.y * pitchAxis.y + turned * pitchAxis.x
         let scale = 640 / (640 + z)
-        return (x * scale, y * scale, min(max((52 + lift.value - z) / 21 / 4, 0), 1))
+        // Digits at both ends of a turned number stay equally dark.
+        let shade = z + point.x * yawAxis.y * evenness.value
+        return (x * scale, y * scale, min(max((52 + lift.value - shade) / 21 / 4, 0), 1))
     }
 
     private mutating func aim() {
@@ -83,12 +86,12 @@ public struct DotCamera: Sendable {
         pitchAxis = SIMD2(cos(pitch.value), sin(pitch.value))
     }
 
-    private static func pose(_ kind: DotSwarm.Kind) -> (yaw: Double, pitch: Double, lift: Double) {
+    private static func pose(_ kind: DotSwarm.Kind) -> (yaw: Double, pitch: Double, lift: Double, evenness: Double) {
         switch kind {
-        case .symbol, .number: (0.09, 0.1, 24)
-        case .wave: (0.5, 0.6, 0)
-        case .globe: (0.09, 0.1, 0)
-        case .ring: (0.2, -0.16, 0)
+        case .symbol, .number: (0.13, 0.1, 6, 1)
+        case .wave: (0.5, 0.6, 0, 0)
+        case .globe: (0.09, 0.1, 0, 0)
+        case .ring: (0.2, -0.16, 0, 0)
         }
     }
 }

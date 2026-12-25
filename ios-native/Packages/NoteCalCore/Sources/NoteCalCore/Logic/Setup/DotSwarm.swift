@@ -105,15 +105,22 @@ public struct DotSwarm: Sendable {
         var result = targetIndex
         var dots = Array(positions.indices), open = Array(points.indices)
         if let keys, let newKeys {
-            var dotForKey: [Int: Int] = [:]
-            for dot in dots { dotForKey[keys[targetIndex[dot]]] = dot }
-            var kept = Set<Int>()
-            open.removeAll { index in
-                guard let dot = dotForKey.removeValue(forKey: newKeys[index]) else { return false }
-                result[dot] = index
-                kept.insert(dot)
-                return true
+            var dotAt = targetIndex
+            for dot in dots { dotAt[targetIndex[dot]] = dot }
+            let places = Dictionary(grouping: keys.indices) { keys[$0] }
+            var kept = Set<Int>(), taken = Set<Int>()
+            for (key, newPlaces) in Dictionary(grouping: newKeys.indices, by: { newKeys[$0] }) {
+                guard let oldPlaces = places[key] else { continue }
+                // An equal digit can have a few more or fewer dots, so spread the difference along it.
+                let shared = min(oldPlaces.count, newPlaces.count)
+                for step in 0..<shared {
+                    let dot = dotAt[oldPlaces[step * oldPlaces.count / shared]], index = newPlaces[step * newPlaces.count / shared]
+                    result[dot] = index
+                    kept.insert(dot)
+                    taken.insert(index)
+                }
             }
+            open.removeAll(where: taken.contains)
             dots.removeAll(where: kept.contains)
         }
         let isRound = newKind == .ring || newKind == .globe || (newKind != .wave && (kind == .ring || kind == .globe))

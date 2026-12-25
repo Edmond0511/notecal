@@ -12,8 +12,8 @@ struct DotSwarmTests {
     /// Three 100 dot blocks stand in for digits: the first two stay, the last one changes.
     static let before = block(x: -165, width: 90, dots: 100) + block(x: -45, width: 90, dots: 100) + block(x: 75, width: 90, dots: 100)
     private static let after = block(x: -165, width: 90, dots: 100) + block(x: -45, width: 90, dots: 100) + block(x: 100, width: 40, dots: 100)
-    private static let keysBefore = Array(0..<count)
-    private static let keysAfter = Array(0..<200) + Array(2000..<2100)
+    private static let keysBefore = (0..<count).map { $0 / 100 }
+    private static let keysAfter = (0..<count).map { $0 < 200 ? $0 / 100 : 9 }
 
     static let globe = (0..<count).map { index -> SIMD3<Double> in
         let y = 1 - 2 * (Double(index) + 0.5) / Double(count), radius = (1 - y * y).squareRoot(), angle = Double(index) * 2.39996
@@ -63,6 +63,18 @@ struct DotSwarmTests {
             if frame == 9 { #expect((Self.largestGap(swarm, Self.after) > 20) == staggered) }
             #expect((0..<200).allSatisfy { Self.distance(swarm.positions[$0], Self.before[$0]) < 0.01 })
         }
+    }
+
+    @Test(arguments: [("28", "29"), ("20", "21"), ("173", "174"), ("170", "171"), ("5'10\"", "5'11\"")])
+    func unchangedDigitsKeepTheirDots(from: String, to: String) throws {
+        let old = DotShape.number(from).layout(), new = DotShape.number(to).layout()
+        let oldKeys = try #require(old.keys), newKeys = try #require(new.keys)
+        var swarm = DotSwarm(points: old.points, keys: oldKeys, kind: .number)
+        swarm.move(to: new.points, keys: newKeys, kind: .number)
+        #expect(swarm.targetIndex.sorted() == Array(0..<DotShape.count))
+        let shifts = old.points.indices.filter { oldKeys[$0] == oldKeys[0] && newKeys[swarm.targetIndex[$0]] == oldKeys[0] }
+            .map { hypot(old.points[$0].x - new.points[swarm.targetIndex[$0]].x, old.points[$0].y - new.points[swarm.targetIndex[$0]].y) }
+        #expect(shifts.max()! < 0.01)
     }
 
     @Test func numbersTakeShortPaths() {

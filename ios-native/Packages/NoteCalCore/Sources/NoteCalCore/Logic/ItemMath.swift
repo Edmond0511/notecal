@@ -47,6 +47,30 @@ public enum ItemMath {
         }
     }
 
+    /// What a person can change by hand.
+    public enum Edit: Equatable, Sendable {
+        case nutrient(Nutrient, Double)
+        case quantity(Quantity)
+        case revert(Nutrient), revertAll
+
+        /// Whether the calories of the whole entry have to be added up again.
+        var changesKcal: Bool {
+            switch self {
+            case .nutrient(let nutrient, _), .revert(let nutrient): nutrient == .kcal
+            case .quantity, .revertAll: true
+            }
+        }
+
+        func applied(to item: FoodItem) -> FoodItem {
+            switch self {
+            case .nutrient(let nutrient, let value): ItemMath.setting(nutrient, to: value, in: item)
+            case .quantity(let quantity): ItemMath.setting(quantity, in: item)
+            case .revert(let nutrient): ItemMath.reverting(nutrient, in: item)
+            case .revertAll: ItemMath.revertingAll(item)
+            }
+        }
+    }
+
     /// The first edit keeps the calculated values for a revert.
     public static func setting(_ nutrient: Nutrient, to value: Double, in item: FoodItem) -> FoodItem {
         guard value.isFinite, value >= 0 else { return item }
@@ -152,6 +176,23 @@ public enum ItemMath {
                              potassium: old.potassium.map(whole), water: old.water.map(whole))
         (item.servings, item.originalMacros) = (servings, nil)
         return item
+    }
+}
+
+extension Entry {
+    /// False when nothing changed.
+    @discardableResult public mutating func apply(_ edit: ItemMath.Edit, toItem id: String) -> Bool {
+        changeItem(id, changesKcal: edit.changesKcal, edit.applied)
+    }
+
+    /// `inlineKcal` can differ from the sum of the items, so an edit that leaves the calories alone keeps it. False when nothing changed.
+    @discardableResult public mutating func changeItem(_ id: String, changesKcal: Bool = true, _ change: (FoodItem) -> FoodItem) -> Bool {
+        guard let index = items.firstIndex(where: { $0.id == id }) else { return false }
+        let item = change(items[index])
+        guard item != items[index] else { return false }
+        items[index] = item
+        if changesKcal { inlineKcal = ItemMath.total(.kcal, of: items) }
+        return true
     }
 }
 

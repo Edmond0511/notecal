@@ -44,35 +44,35 @@ import Testing
 
     @Test func calorieEditsUpdateTheEntryAndMarkIt() async throws {
         let (session, store) = try await launch()
-        try await store.setNutrient(.kcal, to: 250, entryID: "e", itemID: "a")
+        try await store.apply(.nutrient(.kcal, 250), entryID: "e", itemID: "a")
         let edited = try entry(session)
         #expect(edited.inlineKcal == 350 && edited.items[0].originalMacros == macros && edited.updatedAt > .distantPast)
         #expect(try marks() == [["e"], ["e"]])
-        try await store.revertNutrient(.kcal, entryID: "e", itemID: "a")
+        try await store.apply(.revert(.kcal), entryID: "e", itemID: "a")
         #expect(try entry(session).inlineKcal == 200 && entry(session).items[0].originalMacros == nil)
     }
 
     @Test func otherNutrientsKeepTheEntryCalories() async throws {
         let (session, store) = try await launch()
-        try await store.setNutrient(.protein, to: 30, entryID: "e", itemID: "a")
+        try await store.apply(.nutrient(.protein, 30), entryID: "e", itemID: "a")
         #expect(try entry(session).inlineKcal == 210 && entry(session).items[0].macros.protein == 30)
-        try await store.revertAll(entryID: "e", itemID: "a")
+        try await store.apply(.revertAll, entryID: "e", itemID: "a")
         #expect(try entry(session).inlineKcal == 200 && entry(session).items[0].macros == macros)
     }
 
     @Test func quantityRescalesOneItem() async throws {
         let (session, store) = try await launch()
-        try await store.setQuantity(.weight(150, .g), entryID: "e", itemID: "b")
+        try await store.apply(.quantity(.weight(150, .g)), entryID: "e", itemID: "b")
         let changed = try entry(session)
         #expect(changed.items.map(\.macros.kcal) == [100, 150] && changed.inlineKcal == 250 && changed.items[1].qty == 150)
     }
 
     @Test func nothingIsMarkedWithoutAChange() async throws {
         let (session, store) = try await launch()
-        try await store.revertAll(entryID: "e", itemID: "a")
-        try await store.setQuantity(.weight(100, .g), entryID: "e", itemID: "a")
-        try await store.setQuantity(.servings(2), entryID: "e", itemID: "missing")
-        try await store.setQuantity(.servings(2), entryID: "missing", itemID: "a")
+        try await store.apply(.revertAll, entryID: "e", itemID: "a")
+        try await store.apply(.quantity(.weight(100, .g)), entryID: "e", itemID: "a")
+        try await store.apply(.quantity(.servings(2)), entryID: "e", itemID: "missing")
+        try await store.apply(.quantity(.servings(2)), entryID: "missing", itemID: "a")
         #expect(try marks() == [[], []] && entry(session).updatedAt == .distantPast)
     }
 
@@ -85,7 +85,7 @@ import Testing
             #expect(item.id == "a" && feedback == "Wrong food")
             return reply
         }
-        try await store.setNutrient(.fat, to: 9, entryID: "e", itemID: "a")
+        try await store.apply(.nutrient(.fat, 9), entryID: "e", itemID: "a")
         try await store.correctItem(entryID: "e", itemID: "a", feedback: "Wrong food")
         let (entry, item) = (try entry(session), try entry(session).items[0])
         #expect(entry.inlineKcal == 400 && item.label == "Pie" && item.qty == 200 && item.unit == "g" && item.confidence == 0.7)
@@ -112,6 +112,16 @@ import Testing
         let item = try entry(session).items[0]
         #expect(item.label == "a" && item.confidence == 0.9)
         #expect(item.reasoning == NutritionReasoning(interpretation: "why", assumptions: ["raw"], dataSource: "USDA"))
+    }
+
+    @Test func correctsAFoodThatIsNotSaved() async throws {
+        let reply = try response(#"{"correctedMacros":{"kcal":300,"protein":1,"fat":2,"carbs":3},"correctedLabel":"Pie","explanation":"why"}"#)
+        let (session, store) = try await launch { _, _ in reply }
+        var draft = try entry(session)
+        draft.id = "draft"
+        let change = try await store.correction(of: draft.items[0], feedback: "x")
+        #expect(draft.changeItem("a", change) && draft.items[0].label == "Pie" && draft.inlineKcal == 400)
+        #expect(try marks() == [[], []] && entry(session).items[0].label == "a")
     }
 
     @Test func failedCorrectionsChangeNothing() async throws {

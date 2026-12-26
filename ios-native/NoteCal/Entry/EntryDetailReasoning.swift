@@ -4,15 +4,13 @@ import SwiftUI
 struct EntryDetailReasoning: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let reasoning: NutritionReasoning
-    let source: FoodSource
     @State private var isExpanded = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             if !reasoning.interpretation.isEmpty { block("Summary") { Text(summary) } }
             if let text = reasoning.dataSource, !text.isEmpty, text != "No source available" {
-                // The fatsecret pill is its own required attribution.
-                block(source == .fs ? nil : "Source") { sources(SourceText.parts(of: text)) }
+                block("Source") { sources(SourceText.parts(of: text)) }
             }
             if !reasoning.assumptions.isEmpty {
                 Button { withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.25)) { isExpanded.toggle() } } label: {
@@ -43,9 +41,9 @@ struct EntryDetailReasoning: View {
         return items.count > 1 ? items.map { "• \($0)" }.joined(separator: "\n") : items.joined()
     }
 
-    private func block(_ title: String?, @ViewBuilder content: () -> some View) -> some View {
+    private func block(_ title: String, @ViewBuilder content: () -> some View) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            if let title { Text(title).foregroundStyle(.secondary) }
+            Text(title).foregroundStyle(.secondary)
             content()
         }
     }
@@ -133,7 +131,6 @@ struct EntryDetailConfidence: View {
     List {
         EntryDetailReasoning(
             reasoning: NutritionReasoning(interpretation: "One medium apple.", assumptions: ["Raw", "With skin"],
-                                          dataSource: "[USDA](https://fdc.nal.usda.gov/food/1)", confidenceExplanation: "Common food."),
-            source: .ai)
+                                          dataSource: "[USDA](https://fdc.nal.usda.gov/food/1)", confidenceExplanation: "Common food."))
     }
 }

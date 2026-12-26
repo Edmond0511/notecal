@@ -185,7 +185,7 @@ struct SourceTextTests {
 
     @Test(arguments: [
         ("https://fdc.nal.usda.gov/x", "USDA FDC"), ("https://www.usda.gov", "USDA"), ("https://example.com", "Example"),
-        ("https://platform.fatsecret.com", "Powered by fatsecret Platform API"), ("https://www.chipotle.com/menu", "Chipotle"),
+        ("https://platform.fatsecret.com", "FatSecret"), ("https://www.chipotle.com/menu", "Chipotle"),
         ("https://notusda.gov", "Notusda"), ("https://localhost", "localhost"),
     ])
     func labels(url: String, expected: String) throws {

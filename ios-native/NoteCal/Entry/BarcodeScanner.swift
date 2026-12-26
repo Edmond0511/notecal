@@ -1,4 +1,5 @@
 import AVFoundation
+import NoteCalKit
 import os
 import SwiftUI
 import VisionKit
@@ -38,7 +39,8 @@ struct BarcodeScanner: UIViewControllerRepresentable {
 
         private func report(_ items: [RecognizedItem]) {
             for case .barcode(let barcode) in items {
-                if let code = barcode.payloadStringValue { return onScan(code) }
+                guard let code = barcode.payloadStringValue else { continue }
+                return onScan(barcode.observation.symbology == .upce ? Barcode.upcA(fromUPCE: code) ?? code : code)
             }
         }
     }

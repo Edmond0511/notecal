@@ -10,12 +10,18 @@ struct RulerPicker: View {
     @Binding var tilt: Double
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var position = ScrollPosition()
+    @State private var position: ScrollPosition
     @State private var offset: Double?
     @State private var phase = ScrollPhase.idle
     @State private var lastMove = ContinuousClock.now
     /// The last value set from here, so only changes from outside make the ticks glide.
     @State private var ownValue: Int?
+
+    init(label: String, value: Binding<Int>, ruler: SetupRuler, valueText: String, tilt: Binding<Double>) {
+        (self.label, self.ruler, self.valueText) = (label, ruler, valueText)
+        (_value, _tilt) = (value, tilt)
+        _position = State(initialValue: ScrollPosition(x: Self.offset(of: value.wrappedValue, on: ruler)))
+    }
 
     var body: some View {
         ScrollView(.horizontal) {
@@ -32,7 +38,6 @@ struct RulerPicker: View {
         }
         .overlay(alignment: .bottom) { ticks }
         .frame(minHeight: 50)
-        .onAppear { position.scrollTo(x: restingOffset) }
         // Leaving mid-move cancels the task below, which would leave the dots tilted.
         .onDisappear { (tilt, phase) = (0, .idle) }
         .onChange(of: value) { if value != ownValue { glide() } }
@@ -56,7 +61,7 @@ struct RulerPicker: View {
     }
 
     private var travel: Double { Double(ruler.range.count - 1) * ruler.spacing }
-    private var restingOffset: Double { Double(clamped(value) - ruler.range.lowerBound) * ruler.spacing }
+    private var restingOffset: Double { Self.offset(of: value, on: ruler) }
     private var isDragged: Bool { phase == .interacting || phase == .decelerating }
 
     private var ticks: some View {
@@ -102,7 +107,11 @@ struct RulerPicker: View {
         if let offset, abs(offset - restingOffset) > 0.5 { glide() }
     }
 
-    private func clamped(_ tick: Int) -> Int { min(max(tick, ruler.range.lowerBound), ruler.range.upperBound) }
+    private func clamped(_ tick: Int) -> Int { Self.clamped(tick, to: ruler) }
+
+    private static func clamped(_ tick: Int, to ruler: SetupRuler) -> Int { min(max(tick, ruler.range.lowerBound), ruler.range.upperBound) }
+
+    private static func offset(of value: Int, on ruler: SetupRuler) -> Double { Double(clamped(value, to: ruler) - ruler.range.lowerBound) * ruler.spacing }
 }
 
 private struct TickSnapping: ScrollTargetBehavior {

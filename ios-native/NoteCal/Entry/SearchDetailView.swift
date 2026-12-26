@@ -1,11 +1,11 @@
-import Charts
 import NoteCalKit
 import SwiftUI
 
-/// Amount and macros of one food, shared by search and the barcode scanner.
+/// Amount and macros of one food, shared by search and the meal builder.
 struct SearchDetailView: View {
-    private typealias Nutrient = (label: String, value: WritableKeyPath<EntryBuilders.MacroOverrides, Double?>)
+    private enum Choice: Hashable { case serving(String), portion(Int) }
 
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State var pick: SearchPick
     var buttonTitle = "Add"
     var onAddToMeal: ((SearchPick) -> Void)?
@@ -13,159 +13,173 @@ struct SearchDetailView: View {
     var onRemove: (() -> Void)?
     let onAdd: (SearchPick) -> Void
 
-    @State private var editing: Nutrient?
+    @State private var editing: ItemMath.Nutrient?
     @State private var editText = ""
     @State private var showsFacts = false
+    @State private var steps = 0
     @FocusState private var isAmountFocused: Bool
 
     var body: some View {
-        Form {
-            Section {
-                VStack(alignment: .leading, spacing: 4) {
-                    if let brand = pick.brand { Text(brand).font(.subheadline).foregroundStyle(.secondary) }
-                    Text(pick.name).font(.title3.weight(.semibold))
+        ScrollView {
+            VStack(spacing: 12) {
+                VStack(spacing: 16) {
+                    if pick.amount.isScalable {
+                        amountRow
+                    } else if let serving = pick.servings.first {
+                        LabeledContent("Amount", value: serving.description)
+                    }
+                    if !choices.isEmpty { EntryDetailChips(choices: choices, selection: selection, title: title, onSelect: select) }
                 }
-                servingPills
-                if pick.amount.isScalable { amountRow }
-            }
-            Section {
-                nutrition
-            } header: {
+                .detailCard()
                 HStack {
-                    Text("Nutrition")
+                    Text("Nutrition").font(.headline)
                     Spacer()
-                    Button("See All") { showsFacts = true }.font(.subheadline).textCase(nil)
+                    Button("See All") { showsFacts = true }.font(.subheadline).buttonStyle(.plain).tapArea(top: 12, leading: 12, bottom: 12, trailing: 12)
                 }
+                .padding(.horizontal)
+                .padding(.top, 12)
+                MacroSummary(macros: pick.macros, onEdit: edit).detailCard()
             }
-            if let onAddToMeal { Button("Add to meal", systemImage: "fork.knife") { onAddToMeal(pick) } }
-            if let onRemove {
-                Button("Remove from Meal", systemImage: "trash", role: .destructive, action: onRemove).foregroundStyle(.red)
-            }
-            Section {} footer: { SearchAttribution() }
+            .padding(.horizontal)
+            .padding(.vertical, 8)
+            .readableWidth()
         }
+        .background(Color(.systemGroupedBackground))
+        .scrollBounceBehavior(.basedOnSize)
         .scrollDismissesKeyboard(.interactively)
-        .safeAreaBar(edge: .bottom) { SearchAddButton(title: buttonTitle) { onAdd(pick) } }
+        .safeAreaBar(edge: .bottom) {
+            VStack(spacing: 0) {
+                if !isAmountFocused { SearchAttribution() }
+                SearchAddButton(title: buttonTitle) { onAdd(pick) }
+            }
+        }
+        .navigationTitle(pick.name)
+        .navigationBarTitleDisplayMode(.inline)
         .toolbar {
+            ToolbarItem(placement: .principal) {
+                VStack(spacing: 0) {
+                    Text(pick.name).font(.headline).lineLimit(pick.brand == nil ? 2 : 1).minimumScaleFactor(0.8)
+                    if let brand = pick.brand { Text(brand).font(.caption).foregroundStyle(.secondary).lineLimit(1) }
+                }
+                .multilineTextAlignment(.center)
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isHeader)
+            }
+            if let onAddToMeal {
+                ToolbarItem(placement: .primaryAction) { Button("Add to Meal", systemImage: "fork.knife") { onAddToMeal(pick) } }
+            }
+            if let onRemove {
+                ToolbarItem(placement: .primaryAction) { Button("Remove from Meal", systemImage: "trash", action: onRemove) }
+            }
             ToolbarItemGroup(placement: .keyboard) {
                 Spacer()
                 Button("Done") { isAmountFocused = false }
             }
         }
-        .alert(editing?.label ?? "", isPresented: Binding { editing != nil } set: { if !$0 { editing = nil } }, presenting: editing) { nutrient in
-            TextField(nutrient.label, text: $editText).keyboardType(.decimalPad)
+        .alert(editing?.title ?? "", isPresented: Binding { editing != nil } set: { if !$0 { editing = nil } }, presenting: editing) { nutrient in
+            TextField(nutrient.title, text: $editText).keyboardType(.decimalPad)
             Button("Save") {
-                if let value = Double(editText.replacingOccurrences(of: ",", with: ".")), value >= 0 { pick.overrides[keyPath: nutrient.value] = value }
+                if let value = Double(editText.replacingOccurrences(of: ",", with: ".")), value >= 0 { pick.overrides[keyPath: Self.override(nutrient)] = value }
             }
-            if pick.overrides[keyPath: nutrient.value] != nil {
-                Button("Revert to calculated") { pick.overrides[keyPath: nutrient.value] = nil }
+            if pick.overrides[keyPath: Self.override(nutrient)] != nil {
+                Button("Revert to calculated") { pick.overrides[keyPath: Self.override(nutrient)] = nil }
             }
             Button("Cancel", role: .cancel) {}
         }
         .sheet(isPresented: $showsFacts) { NutritionFactsView(items: [pick.mealItem]) }
-        .sensoryFeedback(.impact(weight: .light), trigger: pick.amount.servingId)
+        .sensoryFeedback(.selection, trigger: selection)
+        .sensoryFeedback(.selection, trigger: pick.amount.unit)
+        .sensoryFeedback(.impact(weight: .light), trigger: steps)
     }
 
-    @ViewBuilder private var servingPills: some View {
-        let servings = pick.servings.filter { ($0.metricAmount ?? 0) > 0 }
-        if !servings.isEmpty || !pick.portions.isEmpty {
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack {
-                    ForEach(servings, id: \.servingId) { serving in
-                        pill(serving.description, grams: serving.metricAmount ?? 0, isSelected: serving.servingId == pick.amount.servingId) {
-                            pick.amount.select(serving)
+    private var amountRow: some View {
+        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
+        return layout {
+            Text("Amount").frame(maxWidth: .infinity, alignment: .leading)
+            HStack(spacing: 8) {
+                stepButton("Less", "minus", up: false)
+                HStack(spacing: 4) {
+                    TextField("100", text: Binding { pick.amount.text } set: { pick.amount.type($0) })
+                        .keyboardType(.decimalPad)
+                        .font(.title3.weight(.semibold))
+                        .monospacedDigit()
+                        .multilineTextAlignment(.trailing)
+                        .fixedSize()
+                        .focused($isAmountFocused)
+                        .onChange(of: isAmountFocused) { _, isFocused in
+                            guard isFocused else { return }
+                            Task { UIApplication.shared.sendAction(#selector(UIResponder.selectAll), to: nil, from: nil, for: nil) }
                         }
-                    }
-                    ForEach(Array(pick.portions.enumerated()), id: \.offset) { _, portion in
-                        pill(portion.label, grams: portion.grams, isSelected: portion.grams == pick.amount.customGrams) {
-                            pick.amount.select(grams: portion.grams)
-                        }
-                    }
+                        .accessibilityLabel("Amount")
+                    unitMenu
                 }
+                .frame(minWidth: 88)
+                stepButton("More", "plus", up: true)
             }
-        } else if let serving = pick.servings.first {
-            LabeledContent("Serving", value: serving.description)
         }
     }
 
-    private func pill(_ title: String, grams: Double, isSelected: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            VStack {
-                Text(title).font(.subheadline.weight(.medium))
-                Text("\(NumberFormat.jsString(NumberFormat.jsRound(grams)))g").font(.caption).foregroundStyle(.secondary)
-            }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 8)
-            .background(isSelected ? AnyShapeStyle(.tint.opacity(0.15)) : AnyShapeStyle(Color(.secondarySystemBackground)), in: .rect(cornerRadius: 12))
+    private func stepButton(_ title: String, _ symbol: String, up: Bool) -> some View {
+        GlassIconButton(title, symbol) {
+            steps += 1
+            pick.amount.step(up: up)
         }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .buttonRepeatBehavior(.enabled)
     }
 
-    @ViewBuilder private var amountRow: some View {
-        HStack {
-            Text("Serving")
-            Spacer()
-            TextField("100", text: Binding { pick.amount.text } set: { pick.amount.type($0) })
-                .keyboardType(.decimalPad)
-                .multilineTextAlignment(.trailing)
-                .focused($isAmountFocused)
-                .onChange(of: isAmountFocused) { _, isFocused in
-                    guard isFocused else { return }
-                    Task { UIApplication.shared.sendAction(#selector(UIResponder.selectAll), to: nil, from: nil, for: nil) }
-                }
-                .accessibilityLabel("Serving")
-            Text(pick.amount.unit.rawValue).foregroundStyle(.secondary)
-            Stepper("Serving") { pick.amount.step(up: true) } onDecrement: { pick.amount.step(up: false) }.labelsHidden()
+    private var unitMenu: some View {
+        Menu {
+            Picker("Unit", selection: Binding { pick.amount.unit } set: { pick.amount.convert(to: $0) }) {
+                ForEach(EntryBuilders.Amount.units, id: \.self) { Text($0.rawValue) }
+            }
+        } label: {
+            HStack(spacing: 4) {
+                Text(pick.amount.unit.rawValue)
+                Image(systemName: "chevron.up.chevron.down").font(.footnote)
+            }
+            .foregroundStyle(.secondary)
+            .fixedSize()
+            .frame(minHeight: 44)
+            .contentShape(.rect)
         }
-        Picker("Unit", selection: Binding { pick.amount.unit } set: { pick.amount.convert(to: $0) }) {
-            ForEach(EntryBuilders.Amount.units, id: \.self) { Text($0.rawValue) }
-        }
-        .pickerStyle(.segmented)
+        .accessibilityLabel("Unit, \(pick.amount.unit.rawValue)")
     }
 
-    private var nutrition: some View {
-        let macros = pick.macros
-        let rows: [(name: String, grams: Double, kcal: Double, color: Color, value: WritableKeyPath<EntryBuilders.MacroOverrides, Double?>)] = [
-            ("Protein", macros.protein, macros.protein * 4, ItemMath.Nutrient.protein.color, \.protein),
-            ("Carbs", macros.carbs, macros.carbs * 4, ItemMath.Nutrient.carbs.color, \.carbs),
-            ("Fat", macros.fat, macros.fat * 9, ItemMath.Nutrient.fat.color, \.fat),
-        ]
-        return HStack(spacing: 24) {
-            Button { edit("Calories", macros.kcal, \.kcal) } label: {
-                Chart(rows, id: \.name) { row in
-                    SectorMark(angle: .value(row.name, row.kcal), innerRadius: .ratio(0.84), angularInset: 1).foregroundStyle(row.color)
-                }
-                .background { Circle().strokeBorder(.quaternary, lineWidth: 7) }
-                .overlay {
-                    VStack {
-                        Text(NumberFormat.truncateNumber(macros.kcal)).font(.title3.weight(.semibold)).contentTransition(.numericText())
-                        Text("cal").font(.caption).foregroundStyle(.secondary)
-                    }
-                }
-                .frame(width: 92, height: 92)
-            }
-            .accessibilityLabel("Calories, \(NumberFormat.truncateNumber(macros.kcal))")
-            VStack(spacing: 12) {
-                ForEach(rows, id: \.name) { row in
-                    Button { edit(row.name, row.grams, row.value) } label: {
-                        HStack {
-                            Circle().fill(row.color).frame(width: 8, height: 8)
-                            Text(row.name)
-                            Spacer()
-                            Text("\(NumberFormat.truncateNumber(row.grams))g").monospacedDigit()
-                        }
-                        .contentShape(.rect)
-                    }
-                }
-            }
-        }
-        .buttonStyle(.plain)
-        .animation(.default, value: macros)
+    private var choices: [Choice] {
+        pick.servings.filter { ($0.metricAmount ?? 0) > 0 }.map { .serving($0.servingId) } + pick.portions.indices.map(Choice.portion)
     }
 
-    private func edit(_ label: String, _ value: Double, _ path: WritableKeyPath<EntryBuilders.MacroOverrides, Double?>) {
-        editText = NumberFormat.jsString(NumberFormat.jsRound(value))
-        editing = (label, path)
+    private var selection: Choice? {
+        if let id = pick.amount.servingId { return .serving(id) }
+        return pick.portions.firstIndex { $0.grams == pick.amount.customGrams }.map(Choice.portion)
+    }
+
+    private func title(_ choice: Choice) -> String {
+        switch choice {
+        case .serving(let id): pick.servings.first { $0.servingId == id }?.description ?? ""
+        case .portion(let index): pick.portions[index].label
+        }
+    }
+
+    private func select(_ choice: Choice) {
+        switch choice {
+        case .serving(let id): if let serving = pick.servings.first(where: { $0.servingId == id }) { pick.amount.select(serving) }
+        case .portion(let index): pick.amount.select(grams: pick.portions[index].grams)
+        }
+    }
+
+    private func edit(_ nutrient: ItemMath.Nutrient) {
+        editText = NumberFormat.jsString(NumberFormat.jsRound(nutrient.value(in: pick.macros) ?? 0))
+        editing = nutrient
+    }
+
+    private static func override(_ nutrient: ItemMath.Nutrient) -> WritableKeyPath<EntryBuilders.MacroOverrides, Double?> {
+        switch nutrient {
+        case .protein: \.protein
+        case .carbs: \.carbs
+        case .fat: \.fat
+        default: \.kcal
+        }
     }
 }
 
@@ -188,7 +202,7 @@ struct SearchAddButton: View {
 
 struct SearchAttribution: View {
     var body: some View {
-        Text("[Powered by fatsecret Platform API](https://platform.fatsecret.com)").font(.caption).frame(maxWidth: .infinity)
+        Text("[Powered by fatsecret Platform API](https://platform.fatsecret.com)").font(.caption).tint(.secondary).frame(maxWidth: .infinity)
     }
 }
 

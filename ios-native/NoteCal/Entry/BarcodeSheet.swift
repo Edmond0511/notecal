@@ -54,11 +54,8 @@ struct BarcodeSheet: View {
     @ViewBuilder private var controls: some View {
         Spacer(minLength: 16)
         if phase == .scanning {
-            VStack(spacing: 24) {
-                CameraHint(title: "Line up the barcode", symbol: "barcode")
-                GlassIconButton(isTorchOn ? "Turn Flash Off" : "Turn Flash On", isTorchOn ? "bolt.fill" : "bolt.slash", size: 56, tint: nil) {
-                    isTorchOn = BarcodeScanner.setTorch(!isTorchOn, on: camera)
-                }
+            GlassIconButton(isTorchOn ? "Turn Flash Off" : "Turn Flash On", isTorchOn ? "bolt.fill" : "bolt.slash", size: 56, tint: nil) {
+                isTorchOn = BarcodeScanner.setTorch(!isTorchOn, on: camera)
             }
             .padding(.bottom, 24)
             .transition(.opacity)

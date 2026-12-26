@@ -30,7 +30,7 @@ struct BarcodeResultPanel: View {
     private var content: some View {
         Group {
             switch phase {
-            case .scanning, .loading: BarcodeProductView(pick: .placeholder, isLoading: true, onClose: onClose, onAdd: add)
+            case .scanning, .loading: BarcodeSkeletonCard(onClose: onClose)
             case .found(let pick): BarcodeProductView(pick: pick, onClose: onClose, onAdd: add)
             case .notFound: manualEntry("Product not found")
             case .failed(let message): manualEntry(message)
@@ -119,6 +119,29 @@ private struct PanelCloseButton: View {
     }
 }
 
+/// About as tall as the product, so the panel hardly moves when it arrives.
+private struct BarcodeSkeletonCard: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    let onClose: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 24) {
+            VStack(alignment: .leading, spacing: 12) {
+                Capsule().frame(width: 180, height: 24)
+                Capsule().frame(width: 110, height: 16)
+            }
+            .frame(height: 88, alignment: .top)
+            RoundedRectangle(cornerRadius: 20).frame(height: 58)
+            Capsule().frame(height: 50)
+        }
+        .foregroundStyle(.quaternary)
+        .shimmering(reduceMotion ? nil : 1.6)
+        .accessibilityElement()
+        .accessibilityLabel("Looking up product")
+        .overlay(alignment: .topTrailing) { PanelCloseButton(action: onClose) }
+    }
+}
+
 /// The amount and nutrition of a scanned product.
 private struct BarcodeProductView: View {
     private enum Editor: Identifiable {
@@ -135,8 +158,6 @@ private struct BarcodeProductView: View {
 
     @Environment(\.dynamicTypeSize) private var typeSize
     @State var pick: SearchPick
-    /// Shows the card with bars in place of the product.
-    var isLoading = false
     let onClose: () -> Void
     let onAdd: (SearchPick) -> Void
     @State private var editor: Editor?
@@ -150,7 +171,6 @@ private struct BarcodeProductView: View {
                         if let brand = pick.brand { Text(brand).font(.subheadline).foregroundStyle(.secondary) }
                         Text(pick.name).font(.title2.weight(.semibold)).lineLimit(3)
                     }
-                    .skeleton(isLoading)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     PanelCloseButton(action: onClose)
                 }
@@ -165,20 +185,14 @@ private struct BarcodeProductView: View {
                         seeAll
                     }
                 }
-                .skeleton(isLoading)
-                .accessibilityHidden(isLoading)
             }
-            nutrients.skeleton(isLoading).accessibilityHidden(isLoading)
-            VStack(spacing: 12) {
-                Button {
-                    adds += 1
-                    onAdd(pick)
-                } label: { Text("Add").frame(maxWidth: .infinity) }
-                    .buttonStyle(.glassProminent)
-                    .controlSize(.large)
-                    .disabled(isLoading)
-                SearchAttribution()
-            }
+            nutrients
+            Button {
+                adds += 1
+                onAdd(pick)
+            } label: { Text("Add").frame(maxWidth: .infinity) }
+                .buttonStyle(.glassProminent)
+                .controlSize(.large)
         }
         .buttonStyle(.plain)
         .sheet(item: $editor, content: editorSheet)
@@ -211,11 +225,11 @@ private struct BarcodeProductView: View {
                 let value = nutrient.value(in: pick.macros) ?? 0
                 Button { editor = .nutrient(nutrient) } label: {
                     VStack(spacing: 2) {
-                        NutrientIcon(nutrient, size: 18).unredacted()
+                        NutrientIcon(nutrient, size: 18)
                         Text(value.wholeText + (nutrient == .kcal ? "" : nutrient.unit)).font(.headline).monospacedDigit()
                             .contentTransition(.numericText(value: value))
                             .animation(.easeOut(duration: 0.3), value: value)
-                        Text(nutrient.title).font(.caption).foregroundStyle(.secondary).unredacted()
+                        Text(nutrient.title).font(.caption).foregroundStyle(.secondary)
                     }
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
@@ -240,34 +254,7 @@ private struct BarcodeProductView: View {
     }
 }
 
-private extension SearchPick {
-    /// Only its size shows, as the bars of the skeleton.
-    static let placeholder = SearchPick(BarcodeProduct(barcode: "", foodId: "", name: "Name of product", brand: "Brand name", servings: [
-        FatSecretServing(servingId: "", description: "1 serving", metricAmount: 100, metricUnit: "g", macros: Macros(kcal: 100, protein: 10, fat: 10, carbs: 10)),
-    ]))
-}
-
-private struct Skeleton: ViewModifier {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    let isLoading: Bool
-
-    func body(content: Content) -> some View {
-        if isLoading {
-            content
-                .redacted(reason: .placeholder)
-                .shimmering(reduceMotion ? nil : 1.6, delay: 0)
-                .allowsHitTesting(false)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel("Looking up product")
-        } else {
-            content
-        }
-    }
-}
-
 private extension View {
-    func skeleton(_ isLoading: Bool) -> some View { modifier(Skeleton(isLoading: isLoading)) }
-
     func amountPill() -> some View {
         font(.subheadline.weight(.medium)).monospacedDigit().lineLimit(1)
             .padding(.horizontal, 12).padding(.vertical, 7)

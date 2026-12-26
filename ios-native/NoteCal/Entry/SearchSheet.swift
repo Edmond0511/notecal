@@ -126,7 +126,6 @@ struct SearchSheet: View {
                     }
                 }
             }
-            if !response.isEmpty { SearchAttribution().listRowBackground(Color.clear) }
         default: EmptyView()
         }
     }

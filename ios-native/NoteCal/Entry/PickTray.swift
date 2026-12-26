@@ -116,7 +116,7 @@ struct PickMark: View {
     var body: some View {
         Image(systemName: isPicked ? "checkmark.circle.fill" : "plus")
             .font(isPicked ? .title2 : .title3.weight(.medium))
-            .foregroundStyle(isPicked ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
+            .foregroundStyle(isPicked ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
             .contentTransition(.symbolEffect(.replace))
             .frame(width: 30, height: 30)
             .contentShape(Rectangle().inset(by: -7))

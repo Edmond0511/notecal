@@ -5,9 +5,36 @@ import SwiftUI
 struct EntryDetailSheet: View {
     @Environment(AppSession.self) private var session
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private let entryID: String
     @Query private var records: [FoodEntryRecord]
+
+    init(entryID: String) {
+        self.entryID = entryID
+        _records = Query(filter: #Predicate { $0.id == entryID })
+    }
+
+    var body: some View {
+        // A value, because a record deleted by a sync must not be read again.
+        if let entry = records.first?.value {
+            EntryDetails(entry: entry) { dismiss() } onEdit: { edit, itemID in
+                try await ItemStore(session: session)?.apply(edit, entryID: entryID, itemID: itemID)
+            } onCorrect: { item, feedback in
+                try await ItemStore(session: session)?.correctItem(entryID: entryID, itemID: item.id, feedback: feedback)
+            }
+        } else {
+            Color.clear.onAppear { dismiss() }
+        }
+    }
+}
+
+/// The foods of an entry, which may not be saved yet.
+struct EntryDetails: View {
+    @Environment(AppSession.self) private var session
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    let entry: Entry
+    let onClose: () -> Void
+    let onEdit: (ItemMath.Edit, _ itemID: String) async throws -> Void
+    let onCorrect: (FoodItem, _ feedback: String) async throws -> Void
     @Query private var goals: [GoalsRecord]
     @Query private var savedEntries: [SavedEntryRecord]
     @State private var savedID: String?
@@ -18,29 +45,20 @@ struct EntryDetailSheet: View {
     @State private var hasOpened = false
     @State private var asksFood = false
 
-    init(entryID: String) {
-        self.entryID = entryID
-        _records = Query(filter: #Predicate { $0.id == entryID })
-    }
-
     var body: some View {
         NavigationStack {
-            Group {
-                // A value, because a record deleted by a sync must not be read again.
-                if let entry = records.first?.value { content(entry) } else { Color.clear.onAppear { dismiss() } }
-            }
-            .navigationTitle("Nutrition Details")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Close", systemImage: "xmark") { dismiss() } }
-                if let entry = records.first?.value, entry.status == .ok, !entry.items.isEmpty {
-                    ToolbarItem(placement: .primaryAction) {
-                        Button(savedID == nil ? "Save entry" : "Remove from saved", systemImage: savedID == nil ? "bookmark" : "bookmark.fill") {
-                            toggleSaved(entry)
+            content
+                .navigationTitle("Nutrition Details")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) { Button("Close", systemImage: "xmark", action: onClose) }
+                    if entry.status == .ok, !entry.items.isEmpty {
+                        ToolbarItem(placement: .primaryAction) {
+                            Button(savedID == nil ? "Save entry" : "Remove from saved", systemImage: savedID == nil ? "bookmark" : "bookmark.fill",
+                                   action: toggleSaved)
                         }
                     }
                 }
-            }
         }
         .onChange(of: savedEntries.map(\.id), initial: true) { findSaved() }
         .sheet(item: $editor, content: editorSheet)
@@ -49,14 +67,14 @@ struct EntryDetailSheet: View {
         .sensoryFeedback(.impact(weight: .medium), trigger: saveToggles)
     }
 
-    private func content(_ entry: Entry) -> some View {
+    private var content: some View {
         let micros = micros, foods = entry.items.filter { !ItemMath.isWater($0) }
         return ScrollView {
             VStack(alignment: .leading, spacing: 12) {
-                header(entry)
+                header
                 ForEach(foods, id: \.id) { item in
                     EntryDetailItem(item: item, micros: micros, showsValues: hasOpened || reduceMotion) { edit($0) } onRevert: {
-                        update { try await $0.revertAll(entryID: entryID, itemID: item.id) }
+                        change(item, .revertAll)
                     }
                 }
                 EntryDetailTotal(entry: entry, nutrients: [.protein, .fat, .carbs] + micros, showsValues: hasOpened || reduceMotion)
@@ -90,7 +108,7 @@ struct EntryDetailSheet: View {
         .frame(maxWidth: .infinity)
     }
 
-    private func header(_ entry: Entry) -> some View {
+    private var header: some View {
         let isDay = (6..<18).contains(Calendar.current.component(.hour, from: entry.createdAt))
         return VStack(alignment: .leading, spacing: 4) {
             Text(EntryParsing.withoutDash(entry.rawText)).font(.title2.weight(.semibold))
@@ -115,19 +133,17 @@ struct EntryDetailSheet: View {
         case .nutrient(let nutrient, let item):
             EntryDetailNutrientEditor(nutrient: nutrient, current: nutrient.value(in: item.macros) ?? 0,
                                       original: item.originalMacros.flatMap(nutrient.value)) { value in
-                update { try await $0.setNutrient(nutrient, to: value, entryID: entryID, itemID: item.id) }
+                change(item, .nutrient(nutrient, value))
             } onRevert: {
-                update { try await $0.revertNutrient(nutrient, entryID: entryID, itemID: item.id) }
+                change(item, .revert(nutrient))
             }
         case .quantity(let item):
             EntryDetailQuantityEditor(item: item) { quantity in
-                update { try await $0.setQuantity(quantity, entryID: entryID, itemID: item.id) }
+                change(item, .quantity(quantity))
             }
         case .confidence(let item): EntryDetailConfidence(item: item)
         case .correction(let item):
-            EntryDetailCorrection { feedback in
-                try await ItemStore(session: session)?.correctItem(entryID: entryID, itemID: item.id, feedback: feedback)
-            }
+            EntryDetailCorrection { try await onCorrect(item, $0) }
         }
     }
 
@@ -137,11 +153,10 @@ struct EntryDetailSheet: View {
     }
 
     private func findSaved() {
-        guard let text = records.first?.rawText else { return }
-        do { savedID = try LibraryStore(session: session)?.savedEntry(matching: text)?.id } catch { errorMessage = error.localizedDescription }
+        do { savedID = try LibraryStore(session: session)?.savedEntry(matching: entry.rawText)?.id } catch { errorMessage = error.localizedDescription }
     }
 
-    private func toggleSaved(_ entry: Entry) {
+    private func toggleSaved() {
         guard let store = LibraryStore(session: session) else { return }
         saveToggles += 1
         Task {
@@ -151,8 +166,7 @@ struct EntryDetailSheet: View {
         }
     }
 
-    private func update(_ change: @escaping (ItemStore) async throws -> Void) {
-        guard let store = ItemStore(session: session) else { return }
-        Task { do { try await change(store) } catch { errorMessage = error.localizedDescription } }
+    private func change(_ item: FoodItem, _ edit: ItemMath.Edit) {
+        Task { do { try await onEdit(edit, item.id) } catch { errorMessage = error.localizedDescription } }
     }
 }

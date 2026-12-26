@@ -65,9 +65,9 @@ struct BarcodeResultPanel: View {
                         .labelStyle(.iconOnly)
                         .font(.headline)
                         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-                        .foregroundStyle(.white)
+                        .foregroundStyle(foodText.isEmpty ? .tertiary : .primary)
                         .frame(width: 50, height: 50)
-                        .background(Color.accentColor.opacity(foodText.isEmpty ? 0.3 : 1), in: .circle)
+                        .background(.quaternary.opacity(0.5), in: .circle)
                         .buttonStyle(.plain)
                         .disabled(foodText.isEmpty)
                 }

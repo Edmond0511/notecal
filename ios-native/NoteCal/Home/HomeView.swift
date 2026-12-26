@@ -27,13 +27,12 @@ struct HomeView: View {
                 // Notes scroll behind the glass. A resize would cancel a swipe halfway, so `PillTextView` makes room for the bars and keyboard.
                 .ignoresSafeArea()
                 .background(Color(.systemGroupedBackground))
+                .overlay(alignment: .top) {
+                    Color.clear.frame(height: 12).background { PageFade(edge: .top) }
+                }
                 HomeToolbar(home: home, sheetZoom: sheetZoom, isOnline: session.isOnline, isPro: session.subscriptions?.isPro == true)
                     .onGeometryChange(for: Double.self) { $0.size.height } action: { home.toolbarHeight = $0 }
-                    .background {
-                        LinearGradient(colors: [Color(.systemGroupedBackground).opacity(0), Color(.systemGroupedBackground)], startPoint: .top, endPoint: .bottom)
-                            .ignoresSafeArea(edges: .bottom)
-                            .allowsHitTesting(false)
-                    }
+                    .background { PageFade(edge: .bottom) }
             }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -102,5 +101,18 @@ struct HomeView: View {
 
     private func dismissKeyboard() {
         UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+    }
+}
+
+/// Fades the notes into the page behind a bar.
+private struct PageFade: View {
+    let edge: VerticalEdge
+
+    var body: some View {
+        let page = Color(.systemGroupedBackground)
+        // The top stays solid behind the clock.
+        LinearGradient(colors: edge == .top ? [page, page, page.opacity(0)] : [page.opacity(0), page], startPoint: .top, endPoint: .bottom)
+            .ignoresSafeArea(edges: edge == .top ? .top : .bottom)
+            .allowsHitTesting(false)
     }
 }

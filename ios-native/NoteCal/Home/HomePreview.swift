@@ -119,9 +119,16 @@ private final class PreviewSearch: URLProtocol {
 
     private func answerPhoto() {
         Thread.sleep(forTimeInterval: 4)
-        let macros = Macros(kcal: 640, protein: 38, fat: 22, carbs: 71)
-        let item = FoodItem(id: "", entryId: "", label: "Salmon Poke Bowl", qty: 1, unit: "bowl", source: .ai, sourceId: "", macros: macros, confidence: 0.9)
-        answer(NutritionResolveResponse(resolved: [item], totals: macros, errors: nil))
+        let foods: [(String, Double, Macros)] = [
+            ("Salmon", 120, Macros(kcal: 230, protein: 25, fat: 14, carbs: 0)), ("White Rice", 180, Macros(kcal: 240, protein: 4, fat: 0, carbs: 53)),
+            ("Avocado", 100, Macros(kcal: 170, protein: 9, fat: 8, carbs: 18)),
+        ]
+        let items = foods.map { name, grams, macros in
+            let reasoning = NutritionReasoning(interpretation: "\(name) in a poke bowl.", assumptions: ["Judged from the size of the bowl"],
+                                               dataSource: "[USDA](https://fdc.nal.usda.gov/food/1)")
+            return FoodItem(id: "", entryId: "", label: name, qty: grams, unit: "g", source: .ai, sourceId: "", macros: macros, confidence: 0.75, reasoning: reasoning)
+        }
+        answer(NutritionResolveResponse(resolved: items, totals: Macros(kcal: 640, protein: 38, fat: 22, carbs: 71), errors: nil))
     }
 
     private func answer(_ body: some Encodable) {

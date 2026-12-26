@@ -44,7 +44,7 @@ struct EntryDetailNutrientEditor: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) { Button("Save", action: save).disabled(Double(text) == nil) }
+                ToolbarItem(placement: .primaryAction) { Button("Save", action: save).disabled(Double(text) == nil) }
             }
         }
         .presentationDetents([.medium])

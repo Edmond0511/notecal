@@ -23,7 +23,7 @@ struct FoodPhotoReview: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            CameraHeader(title: "Snap Food", onClose: onRetake)
+            CameraCloseButton(action: onRetake)
             Spacer(minLength: 16)
             FoodPhotoPanel(phase: phase, onAdd: add, onRetake: onRetake) { attempt += 1 }
                 .disabled(isSaving)

@@ -55,7 +55,6 @@ struct EntryDetailTotal: View {
     let entry: Entry
     let nutrients: [ItemMath.Nutrient]
     /// False shows zero, so the number can roll up.
-    let showsValues: Bool
     @State private var isExpanded = false
 
     var body: some View {
@@ -92,10 +91,10 @@ struct EntryDetailTotal: View {
 
     private var title: Text { Text("Total Calories") }
     private var calories: some View {
-        let value = showsValues ? entry.inlineKcal ?? 0 : 0
+        let value = entry.inlineKcal ?? 0
         return Text("\(value.wholeText) cal").monospacedDigit()
             .contentTransition(.numericText(value: value))
-            .animation(.easeOut(duration: 0.65), value: showsValues)
+            .animation(.easeOut(duration: 0.3), value: value)
     }
 }
 

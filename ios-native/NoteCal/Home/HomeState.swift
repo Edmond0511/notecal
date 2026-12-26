@@ -10,7 +10,6 @@ import Observation
     var toolbarHeight = 0.0
     var sheet: HomeSheet?
     var showsPaywall = false
-    let photoAnalysis = PhotoAnalysis()
 
     /// At midnight and after a time zone change. Moves along with today, but not away from a note being edited.
     func refreshToday() {

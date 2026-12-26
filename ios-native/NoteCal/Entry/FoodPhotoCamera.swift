@@ -7,7 +7,6 @@ struct FoodPhotoCamera<Library: View>: View {
     @State private var camera = FoodCamera()
     @State private var frame = CGSize.zero
     @State private var isTaking = false
-    @State private var showsHint = true
     @GestureState private var pinchStart: Double?
     @State private var errorMessage: String?
     @State private var shots = 0
@@ -20,10 +19,6 @@ struct FoodPhotoCamera<Library: View>: View {
         .frame(maxWidth: .infinity)
         .background { picture.ignoresSafeArea() }
         .task { await camera.start() }
-        .task {
-            do { try await Task.sleep(for: .seconds(3)) } catch { return }
-            withAnimation(.easeInOut(duration: 0.6)) { showsHint = false }
-        }
         .onDisappear { camera.stop() }
         .searchErrorAlert($errorMessage)
         .sensoryFeedback(.impact(weight: .medium), trigger: shots)
@@ -52,9 +47,8 @@ struct FoodPhotoCamera<Library: View>: View {
         VStack(spacing: 24) {
             if camera.hasFailed {
                 CameraHint(title: "Camera unavailable. Choose a photo instead", symbol: "exclamationmark.circle")
-            } else {
-                CameraHint(title: "Take a photo of your food", symbol: "camera").opacity(showsHint ? 1 : 0).accessibilityHidden(!showsHint)
-                if camera.zoom.steps.count > 1 { FoodZoomBar(camera: camera) }
+            } else if camera.zoom.steps.count > 1 {
+                FoodZoomBar(camera: camera)
             }
             HStack {
                 library

@@ -42,7 +42,7 @@ struct FoodPhotoCamera<Library: View>: View {
     private var pinch: some Gesture {
         MagnifyGesture()
             .updating($pinchStart) { value, start, _ in
-                let from = start ?? camera.factor
+                let from = start ?? (camera.isRunning ? camera.liveFactor : camera.factor)
                 start = from
                 camera.setZoom(from * value.magnification)
             }
@@ -117,6 +117,7 @@ private struct FoodZoomBar: View {
                 .accessibilityAddTraits(isSelected ? .isSelected : [])
             }
         }
+        .animation(.easeInOut(duration: CameraZoom.glideDuration), value: selected)
         .buttonStyle(.plain)
         .padding(.horizontal, 4)
         .glassEffect(.regular, in: .capsule)

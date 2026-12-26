@@ -39,6 +39,9 @@ import SwiftUI
         hardware.setZoom(factor, isSmooth: isSmooth)
     }
 
+    /// Where the picture is right now, which trails `factor` during a glide.
+    var liveFactor: Double { hardware.zoomFactor ?? factor }
+
     /// Nil when the photo could not be taken.
     func takePhoto() async -> UIImage? {
         guard isRunning, capture == nil else { return nil }
@@ -77,12 +80,20 @@ private final class Hardware: @unchecked Sendable {
 
     func stop() { queue.async { self.session.stopRunning() } }
 
+    var zoomFactor: Double? {
+        queue.sync { device.map { $0.videoZoomFactor * $0.displayVideoZoomFactorMultiplier } }
+    }
+
     func setZoom(_ factor: Double, isSmooth: Bool) {
         queue.async {
             guard let device = self.device, (try? device.lockForConfiguration()) != nil else { return }
             defer { device.unlockForConfiguration() }
             let target = min(max(factor / device.displayVideoZoomFactorMultiplier, device.minAvailableVideoZoomFactor), device.maxAvailableVideoZoomFactor)
-            if isSmooth { device.ramp(toVideoZoomFactor: target, withRate: 8) } else { device.videoZoomFactor = target }
+            if isSmooth {
+                device.ramp(toVideoZoomFactor: target, withRate: Float(CameraZoom.glideRate(from: device.videoZoomFactor, to: target)))
+            } else {
+                device.videoZoomFactor = target
+            }
         }
     }
 

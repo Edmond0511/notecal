@@ -76,7 +76,7 @@ private struct PreviewRemote: SyncRemote, PhotoStorage {
     func remove(_ paths: [String]) async throws {}
 }
 
-/// Answers food searches with samples and fails every other request.
+/// Answers food searches and photos with samples and fails every other request.
 private final class PreviewSearch: URLProtocol {
     static var client: SupabaseClient {
         let configuration = URLSessionConfiguration.ephemeral
@@ -100,6 +100,7 @@ private final class PreviewSearch: URLProtocol {
     override func stopLoading() {}
 
     override func startLoading() {
+        if request.url?.lastPathComponent == "nutrition-resolve" { return answerPhoto() }
         guard request.url?.lastPathComponent == "food-search", let stream = request.httpBodyStream else {
             client?.urlProtocol(self, didFailWithError: URLError(.notConnectedToInternet))
             return
@@ -113,6 +114,17 @@ private final class PreviewSearch: URLProtocol {
         }
         let body = Response(common: results.filter { $0.brand == nil }, branded: results.filter { $0.brand != nil }, query: query, cached: false,
                             order: results.compactMap(\.foodId))
+        answer(body)
+    }
+
+    private func answerPhoto() {
+        Thread.sleep(forTimeInterval: 4)
+        let macros = Macros(kcal: 640, protein: 38, fat: 22, carbs: 71)
+        let item = FoodItem(id: "", entryId: "", label: "Salmon Poke Bowl", qty: 1, unit: "bowl", source: .ai, sourceId: "", macros: macros, confidence: 0.9)
+        answer(NutritionResolveResponse(resolved: [item], totals: macros, errors: nil))
+    }
+
+    private func answer(_ body: some Encodable) {
         client?.urlProtocol(self, didReceive: HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!,
                             cacheStoragePolicy: .notAllowed)
         client?.urlProtocol(self, didLoad: (try? NoteCalJSON.encoder.encode(body)) ?? Data())

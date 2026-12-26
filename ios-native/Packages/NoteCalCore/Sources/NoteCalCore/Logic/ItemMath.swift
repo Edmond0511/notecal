@@ -301,7 +301,7 @@ public enum SourceText {
         let host = (url.host() ?? "").lowercased()
         let names = [
             ("fdc.nal.usda.gov", "USDA FDC"), ("usda.gov", "USDA"), ("mcdonalds.com", "McDonald's"), ("starbucks.com", "Starbucks"),
-            ("openfoodfacts.org", "Open Food Facts"), ("fatsecret.com", "Powered by fatsecret Platform API"), ("food-guide.canada.ca", "CNF"),
+            ("openfoodfacts.org", "Open Food Facts"), ("fatsecret.com", "FatSecret"), ("food-guide.canada.ca", "CNF"),
         ]
         if let name = names.first(where: { host == $0.0 || host.hasSuffix("." + $0.0) })?.1 { return name }
         guard let site = host.split(separator: ".").dropLast().last else { return host }

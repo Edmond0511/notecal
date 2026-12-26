@@ -10,7 +10,6 @@ struct WeightForm: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
     let entry: WeightEntry?
-    let history: [WeightEntry]
     @Binding var units: UnitSystem
     let onDelete: (String) -> Void
 
@@ -37,7 +36,7 @@ struct WeightForm: View {
 
     /// `history` is sorted newest first. A new weight starts at the latest one, or at `profileKg` when there is none.
     init(entry: WeightEntry?, history: [WeightEntry], profileKg: Double?, units: Binding<UnitSystem>, onDelete: @escaping (String) -> Void) {
-        (self.entry, self.history, self.onDelete) = (entry, history, onDelete)
+        (self.entry, self.onDelete) = (entry, onDelete)
         _units = units
         let kg = entry?.weightKg ?? history.first?.weightKg ?? profileKg ?? 70
         _exactKg = State(initialValue: kg)
@@ -87,30 +86,27 @@ struct WeightForm: View {
 
     private var weightCard: some View {
         VStack(spacing: 16) {
-            VStack(spacing: 2) {
-                HStack(alignment: .firstTextBaseline, spacing: 4) {
-                    Button { toggle($showsKeypad) } label: {
-                        Text(weight.isEmpty ? "0" : weight)
-                            .font(.system(size: 48, weight: .bold))
-                            .monospacedDigit()
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.5)
-                            .contentShape(.rect)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Weight")
-                    .accessibilityValue("\(weight) \(WeightFormat.unit(units))")
-                    .accessibilityHint(showsKeypad ? "Hides the keypad" : "Shows a keypad")
-                    Menu {
-                        Picker("Weight unit", selection: $units) {
-                            ForEach([UnitSystem.metric, .imperial], id: \.self) { Text(WeightFormat.unit($0)) }
-                        }
-                    } label: { UnitMenuLabel(unit: WeightFormat.unit(units)) }
-                        .padding(.vertical, -11)
-                        .accessibilityLabel("Weight unit")
-                        .accessibilityValue(WeightFormat.unit(units))
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                Button { toggle($showsKeypad) } label: {
+                    Text(weight.isEmpty ? "0" : weight)
+                        .font(.system(size: 48, weight: .bold))
+                        .monospacedDigit()
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.5)
+                        .contentShape(.rect)
                 }
-                Text(comparison).font(.subheadline).multilineTextAlignment(.center).monospacedDigit().foregroundStyle(.secondary)
+                .buttonStyle(.plain)
+                .accessibilityLabel("Weight")
+                .accessibilityValue("\(weight) \(WeightFormat.unit(units))")
+                .accessibilityHint(showsKeypad ? "Hides the keypad" : "Shows a keypad")
+                Menu {
+                    Picker("Weight unit", selection: $units) {
+                        ForEach([UnitSystem.metric, .imperial], id: \.self) { Text(WeightFormat.unit($0)) }
+                    }
+                } label: { UnitMenuLabel(unit: WeightFormat.unit(units)) }
+                    .padding(.vertical, -11)
+                    .accessibilityLabel("Weight unit")
+                    .accessibilityValue(WeightFormat.unit(units))
             }
             RulerPicker(label: "Weight", value: tenths, ruler: ruler, valueText: "\(weight) \(WeightFormat.unit(units))", tilt: .constant(0))
                 .frame(height: 64)
@@ -185,13 +181,6 @@ struct WeightForm: View {
     private static func text(_ kg: Double, _ units: UnitSystem) -> String { NumberFormat.toFixed(WeightFormat.display(kg, units), 1) }
 
     private var kg: Double? { exactKg ?? WeightFormat.kg(from: weight, units) }
-
-    /// The latest other weight up to the chosen day.
-    private var comparison: String {
-        guard let kg else { return "Enter a weight" }
-        let day = DayKeys.key(for: date)
-        return WeightFormat.comparison(kg, to: history.first { $0.date <= day && $0.id != entry?.id }, units)
-    }
 
     private var ruler: SetupRuler {
         let range = units == .imperial ? 400...7000 : 200...3200

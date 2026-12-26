@@ -96,19 +96,6 @@ public enum WeightFormat {
         return delta == 0 ? nil : (delta > 0 ? "+" : "") + NumberFormat.jsString(delta)
     }
 
-    /// "0.4 kg less than Dec 21".
-    public static func comparison(_ kg: Double, to previous: WeightEntry?, _ units: UnitSystem, today: DayKey = DayKeys.key(for: .now)) -> String {
-        guard let previous else { return "Your first weight" }
-        let label = dateLabel(previous.date, today: today)
-        let day = switch label {
-        case "Today": "earlier today"
-        case "Yesterday": "yesterday"
-        default: label
-        }
-        guard let delta = delta(kg, previous: previous.weightKg, units) else { return "Same as \(day)" }
-        return "\(delta.dropFirst()) \(unit(units)) \(delta.hasPrefix("-") ? "less" : "more") than \(day)"
-    }
-
     /// Keeps digits and the first decimal separator. The decimal pad types a comma in some regions.
     public static func cleanInput(_ text: String) -> String {
         var hasPoint = false

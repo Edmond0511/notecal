@@ -2,7 +2,7 @@
   "expo": {
     "name": "NoteCal",
     "slug": "note-cal",
-    "version": "2.15.7",
+    "version": "2.15.8",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "notecal",

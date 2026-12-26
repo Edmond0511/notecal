@@ -12,17 +12,10 @@ struct HomeToolbar: View {
     var body: some View {
         VStack(spacing: 8) {
             if !isOnline { OfflinePill().transition(.move(edge: .bottom).combined(with: .opacity)) }
-            GlassEffectContainer {
-                HStack(spacing: 12) {
-                    addButton
-                        .font(.title2.weight(.semibold))
-                        .labelStyle(.iconOnly)
-                        .buttonStyle(.glassProminent)
-                        .buttonBorderShape(.circle)
-                    // A new identity per day, so the digits only roll when the totals of the same day change.
-                    TotalsBar(date: home.day, sheetZoom: sheetZoom) { home.sheet = .goals }.id(home.day)
-                }
-                .controlSize(.large)
+            HStack(spacing: 12) {
+                addButton.buttonStyle(.plain)
+                // A new identity per day, so the digits only roll when the totals of the same day change.
+                TotalsBar(date: home.day, sheetZoom: sheetZoom) { home.sheet = .goals }.id(home.day)
             }
         }
         .padding(.horizontal)
@@ -33,18 +26,29 @@ struct HomeToolbar: View {
 
     @ViewBuilder private var addButton: some View {
         if isPro {
-            Menu("Add", systemImage: "plus") {
+            Menu {
                 item("Scan Barcode", "barcode.viewfinder", .barcode)
                 item("Snap Food", "camera", .photo)
                 item("Search Foods", "magnifyingglass", .search)
                 item("Log Water", "drop", .water)
                 item("Log Weight", "scalemass", .weight)
                 item("Saved Entries", "bookmark", .savedEntries)
-            }
+            } label: { addLabel }
             .menuOrder(.fixed)
         } else {
-            Button("Add", systemImage: "plus") { home.showsPaywall = true }
+            Button { home.showsPaywall = true } label: { addLabel }
         }
+    }
+
+    /// Solid, because the closing menu melts into a glass button and stretches it.
+    private var addLabel: some View {
+        Label("Add", systemImage: "plus")
+            .labelStyle(.iconOnly)
+            .font(.title2.weight(.semibold))
+            .foregroundStyle(Color.onAccent)
+            .frame(width: 52, height: 52)
+            .background(Color.accentColor, in: .circle)
+            .contentShape(.circle)
     }
 
     private func item(_ title: String, _ icon: String, _ sheet: HomeSheet) -> some View {

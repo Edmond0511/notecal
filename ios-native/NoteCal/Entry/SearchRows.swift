@@ -25,3 +25,22 @@ struct SearchResultRow: View {
         .buttonStyle(.plain)
     }
 }
+
+/// Rows about as tall as the results that replace them.
+struct SearchSkeleton: View {
+    var body: some View {
+        Section {
+            ForEach(Array([170.0, 120, 200, 140, 180, 110].enumerated()), id: \.offset) { index, width in
+                VStack(alignment: .leading, spacing: 8) {
+                    Capsule().frame(width: width, height: 16)
+                    Capsule().frame(width: 130, height: 12)
+                }
+                .padding(.vertical, 4)
+                .skeleton()
+                .accessibilityElement()
+                .accessibilityLabel("Searching")
+                .accessibilityHidden(index > 0)
+            }
+        }
+    }
+}

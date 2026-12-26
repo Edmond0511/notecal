@@ -121,7 +121,6 @@ private struct PanelCloseButton: View {
 
 /// About as tall as the product, so the panel hardly moves when it arrives.
 private struct BarcodeSkeletonCard: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let onClose: () -> Void
 
     var body: some View {
@@ -134,8 +133,7 @@ private struct BarcodeSkeletonCard: View {
             RoundedRectangle(cornerRadius: 20).frame(height: 58)
             Capsule().frame(height: 50)
         }
-        .foregroundStyle(.quaternary)
-        .shimmering(reduceMotion ? nil : 1.6)
+        .skeleton()
         .accessibilityElement()
         .accessibilityLabel("Looking up product")
         .overlay(alignment: .topTrailing) { PanelCloseButton(action: onClose) }

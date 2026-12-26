@@ -17,8 +17,6 @@ struct MealBuilderIngredient: View {
     var body: some View {
         NavigationStack {
             SearchDetailView(pick: pick, buttonTitle: "Update", onRemove: { finish(nil) }) { finish($0 == pick ? item : updated(with: $0)) }
-                .navigationTitle(item.label)
-                .navigationBarTitleDisplayMode(.inline)
                 .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close", systemImage: "xmark") { dismiss() } } }
         }
     }

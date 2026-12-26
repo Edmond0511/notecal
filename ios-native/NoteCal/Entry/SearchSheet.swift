@@ -76,8 +76,6 @@ struct SearchSheet: View {
             }
             .navigationDestination(item: $detail) { pick in
                 SearchDetailView(pick: pick, buttonTitle: buttonTitle(for: pick), onAddToMeal: addToMeal, onAdd: finish)
-                    .navigationTitle("Search Foods")
-                    .navigationBarTitleDisplayMode(.inline)
                     .disabled(isBusy)
             }
         }

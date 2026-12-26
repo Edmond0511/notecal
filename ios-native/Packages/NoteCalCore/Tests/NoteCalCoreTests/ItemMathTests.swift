@@ -170,6 +170,14 @@ struct NutritionFactsTests {
 }
 
 struct SourceTextTests {
+    @Test(arguments: [
+        ("AI estimate based on typical homemade beef stew values", true), ("ai-estimate", true), ("AI-generated estimate", true),
+        ("USDA values, portion estimated", false), ("Thai Express, estimated portion", false), ("USDA FoodData Central", false), ("", false),
+    ])
+    func aiEstimate(text: String, expected: Bool) {
+        #expect(SourceText.isAIEstimate(text) == expected)
+    }
+
     private func link(_ text: String, _ url: String?) -> SourceText.Part { .init(text: text, isLink: true, url: url.flatMap(URL.init)) }
     private func plain(_ text: String) -> SourceText.Part { .init(text: text, isLink: false, url: nil) }
 

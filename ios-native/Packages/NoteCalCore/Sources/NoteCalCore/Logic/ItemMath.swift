@@ -297,6 +297,11 @@ public enum SourceText {
         return parts
     }
 
+    /// Such as "AI estimate based on typical beef stew values".
+    public static func isAIEstimate(_ text: String) -> Bool {
+        text.contains(/\bAI\b[^.]{0,20}\bestimat/.ignoresCase())
+    }
+
     public static func label(for url: URL) -> String {
         let host = (url.host() ?? "").lowercased()
         let names = [

@@ -16,4 +16,15 @@ extension View {
             }
         }
     }
+
+    /// Grey, shimmering shapes in place of content that is loading.
+    func skeleton() -> some View { modifier(Skeleton()) }
+}
+
+private struct Skeleton: ViewModifier {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        content.foregroundStyle(Color.primary.opacity(0.14)).shimmering(reduceMotion ? nil : 1.1)
+    }
 }

@@ -112,6 +112,7 @@ struct SearchSheet: View {
                     Button("Clear", action: clearRecents).font(.subheadline)
                 }
             }
+        case .searching: SearchSkeleton()
         case .results(let response):
             if !response.isEmpty {
                 // With only one kind of food there is nothing to filter.
@@ -143,7 +144,6 @@ struct SearchSheet: View {
         case .idle where recents.isEmpty && picks.isEmpty:
             ContentUnavailableView("Search Foods", systemImage: "magnifyingglass",
                                    description: Text("Type a food or brand to see its calories"))
-        case .searching: ProgressView("Searching...")
         case .results(let response) where response.isEmpty:
             ContentUnavailableView("No results found", systemImage: "magnifyingglass", description: Text("Try a different search term"))
         case .failed(let message): ContentUnavailableView(message, systemImage: "exclamationmark.triangle")

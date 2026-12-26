@@ -6,12 +6,11 @@ import SwiftUI
 struct FoodPhotoSheet: View {
     @Environment(AppSession.self) private var session
     @Environment(\.dismiss) private var dismiss
-    /// Gets a loader, because a library photo may still have to download. The sheet is closing by then.
-    let onPhoto: (@escaping () async throws -> UIImage?) -> Void
+    let date: DayKey
 
     var body: some View {
         if session.subscriptions?.isPro == true {
-            FoodPhotoView(onPhoto: onPhoto)
+            FoodPhotoView(date: date)
         } else {
             PaywallView { dismiss() }
         }
@@ -19,8 +18,14 @@ struct FoodPhotoSheet: View {
 }
 
 private struct FoodPhotoView: View {
+    private struct ChosenPhoto: Identifiable {
+        let id = UUID()
+        let load: () async throws -> UIImage?
+    }
+
     @Environment(\.dismiss) private var dismiss
-    let onPhoto: (@escaping () async throws -> UIImage?) -> Void
+    let date: DayKey
+    @State private var photo: ChosenPhoto?
     @State private var access = AVCaptureDevice.authorizationStatus(for: .video)
     @State private var pickedItem: PhotosPickerItem?
     private let hasCamera = UIImagePickerController.isSourceTypeAvailable(.camera)
@@ -31,12 +36,22 @@ private struct FoodPhotoView: View {
         }
         .onChange(of: pickedItem) { _, item in
             guard let item else { return }
-            finish { try await item.loadTransferable(type: Data.self).flatMap(UIImage.init) }
+            pickedItem = nil
+            photo = ChosenPhoto { try await item.loadTransferable(type: Data.self).flatMap(UIImage.init) }
         }
+        .accessibilityHidden(photo != nil)
+        .overlay {
+            if let photo {
+                FoodPhotoReview(date: date, load: photo.load) { self.photo = nil } onFinish: { dismiss() }
+                    .id(photo.id)
+                    .transition(.opacity)
+            }
+        }
+        .animation(.easeInOut(duration: 0.25), value: photo?.id)
     }
 
     private var camera: some View {
-        FoodPhotoCamera { image in finish { image } } library: {
+        FoodPhotoCamera { image in photo = ChosenPhoto { image } } library: {
             PhotosPicker(selection: $pickedItem, matching: .images) {
                 LibraryIcon()
             }
@@ -73,11 +88,6 @@ private struct FoodPhotoView: View {
             _ = await AVCaptureDevice.requestAccess(for: .video)
             access = AVCaptureDevice.authorizationStatus(for: .video)
         }
-    }
-
-    private func finish(_ load: @escaping () async throws -> UIImage?) {
-        onPhoto(load)
-        dismiss()
     }
 }
 

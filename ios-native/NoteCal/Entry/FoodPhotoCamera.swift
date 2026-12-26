@@ -1,15 +1,11 @@
 import NoteCalKit
 import SwiftUI
 
-/// Takes a photo and shows it for a last look.
 struct FoodPhotoCamera<Library: View>: View {
-    /// Has to close the camera too.
     let onPhoto: (UIImage) -> Void
     @ViewBuilder let library: Library
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var camera = FoodCamera()
     @State private var frame = CGSize.zero
-    @State private var photo: UIImage?
     @State private var isTaking = false
     @State private var showsHint = true
     @GestureState private var pinchStart: Double?
@@ -19,11 +15,10 @@ struct FoodPhotoCamera<Library: View>: View {
     var body: some View {
         VStack {
             Spacer(minLength: 16)
-            if let photo { review(photo) } else { controls }
+            controls
         }
         .frame(maxWidth: .infinity)
         .background { picture.ignoresSafeArea() }
-        .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: photo == nil)
         .task { await camera.start() }
         .task {
             do { try await Task.sleep(for: .seconds(3)) } catch { return }
@@ -38,7 +33,6 @@ struct FoodPhotoCamera<Library: View>: View {
     private var picture: some View {
         Color.black
             .overlay { if !camera.hasFailed { FoodCameraPreview(camera: camera).accessibilityHidden(true) } }
-            .overlay { if let photo { Image(uiImage: photo).resizable().scaledToFill().accessibilityLabel("Your photo") } }
             .clipped()
             .contentShape(.rect)
             .gesture(pinch)
@@ -48,7 +42,6 @@ struct FoodPhotoCamera<Library: View>: View {
     private var pinch: some Gesture {
         MagnifyGesture()
             .updating($pinchStart) { value, start, _ in
-                guard photo == nil else { return }
                 let from = start ?? camera.factor
                 start = from
                 camera.setZoom(from * value.magnification)
@@ -78,7 +71,6 @@ struct FoodPhotoCamera<Library: View>: View {
         }
         .padding(.horizontal)
         .padding(.bottom, 24)
-        .transition(.opacity)
     }
 
     private var shutter: some View {
@@ -90,27 +82,13 @@ struct FoodPhotoCamera<Library: View>: View {
         .accessibilityLabel("Take Photo")
     }
 
-    private func review(_ photo: UIImage) -> some View {
-        GlassEffectContainer {
-            HStack(spacing: 12) {
-                Button { self.photo = nil } label: { Text("Retake").frame(maxWidth: .infinity) }.buttonStyle(.glass)
-                Button { onPhoto(photo) } label: { Text("Use Photo").frame(maxWidth: .infinity) }.buttonStyle(.glassProminent)
-            }
-            .lineLimit(1)
-            .minimumScaleFactor(0.5)
-            .controlSize(.large)
-        }
-        .padding()
-        .readableWidth()
-        .transition(.opacity)
-    }
-
     private func takePhoto() {
         shots += 1
         isTaking = true
         Task {
-            photo = await camera.takePhoto()?.croppedToFill(frame)
-            if photo == nil { errorMessage = "Could not take the photo. Please try again." }
+            if let photo = await camera.takePhoto()?.croppedToFill(frame) { onPhoto(photo) } else {
+                errorMessage = "Could not take the photo. Please try again."
+            }
             isTaking = false
         }
     }

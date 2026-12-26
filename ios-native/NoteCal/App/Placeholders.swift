@@ -6,7 +6,7 @@ struct SplashPlaceholder: View {
         Image("SplashLogo")
             .accessibilityHidden(true)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(.white)
+            .background(Color(.systemBackground))
             .ignoresSafeArea()
             .allowsHitTesting(false)
             .zIndex(1)

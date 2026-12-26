@@ -51,7 +51,7 @@ struct CameraAccessView: View {
             Button(canAsk ? "Continue" : "Open Settings") {
                 if canAsk { onAsk() } else if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
             }
-            .buttonStyle(.glassProminent)
+            .mainActionStyle()
         }
     }
 }

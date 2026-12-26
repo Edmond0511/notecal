@@ -39,7 +39,7 @@ struct LogSheet<Content: View, Trailing: View>: View {
             }
             .safeAreaBar(edge: .bottom) {
                 Button(action: action) { Text(actionTitle).frame(maxWidth: .infinity) }
-                    .buttonStyle(.glassProminent)
+                    .mainActionStyle()
                     .controlSize(.large)
                     .disabled(isDisabled)
                     .padding()
@@ -61,7 +61,7 @@ struct GlassIconButton: View {
     let action: () -> Void
 
     /// Over a camera, `tint` is nil so the glass follows the picture.
-    init(_ title: String, _ symbol: String, size: Double = 44, tint: Color? = .white.opacity(0.7), action: @escaping () -> Void) {
+    init(_ title: String, _ symbol: String, size: Double = 44, tint: Color? = .raisedGlass, action: @escaping () -> Void) {
         (self.title, self.symbol, self.size, self.tint, self.action) = (title, symbol, size, tint, action)
     }
 

@@ -30,7 +30,6 @@ struct EntryDetailSheet: View {
 /// The foods of an entry, which may not be saved yet.
 struct EntryDetails: View {
     @Environment(AppSession.self) private var session
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let entry: Entry
     let onClose: () -> Void
     let onEdit: (ItemMath.Edit, _ itemID: String) async throws -> Void
@@ -42,7 +41,6 @@ struct EntryDetails: View {
     @State private var showsPaywall = false
     @State private var errorMessage: String?
     @State private var saveToggles = 0
-    @State private var hasOpened = false
     @State private var asksFood = false
 
     var body: some View {
@@ -73,21 +71,16 @@ struct EntryDetails: View {
             VStack(alignment: .leading, spacing: 12) {
                 header
                 ForEach(foods, id: \.id) { item in
-                    EntryDetailItem(item: item, micros: micros, showsValues: hasOpened || reduceMotion) { edit($0) } onRevert: {
+                    EntryDetailItem(item: item, micros: micros) { edit($0) } onRevert: {
                         change(item, .revertAll)
                     }
                 }
-                EntryDetailTotal(entry: entry, nutrients: [.protein, .fat, .carbs] + micros, showsValues: hasOpened || reduceMotion)
+                EntryDetailTotal(entry: entry, nutrients: [.protein, .fat, .carbs] + micros)
                 if !foods.isEmpty { somethingOff(foods) }
             }
             .padding()
         }
         .detailPage()
-        .task {
-            // Any sooner and the numbers roll while the sheet is still sliding up.
-            try? await Task.sleep(for: .seconds(0.4))
-            hasOpened = true
-        }
     }
 
     private func somethingOff(_ foods: [FoodItem]) -> some View {

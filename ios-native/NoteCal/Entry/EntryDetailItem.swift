@@ -20,8 +20,6 @@ struct EntryDetailItem: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     let item: FoodItem
     let micros: [ItemMath.Nutrient]
-    /// False shows zeros, so the numbers can roll up.
-    let showsValues: Bool
     let onEdit: (EntryDetailEditor) -> Void
     let onRevert: () -> Void
 
@@ -84,9 +82,9 @@ struct EntryDetailItem: View {
         return Button { onEdit(.nutrient(nutrient, item)) } label: {
             VStack(spacing: 2) {
                 NutrientIcon(nutrient, size: 18)
-                Text((showsValues ? value : 0).wholeText + (nutrient == .kcal ? "" : nutrient.unit)).font(.headline).monospacedDigit()
-                    .contentTransition(.numericText(value: showsValues ? value : 0))
-                    .animation(.easeOut(duration: 0.65), value: showsValues)
+                Text(value.wholeText + (nutrient == .kcal ? "" : nutrient.unit)).font(.headline).monospacedDigit()
+                    .contentTransition(.numericText(value: value))
+                    .animation(.easeOut(duration: 0.3), value: value)
                 Text(nutrient.title).font(.caption).foregroundStyle(.secondary)
             }
             .lineLimit(1)

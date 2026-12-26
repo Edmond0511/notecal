@@ -19,6 +19,7 @@ struct BarcodeScanner: UIViewControllerRepresentable {
 
     func updateUIViewController(_ scanner: DataScannerViewController, context: Context) {
         context.coordinator.onScan = onScan
+        guard isScanning != scanner.isScanning else { return }
         guard isScanning else { return scanner.stopScanning() }
         do { try scanner.startScanning() } catch { Coordinator.logger.error("Could not start scanning: \(error.localizedDescription)") }
     }
@@ -45,9 +46,9 @@ struct BarcodeScanner: UIViewControllerRepresentable {
         }
     }
 
-    /// `DataScannerViewController` has no torch control of its own.
-    static func setTorch(_ isOn: Bool) -> Bool {
-        guard let camera = AVCaptureDevice.default(for: .video), camera.hasTorch else { return false }
+    /// `DataScannerViewController` has no torch control of its own. The torch of any camera but its own freezes the picture.
+    static func setTorch(_ isOn: Bool, on camera: AVCaptureDevice?) -> Bool {
+        guard let camera, camera.hasTorch else { return false }
         do {
             try camera.lockForConfiguration()
             defer { camera.unlockForConfiguration() }

@@ -15,6 +15,7 @@ struct BarcodeSheet: View {
     @State private var phase = Phase.scanning
     @State private var lastScan = (code: "", ignoredUntil: Date.distantPast)
     @State private var isTorchOn = false
+    @State private var camera: AVCaptureDevice?
 
     var body: some View {
         screen
@@ -24,8 +25,10 @@ struct BarcodeSheet: View {
                 access = AVCaptureDevice.authorizationStatus(for: .video)
             }
             // The camera stops behind a result, which can switch the torch off.
-            .onReceive(NotificationCenter.default.publisher(for: AVCaptureSession.didStartRunningNotification).receive(on: DispatchQueue.main)) { _ in
-                if isTorchOn { isTorchOn = BarcodeScanner.setTorch(true) }
+            .onReceive(NotificationCenter.default.publisher(for: AVCaptureSession.didStartRunningNotification).receive(on: DispatchQueue.main)) { notification in
+                let inputs = (notification.object as? AVCaptureSession)?.inputs ?? []
+                camera = inputs.lazy.compactMap { ($0 as? AVCaptureDeviceInput)?.device }.first(where: \.hasTorch)
+                if isTorchOn { isTorchOn = BarcodeScanner.setTorch(true, on: camera) }
             }
     }
 
@@ -51,11 +54,8 @@ struct BarcodeSheet: View {
     @ViewBuilder private var controls: some View {
         Spacer(minLength: 16)
         if phase == .scanning {
-            VStack(spacing: 24) {
-                CameraHint(title: "Line up the barcode", symbol: "barcode")
-                GlassIconButton(isTorchOn ? "Turn Flash Off" : "Turn Flash On", isTorchOn ? "bolt.fill" : "bolt.slash", size: 56, tint: nil) {
-                    isTorchOn = BarcodeScanner.setTorch(!isTorchOn)
-                }
+            GlassIconButton(isTorchOn ? "Turn Flash Off" : "Turn Flash On", isTorchOn ? "bolt.fill" : "bolt.slash", size: 56, tint: nil) {
+                isTorchOn = BarcodeScanner.setTorch(!isTorchOn, on: camera)
             }
             .padding(.bottom, 24)
             .transition(.opacity)

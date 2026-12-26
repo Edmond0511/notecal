@@ -31,11 +31,12 @@ struct BmiSection: View {
                     .frame(width: 44, height: 44, alignment: .trailing)
                     .contentShape(.rect)
                     .padding(.vertical, -12)
+                    // On the section, it would apply to the header and the row, and the first tap would close it again.
+                    .sheet(isPresented: $showsInfo) {
+                        // The default background is glass at medium height and turns solid at large.
+                        BmiInfoView().presentationDetents([.medium, .large]).presentationBackground(Color(.systemGroupedBackground))
+                    }
             }
-        }
-        .sheet(isPresented: $showsInfo) {
-            // The default background is glass at medium height and turns solid at large.
-            BmiInfoView().presentationDetents([.medium, .large]).presentationBackground(Color(.systemGroupedBackground))
         }
     }
 

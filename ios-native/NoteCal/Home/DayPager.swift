@@ -12,6 +12,8 @@ struct DayPager<Page: View>: UIViewControllerRepresentable {
         let pager = UIPageViewController(transitionStyle: .scroll, navigationOrientation: .horizontal)
         (pager.dataSource, pager.delegate) = (context.coordinator, context.coordinator)
         pager.setViewControllers([context.coordinator.host(day)], direction: .forward, animated: false)
+        // iOS 27 draws this as a white band behind the header. `HomeView` draws its own fade in the page color.
+        for case let scroll as UIScrollView in pager.view.subviews { scroll.topEdgeEffect.isHidden = true }
         return pager
     }
 

@@ -1,16 +1,9 @@
 import NoteCalKit
 import UIKit
 
-/// The food the AI saw in a photo.
-struct FoodPhotoResult: Equatable {
-    let items: [FoodItem]
-    let totals: Macros
-
-    var name: String { items.map(\.label).joined(separator: ", ") }
-}
-
 extension AppSession {
-    func readFood(in photo: UIImage) async throws -> FoodPhotoResult {
+    /// The food the AI saw in a photo, not saved yet.
+    func readFood(in photo: UIImage, for date: DayKey) async throws -> Entry {
         guard let client = backend?.client else { throw CocoaError(.featureUnsupported) }
         guard let jpeg = await photo.foodPhotoJPEG() else { throw CocoaError(.fileReadCorruptFile) }
         try Task.checkCancellation()
@@ -18,12 +11,13 @@ extension AppSession {
         // Items that come with errors are zeroed placeholders.
         guard response.errors?.isEmpty != false else { throw NutritionAPIError.invalidResponse }
         guard !response.resolved.isEmpty else { throw NutritionAPIError.notFood }
-        return FoodPhotoResult(items: response.resolved, totals: response.totals)
+        return EntryBuilders.entry(fromPhoto: response.resolved, totals: response.totals, entryId: RecordIDs.shared.next(), date: date, now: .now)
     }
 
-    func log(_ result: FoodPhotoResult, on date: DayKey) async throws {
+    func log(_ entry: Entry) async throws {
         guard let store = EntryStore(session: self) else { throw CocoaError(.featureUnsupported) }
-        try await store.addResolved(EntryBuilders.entry(
-            fromPhoto: result.items, totals: result.totals, entryId: RecordIDs.shared.next(), date: date, now: .now))
+        var entry = entry
+        (entry.createdAt, entry.updatedAt) = (.now, .now)
+        try await store.addResolved(entry)
     }
 }

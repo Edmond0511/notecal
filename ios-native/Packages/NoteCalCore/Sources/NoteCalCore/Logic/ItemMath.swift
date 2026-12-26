@@ -47,6 +47,30 @@ public enum ItemMath {
         }
     }
 
+    /// What a person can change by hand.
+    public enum Edit: Equatable, Sendable {
+        case nutrient(Nutrient, Double)
+        case quantity(Quantity)
+        case revert(Nutrient), revertAll
+
+        /// Whether the calories of the whole entry have to be added up again.
+        var changesKcal: Bool {
+            switch self {
+            case .nutrient(let nutrient, _), .revert(let nutrient): nutrient == .kcal
+            case .quantity, .revertAll: true
+            }
+        }
+
+        func applied(to item: FoodItem) -> FoodItem {
+            switch self {
+            case .nutrient(let nutrient, let value): ItemMath.setting(nutrient, to: value, in: item)
+            case .quantity(let quantity): ItemMath.setting(quantity, in: item)
+            case .revert(let nutrient): ItemMath.reverting(nutrient, in: item)
+            case .revertAll: ItemMath.revertingAll(item)
+            }
+        }
+    }
+
     /// The first edit keeps the calculated values for a revert.
     public static func setting(_ nutrient: Nutrient, to value: Double, in item: FoodItem) -> FoodItem {
         guard value.isFinite, value >= 0 else { return item }
@@ -155,6 +179,23 @@ public enum ItemMath {
     }
 }
 
+extension Entry {
+    /// False when nothing changed.
+    @discardableResult public mutating func apply(_ edit: ItemMath.Edit, toItem id: String) -> Bool {
+        changeItem(id, changesKcal: edit.changesKcal, edit.applied)
+    }
+
+    /// `inlineKcal` can differ from the sum of the items, so an edit that leaves the calories alone keeps it. False when nothing changed.
+    @discardableResult public mutating func changeItem(_ id: String, changesKcal: Bool = true, _ change: (FoodItem) -> FoodItem) -> Bool {
+        guard let index = items.firstIndex(where: { $0.id == id }) else { return false }
+        let item = change(items[index])
+        guard item != items[index] else { return false }
+        items[index] = item
+        if changesKcal { inlineKcal = ItemMath.total(.kcal, of: items) }
+        return true
+    }
+}
+
 extension CustomMealItem {
     /// This ingredient as a food to edit. When its macros are not the ones its food data gives, such as after an edit by hand,
     /// the food data is scaled to match, so a new amount keeps the edit.
@@ -260,7 +301,7 @@ public enum SourceText {
         let host = (url.host() ?? "").lowercased()
         let names = [
             ("fdc.nal.usda.gov", "USDA FDC"), ("usda.gov", "USDA"), ("mcdonalds.com", "McDonald's"), ("starbucks.com", "Starbucks"),
-            ("openfoodfacts.org", "Open Food Facts"), ("fatsecret.com", "Powered by fatsecret Platform API"), ("food-guide.canada.ca", "CNF"),
+            ("openfoodfacts.org", "Open Food Facts"), ("fatsecret.com", "FatSecret"), ("food-guide.canada.ca", "CNF"),
         ]
         if let name = names.first(where: { host == $0.0 || host.hasSuffix("." + $0.0) })?.1 { return name }
         guard let site = host.split(separator: ".").dropLast().last else { return host }

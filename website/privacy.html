@@ -41,7 +41,7 @@
     <main class="legal">
       <div class="shell shell--narrow">
         <h1 class="legal__title">Privacy</h1>
-        <p class="legal__meta">Effective May 15, 2026</p>
+        <p class="legal__meta">Effective December 25, 2026</p>
 
         <p>
           NoteCal ("NoteCal", "we", "our", or "the app") is operated by
@@ -49,45 +49,52 @@
           policy explains what information the app collects, how it is stored
           and shared, the choices you have, and how to contact us. We do not
           sell your personal information, we do not share it for advertising,
-          and we do not use it to train third-party AI models beyond what is
-          required to return a result for your own request.
+          and we do not use it to train AI models.
         </p>
 
         <div class="legal__callout">
-          <strong>The short version.</strong> Use NoteCal without an account
-          and nothing leaves your device except food text sent to Google
-          Gemini for nutrition lookup. Sign in and your entries, weight
-          history, custom meals, and weight-tracking photos sync to our
-          hosted database (Supabase) so you can use them on another device.
-          On iOS, if you turn on Apple Health sync, NoteCal also writes
-          nutrition and weight data to Apple Health on your phone. You can
-          delete your account from inside the app at any time.
+          <strong>The short version.</strong> You need an account to use
+          NoteCal. Your entries, goals, weight history, custom meals, and
+          weight-tracking photos are saved on your device and synced to our
+          hosted database (Supabase). When you use an AI feature, the food
+          text or meal photo you submit is sent to Google Gemini. If you turn
+          on Apple Health, NoteCal writes nutrition and weight to Apple Health
+          and imports your weight from it. Imported weights sync to your
+          account like any other weight entry. You can delete your account
+          from inside the app at any time.
         </div>
 
         <h2>1. Information we collect</h2>
         <p>We only collect what is needed to make the app work:</p>
         <ul>
           <li>
-            <strong>Account information.</strong> If you choose to sign in,
-            we receive your email address and a unique account identifier
-            from Google or Apple via OAuth. We do not receive your password.
+            <strong>Account information.</strong> If you sign in with Google
+            or Apple, we receive a unique account identifier, your email
+            address (or Apple's private relay address), and, from Google,
+            your name and profile picture. If you sign up with email, we
+            receive your email address and password. Passwords are stored
+            only in hashed form by our authentication provider, Supabase. A
+            first and last name you enter under Personal Info stays on your
+            device.
           </li>
           <li>
             <strong>Food and nutrition entries.</strong> The text you type
-            (for example "chicken breast, 150g"), the nutrition information
-            our system resolves for it, any custom meals you build, and any
-            entries you save for re-use.
+            (for example "chicken breast, 150g"), meal photos you submit,
+            corrections you send, foods and barcodes you look up, the
+            nutrition information our system resolves, any custom meals you
+            build, and any entries you save for re-use.
           </li>
           <li>
             <strong>Personal health metrics.</strong> If you set up
             personalized goals, the wizard collects your sex, age, height,
-            weight, activity level, and goal type to compute your daily
-            calorie and macronutrient targets. Body fat percentage is
-            optional.
+            weight, activity level, goal type, and any target
+            weight and timeline to compute your daily calorie and
+            macronutrient targets.
           </li>
           <li>
             <strong>Weight tracking entries.</strong> Weight values, optional
-            notes, the date of each entry, and any photos you attach.
+            notes, the date of each entry, any photos you attach, and weights
+            imported from Apple Health if you connect it.
           </li>
           <li>
             <strong>Subscription information.</strong> If you purchase a
@@ -97,10 +104,12 @@
             Apple ID password.
           </li>
           <li>
-            <strong>Limited diagnostic information.</strong> Server-side
-            request logs (timestamp, user identifier, request type, success
-            or error) are retained for a short period to monitor service
-            health and prevent abuse. We do not run third-party analytics,
+            <strong>Usage records.</strong> For each AI, search, or barcode
+            request, we record the time, your user identifier, the request
+            type, whether it succeeded, its processing cost, any error
+            message, and a hashed form of your IP address. We use these
+            records to enforce usage limits, prevent abuse, and monitor
+            service health. We do not run third-party analytics,
             advertising, or behavioral tracking SDKs in the app.
           </li>
         </ul>
@@ -108,36 +117,53 @@
         <h2>2. How and where your data is stored</h2>
         <p>
           NoteCal is <strong>local-first</strong>. Your entries, goals, and
-          history are saved directly on your device using encrypted local
-          storage. The app works fully offline.
+          history are saved on your device, protected by iOS's built-in
+          encryption, and stay available offline. Features that look up food
+          need an internet connection.
         </p>
         <p>
-          If you sign in, your data is synced to our hosted backend on
-          Supabase (a managed PostgreSQL provider that runs on Amazon Web
-          Services). Sync is bidirectional and uses
-          <strong>row-level security</strong>, so each row is readable and
-          writable only by the account that owns it. Supabase regions and
-          AWS data center locations may be in the United States or other
-          jurisdictions; see Section 11 below on international transfers.
+          Your data is also synced to our hosted backend on Supabase (a
+          managed PostgreSQL provider that runs on Amazon Web Services). Our
+          database is located in the United States. Sync is bidirectional and
+          uses <strong>row-level security</strong>, so each row is readable
+          and writable only by the account that owns it. See Section 10 on
+          international transfers.
         </p>
 
         <h2>3. AI nutrition processing</h2>
         <p>
-          To resolve nutrition values, the text or photo of your food entry
-          is sent to Google's Gemini API through our serverless edge
-          function. Google processes the request to generate the response and
-          may retain inputs in accordance with its own
-          <a href="https://ai.google.dev/gemini-api/terms" target="_blank" rel="noopener">Gemini API terms</a>
-          and
+          NoteCal uses a third-party AI service, Google's Gemini API. When
+          you submit a food entry, a meal photo, or a correction, we send
+          Google the text or photo you submitted and, for a correction, the
+          entry's current nutrition values. We do not send your name, email,
+          account identifier, body metrics, weight history, weight-tracking
+          photos, or Apple Health data. Please do not include personal
+          details in food text or photos.
+        </p>
+        <p>
+          We use the paid Gemini API. Under its
+          <a href="https://ai.google.dev/gemini-api/terms" target="_blank" rel="noopener">terms</a>,
+          Google does not use these prompts or responses to improve its
+          products. Google keeps them for up to 55 days to detect and prevent
+          abuse, and authorized Google staff may review flagged content. See
+          also Google's
           <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">privacy policy</a>.
-          We do not send your account email, name, or any other directly
-          identifying information to Google with these requests.
+        </p>
+        <p>
+          To find published nutrition values, our server also sends the food
+          name to USDA FoodData Central and Open Food Facts, and may load the
+          brand's public website. These requests come from our server and do
+          not identify you.
+        </p>
+        <p>
+          If you prefer not to use AI, you can add food with barcode scanning,
+          database search, and custom meals instead.
         </p>
         <p>
           NoteCal stores resolved nutrition results in an on-device cache for
-          up to 7 days so repeat entries do not need to be re-processed. This
-          cache lives only on your device; we do not maintain a server-side
-          nutrition cache.
+          up to 7 days so repeat entries do not need to be re-processed. Our
+          server keeps a shared cache of food search and barcode results,
+          which is not linked to your account.
         </p>
         <p>
           Nutrition values returned by Gemini are estimates. The app does not
@@ -150,23 +176,29 @@
           On iOS, you can choose to connect NoteCal to Apple Health. When
           this setting is on, NoteCal writes the following data to Apple
           Health: dietary energy, protein, fat, carbohydrates, fiber, sugar,
-          sodium, potassium, water, and weight. NoteCal also reads weight
-          samples back from Apple Health so weight you log in another app
-          appears in your NoteCal weight history.
+          sodium, potassium, water, and weight. NoteCal also reads your
+          weight from Apple Health, starting with the last 30 days, so weight
+          you log in another app appears in your NoteCal weight history. Weight
+          is the only data NoteCal reads from Apple Health.
         </p>
         <p>
           Data NoteCal accesses through Apple HealthKit is
           <strong>only</strong> used to provide nutrition and weight tracking
           features inside NoteCal. We do not use HealthKit data for
-          advertising, marketing, or data mining, and we do not share or
-          sell HealthKit data to any third party. HealthKit data is read and
-          written on your device by the Apple-provided HealthKit framework;
-          it does not pass through our servers, even if your other NoteCal
-          data is syncing.
+          advertising, marketing, or data mining, and we do not
+          sell it or send it to Google Gemini or any other AI service.
         </p>
         <p>
-          You can disable HealthKit sync at any time from the in-app
-          settings, and you can revoke specific HealthKit permissions at any
+          Weights imported from Apple Health become part of your NoteCal
+          weight history. Like your other weight entries, they are synced to
+          your account in our hosted database at Supabase, which stores them
+          only on our behalf so they are available on your other devices. They
+          are deleted when you delete your account.
+        </p>
+        <p>
+          Apple Health sync is off unless you turn it on. You can turn it off at
+          any time from the in-app settings, which stops new reads and writes
+          but keeps weights already imported, and you can revoke specific HealthKit permissions at any
           time in the iOS Settings app under Privacy &amp; Security &gt;
           Health &gt; NoteCal.
         </p>
@@ -174,7 +206,7 @@
         <h2>5. Photos</h2>
         <p>
           You can attach photos to weight-tracking entries (for example,
-          progress photos). If you are signed in, these photos are uploaded
+          progress photos). These photos are uploaded
           to a private storage bucket on Supabase so they remain available
           across your devices. Each photo is stored under a path scoped to
           your account and is protected by row-level security; only your
@@ -182,15 +214,15 @@
           device after upload so the app does not need to re-download them.
         </p>
         <p>
-          If you are not signed in, photos remain only on your device and are
-          never uploaded.
+          Meal photos are different: they are sent to Google Gemini as
+          described in Section 3 and are not saved on our servers.
         </p>
         <p>
           Photos are deleted from our storage when you delete the
           corresponding weight entry, when you delete all photos from an
           entry, or when you delete your account. We do not view, scan,
-          analyze, or use these photos for any purpose other than displaying
-          them back to you.
+          analyze, or use weight-tracking photos for any purpose other than
+          displaying them back to you.
         </p>
 
         <h2>6. Subscriptions and payments</h2>
@@ -214,11 +246,11 @@
 
         <h2>7. Authentication</h2>
         <p>
-          We use Supabase Auth with Google Sign-In and Apple Sign-In. You
-          can use the app without an account; signing in is required only
-          for cross-device sync, photo sync, and Pro features. Sign-in
-          tokens and your refresh token are stored in your device's secure
-          OS keystore.
+          We use Supabase Auth with Sign in with Apple, Google Sign-In, and
+          email with a password. An account is required to use NoteCal, so
+          your data can be saved and synced. If you reset a password, we send
+          a reset link to your email address. Sign-in tokens are stored in
+          the iOS Keychain.
         </p>
 
         <h2>8. Device permissions</h2>
@@ -235,7 +267,8 @@
           </li>
           <li>
             <strong>Photo library.</strong> Used so you can attach existing
-            photos to weight-tracking entries.
+            photos to weight-tracking entries or choose a meal photo for AI
+            nutrition recognition. We receive only the photos you choose.
           </li>
           <li>
             <strong>Notifications.</strong> Used only to deliver meal
@@ -256,18 +289,21 @@
           We do not sell, rent, or share your personal information with
           advertisers, data brokers, or behavioral-advertising platforms. We
           do not share your personal information for cross-context
-          behavioral advertising. The only third parties that process your
-          data are the infrastructure providers required to operate the
-          service:
+          behavioral advertising. We share data only with
+          the providers below, only as needed to operate the service. Those
+          that handle your personal information must give it the same or
+          equal protection as this policy. The public food databases receive
+          only food names or barcodes:
         </p>
         <ul>
-          <li><strong>Supabase</strong> — hosted database, authentication, file storage, and edge functions.</li>
-          <li><strong>Amazon Web Services</strong> — Supabase's underlying cloud infrastructure provider.</li>
-          <li><strong>Google (Gemini API)</strong> — AI nutrition resolution from text and photos.</li>
-          <li><strong>RevenueCat</strong> — subscription state and receipt verification.</li>
-          <li><strong>Apple</strong> — App Store payment processing, Apple Sign-In, HealthKit (iOS), and push notification delivery (APNs).</li>
-          <li><strong>Google</strong> — Google Sign-In if you choose to use it.</li>
-          <li><strong>FatSecret Platform API</strong> — branded food and barcode lookups. The food name or barcode you query is sent to FatSecret; we do not send your account identifier with the query.</li>
+          <li><strong>Supabase:</strong> hosted database, authentication, file storage, and edge functions.</li>
+          <li><strong>Amazon Web Services:</strong> Supabase's underlying cloud infrastructure provider.</li>
+          <li><strong>Google (Gemini API):</strong> AI nutrition resolution from food text, meal photos, and corrections.</li>
+          <li><strong>RevenueCat:</strong> subscription state and receipt verification.</li>
+          <li><strong>Apple:</strong> App Store payment processing, Sign in with Apple, and HealthKit.</li>
+          <li><strong>Google:</strong> Google Sign-In if you choose to use it. The app also loads small website icons for nutrition sources from Google, which receives your IP address and the source's domain. Our website loads its fonts from Google.</li>
+          <li><strong>FatSecret Platform API:</strong> food search and barcode lookups. Our server sends the food name or barcode, not your account identifier.</li>
+          <li><strong>USDA FoodData Central and Open Food Facts:</strong> public food databases. Our server sends the food name, not your account identifier.</li>
         </ul>
         <p>
           We may also disclose information when required to comply with a
@@ -299,9 +335,11 @@
         </p>
         <ul>
           <li>
-            <strong>Account, food entries, weight history, custom meals, and
-            saved entries:</strong> kept for the life of your account, and
-            deleted within 30 days of account deletion.
+            <strong>Account, goals, food entries, weight history, custom
+            meals, and saved entries:</strong> kept for the life of your
+            account. When you delete a single entry, it is removed from the
+            app and marked as deleted on our server so your other devices
+            remove it too. That record is erased when you delete your account.
           </li>
           <li>
             <strong>Weight-tracking photos:</strong> kept until you delete
@@ -309,36 +347,39 @@
             storage within 30 days.
           </li>
           <li>
-            <strong>Subscription records:</strong> kept for as long as
-            needed to honor an active entitlement and, after the
-            subscription ends, for up to 7 years to satisfy tax,
-            accounting, and consumer-protection record-keeping
-            requirements.
+            <strong>Subscription and usage records:</strong> kept for the
+            life of your account and erased when you delete it.
           </li>
           <li>
-            <strong>Diagnostic logs and rate-limit records:</strong> kept
-            for up to 90 days for service-health and abuse-prevention
-            purposes.
+            <strong>Provider records and backups:</strong> Apple and
+            RevenueCat keep their own purchase records under their own
+            policies. Hosting logs and backups expire on our providers'
+            routine schedules.
           </li>
         </ul>
 
         <h2>12. Account deletion</h2>
         <p>
-          You can delete your account from the in-app Settings screen. On
-          deletion we permanently remove your account record, food entries,
-          weight history, custom meals, saved entries, goals, and photos
-          from our hosted database and storage within 30 days. Local data on
-          your device is also cleared. We may retain limited records (for
-          example, a record that an account with your prior identifier was
-          deleted, basic subscription history for tax and accounting
-          purposes, or anonymized cache entries that are no longer
-          associated with you) as described in Section 11.
+          You can delete your account in the app under Settings &gt; Delete
+          Account. This permanently removes your account record, food entries,
+          weight history (including weights imported from Apple Health),
+          custom meals, saved entries, goals, photos, subscription records,
+          and usage records from our hosted database and storage, normally
+          right away and always within 30 days. NoteCal's data on your device
+          is also cleared. Data already written to Apple Health stays there
+          until you remove it in the Health app.
+        </p>
+        <p>
+          Deleting your account does not cancel an App Store subscription.
+          Cancel it in your Apple ID subscription settings. To also have your
+          purchase record deleted at RevenueCat, email us using the address
+          in Section 19.
         </p>
 
         <h2>13. Sensitive and health information</h2>
         <p>
-          Some of the information NoteCal collects (height, weight, body
-          fat, calorie intake, macronutrient intake, weight-tracking photos)
+          Some of the information NoteCal collects (height, weight, calorie
+          intake, macronutrient intake, weight-tracking photos)
           may be considered sensitive personal information or "consumer
           health data" under laws such as the California Consumer Privacy
           Act ("CPRA"), Washington's My Health My Data Act ("MHMDA"), and
@@ -355,10 +396,10 @@
         </p>
         <ul>
           <li><strong>Access and edit</strong> any entry, goal, weight, or photo.</li>
-          <li><strong>Export</strong> by requesting a copy of your data — email us using the address in Section 19 and we will provide it in a portable format within 30 days.</li>
+          <li><strong>Export</strong> by requesting a copy of your data. Email us using the address in Section 19 and we will provide it in a portable format within 30 days.</li>
           <li><strong>Delete your account</strong> from the in-app Settings, which removes the records described in Section 12.</li>
-          <li><strong>Use the app without signing in</strong>, in which case no personal data ever leaves your device.</li>
-          <li><strong>Withdraw consent</strong> for optional processing (HealthKit sync, notifications, photo upload by deleting photos, etc.) at any time.</li>
+          <li><strong>Avoid AI processing</strong> by adding food with barcode scanning, database search, or custom meals.</li>
+          <li><strong>Withdraw consent</strong> for optional processing at any time: turn off Apple Health sync or notifications, delete photos, or stop using AI features. To withdraw consent for everything, delete your account.</li>
         </ul>
 
         <p><strong>EEA, United Kingdom, and Switzerland.</strong> If you are
@@ -390,7 +431,7 @@
           sensitive personal information. We will not discriminate against
           you for exercising any of these rights. The categories of personal
           information we have collected in the last 12 months map to the
-          statutory categories of: identifiers (account identifier, email),
+          statutory categories of: identifiers (account identifier, name, email, hashed IP address), commercial information (subscription status),
           internet or other electronic activity (request logs), geolocation
           (only inferred coarsely from IP at the network layer by our
           hosting providers, not by us), sensory information (photos you
@@ -423,8 +464,8 @@
 
         <h2>15. Children's privacy</h2>
         <p>
-          NoteCal is intended for users 13 and older. The goals wizard
-          requires confirmation that you are at least 13. We do not
+          NoteCal is intended for users 13 and older. The app does
+          not accept an age under 13. We do not
           knowingly collect personal information from children under 13.
           If you are a parent or guardian and you believe a child under 13
           has provided us with personal information, please contact us at
@@ -438,10 +479,10 @@
         <h2>16. Security</h2>
         <p>
           Data in transit between the app and our servers is encrypted using
-          TLS. Local storage on your device is encrypted by the operating
-          system's app sandbox. Database access is governed by row-level
+          TLS. Data stored on your device is protected by
+          iOS's app sandbox and device encryption. Database access is governed by row-level
           security so each user can only read or write their own records.
-          Sign-in tokens are stored in your device's secure keystore. While
+          Sign-in tokens are stored in the iOS Keychain. While
           no system can be guaranteed perfectly secure, we follow
           industry-standard practices to protect your information.
         </p>

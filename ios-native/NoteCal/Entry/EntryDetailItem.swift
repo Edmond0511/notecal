@@ -42,7 +42,7 @@ struct EntryDetailItem: View {
                     Label("Revert to calculated", systemImage: "arrow.counterclockwise").font(.subheadline).tapArea(top: 24, bottom: 4)
                 }
             }
-            if let reasoning = item.reasoning { EntryDetailReasoning(reasoning: reasoning, source: item.source) }
+            if let reasoning = item.reasoning { EntryDetailReasoning(reasoning: reasoning) }
         }
         .buttonStyle(.plain)
         .detailCard()

@@ -4,7 +4,7 @@ import SwiftUI
 
 /// Stays on the photo while the AI reads it, then shows the food to add.
 struct FoodPhotoReview: View {
-    enum Phase: Equatable { case reading, found(FoodPhotoResult), notFood, failed(String) }
+    enum Phase: Equatable { case reading, found(Entry), notFood, failed(String) }
 
     private static let logger = Logger(subsystem: "NoteCal", category: "photo")
 
@@ -18,28 +18,28 @@ struct FoodPhotoReview: View {
     @State private var photo: UIImage?
     @State private var phase = Phase.reading
     @State private var attempt = 0
+    @State private var showsDetails = false
     @State private var isSaving = false
     @State private var errorMessage: String?
 
     var body: some View {
         VStack(spacing: 0) {
-            CameraCloseButton(action: onRetake)
+            CameraCloseButton(action: onRetake).opacity(showsDetails ? 0 : 1).disabled(showsDetails)
             Spacer(minLength: 16)
-            FoodPhotoPanel(phase: phase, onAdd: add, onRetake: onRetake) { attempt += 1 }
-                .disabled(isSaving)
-                .padding(.horizontal, 12)
-                .padding(.bottom, 8)
-                .frame(maxWidth: 560)
         }
         .frame(maxWidth: .infinity)
         .background { picture.ignoresSafeArea() }
-        .animation(reduceMotion ? nil : .smooth(duration: 0.45), value: phase)
+        .animation(.easeInOut(duration: 0.25), value: showsDetails)
         .task(id: attempt) { await read() }
-        .searchErrorAlert($errorMessage)
-        .sensoryFeedback(.impact(flexibility: .soft, intensity: 0.5), trigger: phase) { _, new in
-            if case .found = new { true } else { false }
+        .sheet(isPresented: .constant(true)) {
+            FoodPhotoPanel(phase: phase, showsDetails: $showsDetails, onChange: change, onAdd: add, onRetake: onRetake) { attempt += 1 }
+                .disabled(isSaving)
+                .searchErrorAlert($errorMessage)
         }
+        .sensoryFeedback(.impact(flexibility: .soft, intensity: 0.5), trigger: isFound) { _, isFound in isFound }
     }
+
+    private var isFound: Bool { if case .found = phase { true } else { false } }
 
     private var picture: some View {
         Color.black.overlay {
@@ -49,6 +49,8 @@ struct FoodPhotoReview: View {
                     .accessibilityLabel("Your photo")
             }
         }
+        .overlay { Color.black.opacity(showsDetails ? 0.25 : 0) }
+        .onTapGesture { showsDetails = false }
     }
 
     private func read() async {
@@ -56,7 +58,7 @@ struct FoodPhotoReview: View {
         do {
             if photo == nil { photo = try await load() }
             guard let photo else { throw CocoaError(.fileReadCorruptFile) }
-            phase = .found(try await session.readFood(in: photo))
+            phase = .found(try await session.readFood(in: photo, for: date))
         } catch {
             guard !Task.isCancelled else { return }
             Self.logger.error("Could not read a photo: \(String(describing: error))")
@@ -73,13 +75,20 @@ struct FoodPhotoReview: View {
         }
     }
 
-    private func add(_ result: FoodPhotoResult) {
+    /// Edits stay here until Add, which saves them.
+    private func change(_ edit: (inout Entry) -> Void) {
+        guard case .found(var entry) = phase else { return }
+        edit(&entry)
+        phase = .found(entry)
+    }
+
+    private func add(_ entry: Entry) {
         guard !isSaving else { return }
         isSaving = true
         Task {
             defer { isSaving = false }
             do {
-                try await session.log(result, on: date)
+                try await session.log(entry)
                 onFinish()
             } catch { errorMessage = error.localizedDescription }
         }

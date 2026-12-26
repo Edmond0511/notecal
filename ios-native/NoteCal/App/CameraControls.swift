@@ -1,22 +1,12 @@
 import SwiftUI
 
-/// The title and Close button floating over a full-screen camera.
-struct CameraHeader: View {
-    let title: String
-    let onClose: () -> Void
+/// Floats at the top left of a full-screen camera.
+struct CameraCloseButton: View {
+    let action: () -> Void
 
     var body: some View {
-        GlassIconButton("Close", "xmark", tint: nil, action: onClose)
+        GlassIconButton("Close", "xmark", tint: nil, action: action)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .overlay {
-                Text(title)
-                    .font(.headline)
-                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-                    .padding(.horizontal, 20)
-                    .frame(height: 44)
-                    .glassEffect(.regular, in: .capsule)
-                    .accessibilityAddTraits(.isHeader)
-            }
             .padding(.horizontal)
     }
 }

@@ -67,7 +67,7 @@ struct PreviewNutrition: NutritionResolving {
 
     private static func unknown(_ text: String) -> FoodItem {
         item(text, 100, Macros(kcal: 200, protein: 6, fat: 5, carbs: 12), confidence: 0.5, reasoning: NutritionReasoning(
-            interpretation: "Sample numbers. The preview does not look this food up.", assumptions: [], portionNotes: nil, dataSource: nil,
+            interpretation: "Sample numbers. The preview does not look this food up.", assumptions: [], portionNotes: nil, dataSource: "AI estimate based on typical values",
             confidenceExplanation: "Sample numbers", confidenceAnalysis: "The preview does not look this food up."
         ))
     }

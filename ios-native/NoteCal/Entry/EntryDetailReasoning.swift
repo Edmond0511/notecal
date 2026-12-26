@@ -51,10 +51,19 @@ struct EntryDetailReasoning: View {
     @ViewBuilder private func sources(_ parts: [SourceText.Part]) -> some View {
         let plain = parts.filter { $0.url == nil }.map(\.text).joined().trimmingCharacters(in: .whitespacesAndNewlines)
         let urls = parts.compactMap(\.url)
-        if plain.contains(where: \.isLetter) { Text(plain) }
-        if !urls.isEmpty {
+        let isAIEstimate = SourceText.isAIEstimate(plain)
+        if !isAIEstimate, plain.contains(where: \.isLetter) { Text(plain) }
+        if isAIEstimate || !urls.isEmpty {
             ScrollView(.horizontal) {
                 HStack(spacing: 8) {
+                    if isAIEstimate {
+                        HStack(spacing: 4) {
+                            AIIcon()
+                            Text("AI estimate")
+                        }
+                        .detailPill()
+                        .padding(.top, 24)
+                    }
                     ForEach(Array(urls.enumerated()), id: \.offset) { _, url in
                         Link(destination: url) {
                             HStack(spacing: 4) {
@@ -90,6 +99,17 @@ struct EntryDetailReasoning: View {
         }
         .frame(width: 14, height: 14)
         .accessibilityHidden(true)
+    }
+}
+
+private struct AIIcon: View {
+    var body: some View {
+        Image("ai-stars")
+            .resizable()
+            .scaledToFit()
+            .frame(width: 14, height: 14)
+            .foregroundStyle(LinearGradient(colors: [Color(hex: 0x93A5FB), Color(hex: 0x4A66EC)], startPoint: .topLeading, endPoint: .bottomTrailing))
+            .accessibilityHidden(true)
     }
 }
 

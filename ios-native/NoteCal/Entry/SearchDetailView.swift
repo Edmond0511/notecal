@@ -48,10 +48,7 @@ struct SearchDetailView: View {
         .scrollBounceBehavior(.basedOnSize)
         .scrollDismissesKeyboard(.interactively)
         .safeAreaBar(edge: .bottom) {
-            VStack(spacing: 0) {
-                if !isAmountFocused { SearchAttribution() }
-                SearchAddButton(title: buttonTitle) { onAdd(pick) }
-            }
+            SearchAddButton(title: buttonTitle) { onAdd(pick) }
         }
         .navigationTitle(pick.name)
         .navigationBarTitleDisplayMode(.inline)
@@ -197,12 +194,6 @@ struct SearchAddButton: View {
             .controlSize(.large)
             .padding()
             .sensoryFeedback(.impact(weight: .medium), trigger: taps)
-    }
-}
-
-struct SearchAttribution: View {
-    var body: some View {
-        Text("[Powered by fatsecret Platform API](https://platform.fatsecret.com)").font(.caption).tint(.secondary).frame(maxWidth: .infinity)
     }
 }
 

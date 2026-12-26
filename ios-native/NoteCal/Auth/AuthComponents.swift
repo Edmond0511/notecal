@@ -37,18 +37,13 @@ struct AuthErrorLabel: View {
 }
 
 struct LegalFooter: View {
-    var showsAttribution = false
-
     var body: some View {
-        VStack(spacing: 8) {
-            Text("By continuing you agree to our [Terms](https://notecal.app/terms) · [Privacy](https://notecal.app/privacy)")
-            if showsAttribution { Text("[Powered by fatsecret Platform API](https://platform.fatsecret.com)") }
-        }
-        .font(.caption)
-        .foregroundStyle(.secondary)
-        .multilineTextAlignment(.center)
-        .frame(maxWidth: .infinity)
-        .opensLinksInApp()
+        Text("By continuing you agree to our [Terms](https://notecal.app/terms) · [Privacy](https://notecal.app/privacy)")
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity)
+            .opensLinksInApp()
     }
 }
 

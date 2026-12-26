@@ -12,7 +12,7 @@ struct SignInView: View {
             Text("Start tracking today.").font(.largeTitle.bold())
             LandingPhone()
             ProviderButtons(showEmail: showEmail)
-            LegalFooter(showsAttribution: true)
+            LegalFooter()
         }
         .padding(.horizontal, 24)
         .padding(.bottom)
@@ -42,7 +42,7 @@ struct SignInSheet: View {
                 Text("Sign in to continue tracking.").foregroundStyle(.secondary)
             }
             ProviderButtons(showEmail: showEmail)
-            LegalFooter(showsAttribution: true)
+            LegalFooter()
         }
         .padding(.horizontal, 24)
         .padding(.top, 36)

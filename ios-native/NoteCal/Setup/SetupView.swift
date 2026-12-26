@@ -68,7 +68,7 @@ struct SetupView: View {
                 SetupProgressBar(progress: explained.map { Double($0 + 1) / Double(goalSteps.count) } ?? flow.progress).foregroundStyle(Color(.label)).opacity(flow.step == .loading ? 0 : 1)
             }
             if flow.step != .loading { ToolbarItem(placement: .cancellationAction) { backButton } }
-            if explained != nil { ToolbarItem(placement: .confirmationAction) { Button("Close") { explain(nil) } } }
+            if explained != nil { ToolbarItem(placement: .primaryAction) { Button("Close") { explain(nil) } } }
         }
         .task(id: flow.step) { if flow.step == .loading { await load() } }
         .onChange(of: flow.step) { focus = flow.step }

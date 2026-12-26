@@ -78,11 +78,12 @@ private struct MacroRing: View {
     private var arcs: [(nutrient: ItemMath.Nutrient, start: Double, end: Double)] {
         let parts = zip(Self.nutrients, [macros.protein * 4, macros.carbs * 4, macros.fat * 9]).filter { $0.1 > 0 }
         let total = parts.reduce(0) { $0 + $1.1 }, gap = parts.count > 1 ? Self.gap : 0
-        var start = 0.0
+        let available = 1 - gap * Double(parts.count)
+        var start = gap / 2
         return parts.map { nutrient, kcal in
-            let share = kcal / total, middle = start + share / 2, half = max(share - gap, 0.001) / 2
-            start += share
-            return (nutrient, middle - half, middle + half)
+            let end = start + max(kcal / total * available, 0.001)
+            defer { start = end + gap }
+            return (nutrient, start, end)
         }
     }
 }

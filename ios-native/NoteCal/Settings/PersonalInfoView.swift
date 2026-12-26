@@ -175,7 +175,7 @@ private struct NewWeightTargetView: View {
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                    ToolbarItem(placement: .confirmationAction) {
+                    ToolbarItem(placement: .primaryAction) {
                         Button("Save") {
                             guard let kg = data.targetWeightKg, let weeks = data.timelineWeeks else { return }
                             onSave((kg, weeks))

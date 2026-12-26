@@ -135,7 +135,7 @@ struct EntryDetailPopup<Content: View>: View {
                     Button("Close", systemImage: "xmark") { dismiss() }.disabled(confirm?.isBusy == true)
                 }
                 if let confirm {
-                    ToolbarItem(placement: .confirmationAction) {
+                    ToolbarItem(placement: .primaryAction) {
                         if confirm.isBusy {
                             ProgressView().accessibilityLabel("Updating")
                         } else {

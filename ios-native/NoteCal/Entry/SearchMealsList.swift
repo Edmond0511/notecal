@@ -23,7 +23,7 @@ struct SearchMealsList: View {
             HStack {
                 Button { onOpen(meal.value) } label: {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("\(meal.name) · \(meal.items.count) \(meal.items.count == 1 ? "item" : "items")").font(.headline).lineLimit(1)
+                        Text(meal.name).font(.headline).lineLimit(1)
                         SavedEntriesMacros(macros: meal.totalMacros)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)

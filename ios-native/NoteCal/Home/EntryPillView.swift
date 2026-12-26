@@ -96,7 +96,9 @@ private extension View {
             .padding(.horizontal, 6)
             .padding(.vertical, 2)
     }
+}
 
+extension View {
     /// A soft fade that sweeps across the text once per `period` seconds; nil leaves the text still.
     /// It dims the letters, because a highlight painted over them leaves an outline at their edges.
     func shimmering(_ period: Double?, delay: Double) -> some View {

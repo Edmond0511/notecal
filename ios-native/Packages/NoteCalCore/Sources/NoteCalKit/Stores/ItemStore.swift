@@ -21,29 +21,23 @@ import SwiftData
         }
     }
 
-    public func setNutrient(_ nutrient: ItemMath.Nutrient, to value: Double, entryID: String, itemID: String) async throws {
-        try await update(entryID, itemID, changesKcal: nutrient == .kcal) { ItemMath.setting(nutrient, to: value, in: $0) }
-    }
-
-    public func revertNutrient(_ nutrient: ItemMath.Nutrient, entryID: String, itemID: String) async throws {
-        try await update(entryID, itemID, changesKcal: nutrient == .kcal) { ItemMath.reverting(nutrient, in: $0) }
-    }
-
-    public func revertAll(entryID: String, itemID: String) async throws {
-        try await update(entryID, itemID, ItemMath.revertingAll)
-    }
-
-    public func setQuantity(_ quantity: ItemMath.Quantity, entryID: String, itemID: String) async throws {
-        try await update(entryID, itemID) { ItemMath.setting(quantity, in: $0) }
+    public func apply(_ edit: ItemMath.Edit, entryID: String, itemID: String) async throws {
+        try await update(entryID) { $0.apply(edit, toItem: itemID) }
     }
 
     /// Check for Pro before calling this: without it the server refuses and this throws `NutritionAPIError.entitlementRequired`.
     public func correctItem(entryID: String, itemID: String, feedback: String) async throws {
         guard let item = try record(entryID)?.items.first(where: { $0.id == itemID }) else { return }
+        let change = try await correction(of: item, feedback: feedback)
+        try await update(entryID) { $0.changeItem(itemID, change) }
+    }
+
+    /// The change to make to a food that is not saved yet. Check for Pro first here too.
+    public func correction(of item: FoodItem, feedback: String) async throws -> (FoodItem) -> FoodItem {
         let response = try await correct(item, feedback)
         // The user can sign out during the request, which closes this store.
         guard session.services === services else { throw CancellationError() }
-        try await update(entryID, itemID) { Self.applying(response, to: $0) }
+        return { Self.applying(response, to: $0) }
     }
 
     /// The corrected values become the calculated ones, so there is nothing to revert to.
@@ -69,14 +63,11 @@ import SwiftData
         return item
     }
 
-    /// `inlineKcal` can differ from the sum of the items, so an edit that leaves the calories alone keeps it.
-    private func update(_ entryID: String, _ itemID: String, changesKcal: Bool = true, _ change: (FoodItem) -> FoodItem) async throws {
-        guard let record = try record(entryID), let index = record.items.firstIndex(where: { $0.id == itemID }) else { return }
-        let item = change(record.items[index])
-        guard item != record.items[index] else { return }
-        record.items[index] = item
-        if changesKcal { record.inlineKcal = ItemMath.total(.kcal, of: record.items) }
-        record.updatedAt = .now
+    private func update(_ entryID: String, _ change: (inout Entry) -> Bool) async throws {
+        guard let record = try record(entryID) else { return }
+        var entry = record.value
+        guard change(&entry) else { return }
+        (record.items, record.inlineKcal, record.updatedAt) = (entry.items, entry.inlineKcal, .now)
         try context.save()
         try await services.pusher.markDirty(table: .foodEntries, id: entryID)
         try await services.health.markEntryChanged(id: entryID)

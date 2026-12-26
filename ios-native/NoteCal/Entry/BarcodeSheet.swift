@@ -34,7 +34,7 @@ struct BarcodeSheet: View {
 
     private var screen: some View {
         VStack(spacing: 0) {
-            CameraHeader(title: "Scan Barcode") { dismiss() }
+            CameraCloseButton { dismiss() }
             if canScan { controls } else { unavailable }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

@@ -81,7 +81,7 @@ private struct FoodPhotoView: View {
         .background(Color(.systemGroupedBackground))
     }
 
-    private var header: some View { CameraHeader(title: "Snap Food") { dismiss() } }
+    private var header: some View { CameraCloseButton { dismiss() } }
 
     private func askForAccess() {
         Task {

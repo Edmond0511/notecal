@@ -18,9 +18,6 @@ struct WeightView: View {
     @State private var deletingID: String?
     @State private var errorMessage: String?
 
-    /// Opens the log form first; closing it shows this screen.
-    init(openToLog: Bool = false) { _form = State(initialValue: openToLog ? .log : nil) }
-
     private enum FormTarget: Identifiable {
         case log, edit(WeightEntry)
 

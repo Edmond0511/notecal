@@ -85,7 +85,7 @@ private struct AddReminderView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) { Button("Add", action: add).disabled(!canAdd) }
+                ToolbarItem(placement: .primaryAction) { Button("Add", action: add).disabled(!canAdd) }
             }
         }
         .onAppear { isNameFocused = true }

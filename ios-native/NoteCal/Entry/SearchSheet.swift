@@ -23,7 +23,7 @@ struct SearchSheet: View {
     @State private var mealDraft: MealDraft?
     @State private var query = ""
     @State private var mealsQuery = ""
-    @State private var isSearching = true
+    @State private var isSearching = false
     @State private var phase = Phase.idle
     @State private var kind = Kind.all
     @State private var recents: [DatabaseSearchResult] = []
@@ -126,7 +126,6 @@ struct SearchSheet: View {
                     }
                 }
             }
-            if !response.isEmpty { SearchAttribution().listRowBackground(Color.clear) }
         default: EmptyView()
         }
     }

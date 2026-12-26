@@ -55,7 +55,7 @@ struct MealBuilderSheet: View {
             Form {
                 TextField("New Meal", text: $name).font(.title3.weight(.semibold)).textInputAutocapitalization(.words).submitLabel(.done)
                 Section {
-                    MealBuilderDonut(macros: LibraryStore.totalMacros(of: items))
+                    MacroSummary(macros: LibraryStore.totalMacros(of: items))
                 } header: {
                     HStack {
                         Text("Nutrition")

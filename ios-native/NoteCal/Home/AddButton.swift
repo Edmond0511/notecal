@@ -43,11 +43,11 @@ struct AddButton: View {
             .animation(.easeOut(duration: 0.2), value: showsHold)
             .overlay { if showsHold, !reduceMotion { HoldRing(duration: Self.holdDuration - Self.holdHintDelay) } }
             .contentShape(.rect)
-            .onTapGesture { if isPro { taps += 1 } else { onPaywall() } }
             .onLongPressGesture(minimumDuration: Self.holdDuration) {
                 holds += 1
                 if isPro { onVoice() } else { onPaywall() }
             } onPressingChanged: { isPressing = $0 }
+            .onTapGesture { if isPro { taps += 1 } else { onPaywall() } }
     }
 }
 

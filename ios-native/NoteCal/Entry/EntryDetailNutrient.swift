@@ -48,6 +48,7 @@ struct EntryDetailNutrientEditor: View {
             }
         }
         .presentationDetents([.medium])
+        .popupBackground()
     }
 
     private func save() {

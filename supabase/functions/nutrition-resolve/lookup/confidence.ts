@@ -15,7 +15,7 @@ export interface Reasons {
   qty: number;
   isWater: boolean;
   isFood: boolean;
-  match: { candidate: Candidate; source: string; isGeneral: boolean } | null;
+  match: { candidate: Candidate; source: string; isGeneral: boolean; isClose: boolean } | null;
 }
 
 /** What the score rests on, a blank line, then how it was set. The app shows the second part in grey. */
@@ -29,14 +29,14 @@ export function confidenceAnalysis(reasons: Reasons): string {
 function numbers({ food, isWater, match }: Reasons): string {
   if (isWater) return "Plain water has no calories.";
   if (!match) return "No database match was used, so the AI estimated these numbers.";
-  const { candidate, source, isGeneral } = match;
+  const { candidate, source, isGeneral, isClose } = match;
   const row = `“${candidate.name.replace(/\s+/g, " ").trim().slice(0, 80)}” in ${source}`;
   const missing = (["protein", "fat", "carbs"] as const).filter((key) => candidate.macros[key] === undefined);
   const origin = candidate.tier === "official"
     ? `The numbers come from the official page on ${source}.`
     : isGeneral
     ? `These are not numbers from ${food.brand}. They were matched to ${row}.`
-    : `The numbers were matched to ${row}${candidate.tier === "community" ? ", which anyone can edit" : ""}.`;
+    : `The numbers ${isClose ? "come from the closest match," : "were matched to"} ${row}${candidate.tier === "community" ? ", which anyone can edit" : ""}.`;
   return missing.length > 0 ? `${origin} The AI estimated the ${missing.join(", ").replace(/, (\w+)$/, " and $1")}.` : origin;
 }
 
@@ -56,7 +56,8 @@ function scoring({ entry, food, rating, match }: Reasons): string {
   if (entry === null) return `${rated} Photos never score above ${percent(UNSURE_CAP)}.`;
   if (!match) return rating === null ? rated : `The AI rated its own estimate ${percent(rating)}.`;
   if (match.isGeneral) return `${rated} Without the brand's own numbers, the score stops at ${percent(UNSURE_CAP)}.`;
-  if (match.candidate.tier === "community") return `Matches in ${match.source} always score ${percent(COMMUNITY_SCORE)}.`;
+  if (match.isClose) return `${rated} A close match never scores above ${percent(UNSURE_CAP)}.`;
+  if (match.candidate.tier === "community" || match.candidate.tier === "fatsecret") return `Matches in ${match.source} always score ${percent(COMMUNITY_SCORE)}.`;
   if (rating !== null && rating > MATCH_FLOOR) return rated;
   const isAssumed = !food.amount && !isFixed(food) && match.candidate.basis !== "item";
   return `A match like this scores at least ${percent(MATCH_FLOOR)}${isAssumed ? ", even when the amount is assumed" : ""}.`;

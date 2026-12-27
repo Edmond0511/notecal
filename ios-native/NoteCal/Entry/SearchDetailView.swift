@@ -190,7 +190,7 @@ struct SearchAddButton: View {
             taps += 1
             action()
         } label: { Text(title).frame(maxWidth: .infinity) }
-            .buttonStyle(.glassProminent)
+            .mainActionStyle()
             .controlSize(.large)
             .padding()
             .sensoryFeedback(.impact(weight: .medium), trigger: taps)

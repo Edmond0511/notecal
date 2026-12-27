@@ -16,6 +16,9 @@ extension View {
             .clipShape(.rect(cornerRadius: 26))
     }
 
+    /// Solid in dark, where the page behind shows through the glass of a short sheet.
+    func popupBackground() -> some View { modifier(PopupBackground()) }
+
     /// Grows the tap target without moving anything.
     func tapArea(top: CGFloat, leading: CGFloat = 0, bottom: CGFloat, trailing: CGFloat = 0) -> some View {
         padding(EdgeInsets(top: top, leading: leading, bottom: bottom, trailing: trailing))
@@ -43,6 +46,16 @@ extension View {
                     .allowsHitTesting(false)
             }
             .background(page)
+    }
+}
+
+private struct PopupBackground: ViewModifier {
+    @Environment(\.colorScheme) private var colorScheme
+
+    func body(content: Content) -> some View {
+        content.background {
+            if colorScheme == .dark { Color.clear.presentationBackground(Color(.systemGroupedBackground)) }
+        }
     }
 }
 
@@ -138,7 +151,7 @@ struct EntryDetailPopup<Content: View>: View {
                         if confirm.isBusy {
                             ProgressView().accessibilityLabel("Updating")
                         } else {
-                            Button(confirm.title, systemImage: "checkmark", action: confirm.action).disabled(confirm.isDisabled)
+                            ConfirmCheck(title: confirm.title, isDisabled: confirm.isDisabled, action: confirm.action)
                         }
                     }
                 }
@@ -146,6 +159,28 @@ struct EntryDetailPopup<Content: View>: View {
         }
         // The title bar is 76 points tall.
         .presentationDetents([.height(height + 76)])
+        .popupBackground()
+    }
+}
+
+/// The checkmark in a title bar. The system's disabled one is a flat grey disc in dark, so it becomes plain glass with a grey mark.
+struct ConfirmCheck: View {
+    @Environment(\.colorScheme) private var colorScheme
+    let title: String
+    let isDisabled: Bool
+    let action: () -> Void
+
+    var body: some View {
+        if isDisabled, colorScheme == .dark {
+            Button(action: action) {
+                // A toolbar only keeps the color of a palette symbol.
+                Image(systemName: "checkmark").symbolRenderingMode(.palette).foregroundStyle(Color.secondary)
+            }
+            .accessibilityLabel(title)
+            .disabled(true)
+        } else {
+            Button(title, systemImage: "checkmark", action: action).disabled(isDisabled)
+        }
     }
 }
 
@@ -172,7 +207,7 @@ struct EntryDetailChips<Choice: Hashable>: View {
                 .font(.subheadline.weight(.medium))
                 .padding(.horizontal, 14)
                 .padding(.vertical, 8)
-                .foregroundStyle(isSelected ? Color.white : .primary)
+                .foregroundStyle(isSelected ? Color.onAccent : .primary)
                 .background(isSelected ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.quaternary.opacity(0.5)), in: .capsule)
                 .frame(minHeight: 44)
                 .contentShape(.rect)

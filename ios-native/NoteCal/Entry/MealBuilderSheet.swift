@@ -92,7 +92,7 @@ struct MealBuilderSheet: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Close", systemImage: "xmark") { dismiss() } }
                 ToolbarItem(placement: .primaryAction) {
-                    Button("Save", systemImage: "checkmark", action: save).disabled(trimmedName.isEmpty || items.isEmpty || isSaving)
+                    ConfirmCheck(title: "Save", isDisabled: trimmedName.isEmpty || items.isEmpty || isSaving, action: save)
                 }
             }
         }

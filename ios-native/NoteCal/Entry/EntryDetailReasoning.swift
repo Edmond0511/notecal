@@ -117,9 +117,9 @@ struct EntryDetailConfidence: View {
     let item: FoodItem
 
     static func colors(_ confidence: Double) -> (tint: Color, text: Color) {
-        if confidence >= 0.8 { return (Color(hex: 0x93BD5A), Color(hex: 0x4A7328)) }
-        if confidence >= 0.5 { return (Color(hex: 0xF2CB4B), Color(hex: 0x80620C)) }
-        return (Color(hex: 0xF7A35C), Color(hex: 0x9C4F14))
+        let (tint, text) = confidence >= 0.8 ? (Color(hex: 0x93BD5A), Color(hex: 0x4A7328))
+            : confidence >= 0.5 ? (Color(hex: 0xF2CB4B), Color(hex: 0x80620C)) : (Color(hex: 0xF7A35C), Color(hex: 0x9C4F14))
+        return (tint, Color(light: text, dark: tint))
     }
 
     private var level: String { item.confidence >= 0.8 ? "High" : item.confidence >= 0.5 ? "Medium" : "Low" }

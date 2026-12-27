@@ -7,6 +7,7 @@ struct PickTray<ID: Hashable>: View {
         let id: ID, name: String, kcal: Double
     }
 
+    @Environment(\.isEnabled) private var isEnabled
     let items: [Item]
     var onOpen: ((ID) -> Void)?
     let onRemove: (ID) -> Void
@@ -22,7 +23,7 @@ struct PickTray<ID: Hashable>: View {
             Button {
                 taps += 1
                 onAdd()
-            } label: { Text("Add").fontWeight(.semibold).frame(maxWidth: .infinity) }
+            } label: { (isEnabled ? addLabel.foregroundStyle(Color.onAccent) : addLabel).frame(maxWidth: .infinity) }
                 .buttonStyle(.borderedProminent)
                 .buttonBorderShape(.capsule)
                 .controlSize(.large)
@@ -39,6 +40,8 @@ struct PickTray<ID: Hashable>: View {
         .sensoryFeedback(.impact(weight: .medium), trigger: taps)
         .sensoryFeedback(.selection, trigger: isExpanded)
     }
+
+    private var addLabel: Text { Text("Add").fontWeight(.semibold) }
 
     private var header: some View {
         let kcal = items.reduce(0) { $0 + $1.kcal }

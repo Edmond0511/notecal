@@ -13,8 +13,11 @@ struct HomeView: View {
 
     @Environment(AppSession.self) private var session
     @Environment(\.modelContext) private var modelContext
-    @State private var home = HomeState()
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var home: HomeState
     @Namespace private var sheetZoom
+
+    init(listener: any SpeechListening = AppleSpeechListener()) { _home = State(initialValue: HomeState(listener: listener)) }
 
     var body: some View {
         NavigationStack {
@@ -26,11 +29,12 @@ struct HomeView: View {
                 }
                 // Notes scroll behind the glass. A resize would cancel a swipe halfway, so `PillTextView` makes room for the bars and keyboard.
                 .ignoresSafeArea()
+                .allowsHitTesting(!home.dictation.isActive)
                 .background(Color(.systemGroupedBackground))
                 .overlay(alignment: .top) {
                     Color.clear.frame(height: 12).background { PageFade(edge: .top) }
                 }
-                HomeToolbar(home: home, sheetZoom: sheetZoom, isOnline: session.isOnline, isPro: session.subscriptions?.isPro == true)
+                HomeToolbar(home: home, sheetZoom: sheetZoom, isOnline: session.isOnline, isPro: session.subscriptions?.isPro == true, onVoice: startDictation)
                     .onGeometryChange(for: Double.self) { $0.size.height } action: { home.toolbarHeight = $0 }
                     .background { PageFade(edge: .bottom) }
             }
@@ -38,7 +42,7 @@ struct HomeView: View {
             .toolbar {
                 ToolbarItem(placement: .principal) { dayTitle }
                 ToolbarItem(placement: .primaryAction) {
-                    Button { home.sheet = .settings } label: {
+                    Button { open(.settings) } label: {
                         Label("Settings", systemImage: "gearshape")
                             .labelStyle(.iconOnly)
                             .frame(width: 44, height: 44)
@@ -47,6 +51,7 @@ struct HomeView: View {
                             .glassEffect(.home, in: .circle)
                     }
                     .buttonStyle(.plain)
+                    .allowsHitTesting(!home.dictation.isActive)
                 }
                 .sharedBackgroundVisibility(.hidden)
             }
@@ -55,10 +60,18 @@ struct HomeView: View {
             loadSettings()
             showPendingPaywall()
         }
-        .onChange(of: home.day) { dismissKeyboard() }
+        .onChange(of: home.day) {
+            dismissKeyboard()
+            home.dismissDictationMessage()
+        }
+        .onChange(of: home.isEditing) { if home.isEditing { home.dismissDictationMessage() } }
+        .onChange(of: scenePhase) { if scenePhase == .background { home.dictation.finish() } }
         // `onDismiss` is skipped when another sheet opens while Settings is closing.
         .onChange(of: home.sheet) { loadSettings() }
         .sensoryFeedback(.impact(weight: .light), trigger: home.day)
+        // Lighter than the haptic of the hold just before it.
+        .sensoryFeedback(.impact(weight: .light, intensity: 0.6), trigger: home.dictation.phase) { $1 == .listening }
+        .sensoryFeedback(.success, trigger: home.dictatedLines)
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in home.refreshToday() }
         .sheet(item: sheet(isCamera: false), onDismiss: loadSettings) { HomeSheetView(sheet: $0, home: home, sheetZoom: sheetZoom) }
         .fullScreenCover(item: sheet(isCamera: true)) { HomeSheetView(sheet: $0, home: home, sheetZoom: sheetZoom) }
@@ -72,7 +85,7 @@ struct HomeView: View {
     }
 
     private var dayTitle: some View {
-        Button { home.sheet = .calendar } label: {
+        Button { open(.calendar) } label: {
             Text(DayKeys.title(for: home.day, today: home.today))
                 .font(.headline)
                 .padding(.horizontal, 20)
@@ -81,6 +94,32 @@ struct HomeView: View {
                 .glassEffect(.home.interactive(false), in: .capsule)
         }
         .buttonStyle(.plain)
+        .allowsHitTesting(!home.dictation.isActive)
+    }
+
+    /// VoiceOver can still press a button that takes no touches.
+    private func open(_ sheet: HomeSheet) {
+        if !home.dictation.isActive { home.sheet = sheet }
+    }
+
+    private func startDictation() {
+        dismissKeyboard()
+        home.startDictation { line, day in
+            (home.editors[day] ?? storedEditor(for: day))?.addLine(line)
+        }
+    }
+
+    /// For a day that left the screen during its dictation. Nil when the note cannot be read, because a line added to an empty note would replace it.
+    private func storedEditor(for day: DayKey) -> NoteEditor? {
+        do {
+            let editor = NoteEditor(day: day, session: session)
+            let documents = try modelContext.fetch(FetchDescriptor<DocumentRecord>(predicate: #Predicate { $0.date == day }))
+            editor.storeChanged(to: documents.first?.content ?? "")
+            return editor
+        } catch {
+            Self.logger.error("Could not read a note: \(error.localizedDescription)")
+            return nil
+        }
     }
 
     private func loadSettings() {

@@ -44,6 +44,15 @@ import os
         }
     }
 
+    /// Adds a finished line and looks it up now, whatever `enterOnly` says.
+    public func addLine(_ line: String) {
+        var lines = text.components(separatedBy: "\n")
+        if lines.last?.allSatisfy(\.isWhitespace) == true { lines.removeLast() }
+        text = (lines + [line, ""]).joined(separator: "\n")
+        lookup?.cancel()
+        write(using: apply)
+    }
+
     /// Shows changes made elsewhere, such as a sync or logged water. Newer typing wins.
     public func storeChanged(to content: String) {
         guard unsaved == 0, content != text else { return }

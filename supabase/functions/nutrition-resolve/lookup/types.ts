@@ -24,7 +24,7 @@ export interface LookupFood {
   brandDomain: string | null;
 }
 
-export type SourceTier = "official" | "government" | "community";
+export type SourceTier = "official" | "government" | "fatsecret" | "community";
 
 /** A database entry or page that may describe the food. */
 export interface Candidate {
@@ -37,5 +37,7 @@ export interface Candidate {
   basis: "100g" | "100ml" | "item";
   macros: Partial<Macros> & { kcal: number };
   servingGrams: number | null;
+  /** What one item is, such as "1 bowl". */
+  servingName?: string;
   portions: { label: string; grams: number }[];
 }

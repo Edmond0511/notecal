@@ -21,13 +21,13 @@ function macrosExplainKcal(c: Candidate, food: LookupFood): boolean {
   return Math.abs(macroKcal - kcal) <= Math.max(15, kcal * 0.2);
 }
 
-export function accept(c: Candidate, food: LookupFood, scaled: Macros): boolean {
+export function accept(c: Candidate, food: LookupFood, scaled: Macros, closeTolerance?: number): boolean {
   const { kcal } = c.macros;
   if (!Number.isFinite(kcal) || kcal < 0) return false;
   if (c.basis === "100g" && kcal > 900) return false;
   if (!macrosExplainKcal(c, food)) return false;
 
-  const tolerance = c.tier === "community" ? 0.25 : 0.6;
+  const tolerance = closeTolerance ?? (c.tier === "community" ? 0.25 : 0.6);
   const gap = Math.abs(scaled.kcal - food.estimate.kcal);
   return gap <= Math.max(15, food.estimate.kcal * tolerance);
 }

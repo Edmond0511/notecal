@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { z } from "https://esm.sh/zod@3";
+import { callFatSecret } from "../_shared/fatsecret.ts";
 import { stripLinks } from "./strip-links.ts";
 import { askGemini, type Photo } from "./lookup/gemini.ts";
 import { correctFood } from "./lookup/correct.ts";
@@ -292,7 +293,7 @@ interface CommonPortion {
 interface FoodItem {
   label: string;
   brand?: string;
-  source?: 'brand' | 'USDA' | 'OFF' | 'ai-estimate';
+  source?: 'brand' | 'USDA' | 'FatSecret' | 'OFF' | 'ai-estimate';
   qty: number;
   unit: string;
   confidence: number;
@@ -735,6 +736,7 @@ function lookupServices(supabase: any, onSources: Services["onSources"]): Servic
     ask: (system, user, timeoutMs, image) => askGemini(gemini, system, user, timeoutMs, image),
     cache: siteCache(supabase),
     usdaKey: Deno.env.get("FDC_API_KEY"),
+    fatSecret: (query) => callFatSecret("foods.search.v3", { search_expression: query, max_results: 20 }),
     onSources,
   };
 }

@@ -22,8 +22,8 @@ const burgerSite = {
 
 async function run(
   foods: unknown,
-  { picks, mealName, rows = [usdaRow], hits = [], pages = {}, icons = {}, usdaKey = "key", entry = "entry" }: {
-    picks?: unknown; mealName?: unknown; rows?: unknown[]; hits?: unknown[]; usdaKey?: string; entry?: string | Photo;
+  { picks, mealName, rows = [usdaRow], hits = [], pages = {}, icons = {}, usdaKey = "key", entry = "entry", fatSecret }: {
+    picks?: unknown; mealName?: unknown; rows?: unknown[]; hits?: unknown[]; usdaKey?: string; entry?: string | Photo; fatSecret?: unknown[];
     pages?: Record<string, string>; icons?: Record<string, string>;
   } = {},
 ) {
@@ -46,6 +46,7 @@ async function run(
       set: async () => {},
     },
     usdaKey,
+    fatSecret: fatSecret && (async () => (searches.push("fatsecret"), { foods_search: { results: { food: fatSecret } } })),
     onSources: (sources) => void events.push(sources),
     fetchFn: async (url) => {
       searches.push(new URL(String(url)).host);
@@ -240,4 +241,48 @@ test("reports at most four sites", async () => {
   const { items, events } = await run(foods, { pages });
   assert.deepEqual(items.map(({ source }) => source), Array(5).fill("brand"));
   assert.equal(events[0].length, 4);
+});
+
+const steakBowl = {
+  food_id: "77", food_name: "Steak Bowl", brand_name: "Burger Hut Grill",
+  servings: { serving: { serving_id: "1", serving_description: "1 bowl", calories: "600", protein: "33", fat: "27", carbohydrate: "57" } },
+};
+
+test("a restaurant without item pages falls back to FatSecret", async () => {
+  const { items, events, searches } = await run([burger], { picks: pick("fs:77", 1), fatSecret: [steakBowl] });
+  assert.equal(items[0].source, "FatSecret");
+  assert.equal(items[0].macros.kcal, 1200);
+  assert.equal(items[0].qty, 400);
+  assert.equal(items[0].confidence, 0.85);
+  assert.match(items[0].reasoning.dataSource, /^\[FatSecret\]\(https:\/\/foods\.fatsecret\.com\//);
+  assert.match(items[0].reasoning.confidenceAnalysis, /“Steak Bowl” in FatSecret\. Counted as 2 items\.\n\nMatches in FatSecret always score 85%/);
+  assert.equal(events[0][0].host, "foods.fatsecret.com");
+  assert.ok(searches.includes("fatsecret"));
+});
+
+test("FatSecret is not asked when the restaurant's page answers, or for a plain food", async () => {
+  assert.ok(!(await run([burger], { pages: burgerSite, fatSecret: [steakBowl] })).searches.includes("fatsecret"));
+  assert.ok(!(await run([banana], { picks: pick("usda:7"), fatSecret: [steakBowl] })).searches.includes("fatsecret"));
+});
+
+test("a close match is used for a plain dish, says so and is capped", async () => {
+  const close = (grams: number) => ({ picks: [{ item: 0, id: "usda:7", match: "close", grams }] });
+  const dish = { ...banana, kind: "dish", confidence: 0.95 };
+  const { items } = await run([dish], { picks: close(118) });
+  assert.equal(items[0].source, "USDA");
+  assert.equal(items[0].confidence, 0.8);
+  assert.equal(items[0].reasoning.confidenceExplanation, "Closest match in USDA FoodData Central");
+  assert.match(items[0].reasoning.confidenceAnalysis, /come from the closest match, “Bananas, raw”.*A close match never scores above 80%/s);
+  assert.equal((await run([dish], { picks: close(160) })).items[0].source, "ai-estimate");
+  assert.equal((await run([{ ...burger, count: 1, grams: 118, macros }], { picks: close(118) })).items[0].source, "ai-estimate");
+});
+
+test("logs why the estimate was used, without the food's name", async (t) => {
+  const warn = t.mock.method(console, "warn", () => {});
+  await run([banana], { rows: [] });
+  await run([banana], { picks: pick(null) });
+  await run([banana], { picks: pick("usda:7", 900) });
+  await run([banana], { picks: pick("usda:7") });
+  assert.deepEqual(warn.mock.calls.map(({ arguments: [text] }) => text), ["no candidates", "nothing picked", "rejected usda:7"].map((reason, i) =>
+    `[Lookup] AI estimate used: ${reason}, kind=generic, site=null, candidates=${i ? 1 : 0}`));
 });

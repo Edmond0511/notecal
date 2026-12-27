@@ -20,7 +20,7 @@ struct BarcodeResultPanel: View {
             content
             ScrollView { content }
         }
-        .glassEffect(.regular.tint(.white.opacity(0.7)), in: .rect(cornerRadius: 40))
+        .glassEffect(.regular.tint(Color(light: .white.opacity(0.7), dark: .black.opacity(0.2))), in: .rect(cornerRadius: 40))
         .disabled(isSaving)
         .searchErrorAlert($errorMessage)
         .accessibilityElement(children: .contain)
@@ -73,7 +73,7 @@ struct BarcodeResultPanel: View {
                 }
             }
             Button(action: onScanAgain) { Text("Scan Again").frame(maxWidth: .infinity) }
-                .buttonStyle(.glassProminent)
+                .mainActionStyle()
                 .controlSize(.large)
         }
     }
@@ -189,7 +189,7 @@ private struct BarcodeProductView: View {
                 adds += 1
                 onAdd(pick)
             } label: { Text("Add").frame(maxWidth: .infinity) }
-                .buttonStyle(.glassProminent)
+                .mainActionStyle()
                 .controlSize(.large)
         }
         .buttonStyle(.plain)

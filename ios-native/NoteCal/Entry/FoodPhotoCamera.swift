@@ -101,7 +101,7 @@ private struct FoodZoomBar: View {
                     Text(isSelected ? CameraZoom.text(camera.factor) : CameraZoom.text(step).replacing("×", with: ""))
                         .font(.footnote.weight(.semibold))
                         .monospacedDigit()
-                        .foregroundStyle(isSelected ? Color.white : .primary)
+                        .foregroundStyle(isSelected ? Color.onAccent : .primary)
                         .frame(width: 44, height: 36)
                         .background(isSelected ? Color.accentColor : .clear, in: .capsule)
                         .padding(.vertical, 4)

@@ -28,7 +28,7 @@ private struct MainActionStyle: PrimitiveButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         Button(role: configuration.role, action: configuration.trigger) {
             if colorScheme == .dark {
-                configuration.label.foregroundStyle(isEnabled ? Color.onAccent : .secondary)
+                configuration.label.foregroundStyle(isEnabled ? Color.black : .secondary)
             } else {
                 configuration.label
             }

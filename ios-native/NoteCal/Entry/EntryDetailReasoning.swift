@@ -7,7 +7,7 @@ struct EntryDetailReasoning: View {
     @State private var isExpanded = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 16) {
             if !reasoning.interpretation.isEmpty { block("Summary") { Text(summary) } }
             if let text = reasoning.dataSource, !text.isEmpty, text != "No source available" {
                 block("Source") { sources(SourceText.parts(of: text)) }
@@ -43,7 +43,7 @@ struct EntryDetailReasoning: View {
 
     private func block(_ title: String, @ViewBuilder content: () -> some View) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(title).foregroundStyle(.secondary)
+            Text(title).fontWeight(.semibold).foregroundStyle(.secondary)
             content()
         }
     }

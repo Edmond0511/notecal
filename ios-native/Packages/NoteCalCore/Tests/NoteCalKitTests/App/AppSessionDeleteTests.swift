@@ -23,8 +23,9 @@ import Testing
         let session = try await launchWithTwoUsers()
         let local = try fixture.photoStore.save(jpeg: Data([1]))
         try fixture.saveWeight("w", photos: [local, "\(userA)/w/1.jpg"], in: #require(session.container))
-        try await session.deleteAccount()
+        try await session.deleteAccount(appleCode: "code")
 
+        #expect(fixture.deletedAppleCode == "code")
         #expect(session.user == nil && session.services?.userID == nil)
         #expect(try fixture.temporary.files() == ["anonymous.store", "\(userB).store"])
         #expect(try AppSettings.load(from: fixture.stores.defaults(for: userA)) == AppSettings())

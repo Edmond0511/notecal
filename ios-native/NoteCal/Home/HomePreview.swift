@@ -50,7 +50,7 @@ struct HomePreview: View {
             importRN: { _, _ in },
             makeBackend: {
                 .init(client: PreviewSearch.client, auth: PreviewAuth(), sync: PreviewRemote(), photos: PreviewRemote(), nutrition: PreviewNutrition(),
-                      reconcile: { true }, deleteAccount: {})
+                      reconcile: { true }, deleteAccount: { _ in })
             },
             stores: UserStores(directory: directory, suitePrefix: name), deviceDefaults: UserDefaults(suiteName: name)!,
             revenueCatKey: "preview", purchases: PreviewPurchases(isPro: isPro), health: HealthClient(), photoStore: PhotoStore(directory: directory),

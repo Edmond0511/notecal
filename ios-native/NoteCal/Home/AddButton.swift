@@ -24,6 +24,7 @@ struct AddButton: View {
             .frame(width: 52, height: 52)
             .overlay { label.opacity(isMenuOpen ? 0 : 1).accessibilityHidden(true) }
             .sensoryFeedback(.impact(weight: .medium), trigger: holds)
+            .onChange(of: isPro) { isMenuOpen = false }
             .task(id: isPressing) {
                 if isPressing { try? await Task.sleep(for: .seconds(Self.holdHintDelay)) }
                 if !Task.isCancelled { showsHold = isPressing }
@@ -41,7 +42,7 @@ struct AddButton: View {
             .scaleEffect(showsHold && !reduceMotion ? 1.12 : 1)
             .animation(.easeOut(duration: 0.2), value: showsHold)
             .overlay { if showsHold, !reduceMotion { HoldRing(duration: Self.holdDuration - Self.holdHintDelay) } }
-            .contentShape(.circle)
+            .contentShape(.rect)
             .onTapGesture { if isPro { taps += 1 } else { onPaywall() } }
             .onLongPressGesture(minimumDuration: Self.holdDuration) {
                 holds += 1

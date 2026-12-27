@@ -29,7 +29,7 @@ struct WeightChart: View {
             ForEach(series.points) { point in
                 PointMark(x: .value("Date", point.date), y: .value("Weight", point.weight))
                     .symbolSize(24)
-                    .foregroundStyle(Color(.systemGray3))
+                    .foregroundStyle(Color(light: Color(.systemGray3), dark: Color(.systemGray)))
             }
             ForEach(line) { point in
                 LineMark(x: .value("Date", point.date), y: .value("Trend", point.trend))
@@ -55,7 +55,7 @@ struct WeightChart: View {
         }
         .chartYAxis {
             AxisMarks(position: .trailing, values: series.ticks) { _ in
-                AxisGridLine().foregroundStyle(Color(.systemGray5))
+                AxisGridLine().foregroundStyle(Color(light: Color(.systemGray5), dark: Color(.systemGray4)))
                 AxisValueLabel().font(.caption).foregroundStyle(Color.secondary)
             }
         }

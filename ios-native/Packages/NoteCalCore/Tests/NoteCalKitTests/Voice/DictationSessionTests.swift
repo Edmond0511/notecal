@@ -96,7 +96,7 @@ private final class FakeSpeechListener: SpeechListening {
         try await eventually { session.text.settled == "rice" }
         await clock.release(after: 2)
         try await eventually { session.phase == .finishing && listener.current.finishes == 1 }
-        #expect(await clock.requested.prefix(2) == [.seconds(8), .seconds(8)])
+        try await eventually { await clock.requested == [.seconds(8), .seconds(8), .seconds(2)] }
     }
 
     @Test func newWordsDropTheEarlierQuietLimit() async throws {

@@ -75,7 +75,7 @@ struct CalendarSheet: View {
                 .labelsHidden()
                 .environment(\.locale, .calendar)
             Button { select(DayKeys.key(for: wheelDate)) } label: { Text("Confirm").frame(maxWidth: .infinity) }
-                .buttonStyle(.glassProminent)
+                .mainActionStyle()
                 .controlSize(.large)
                 .sensoryFeedback(.impact(weight: .light), trigger: selection)
         }
@@ -138,7 +138,7 @@ private struct MonthView: View {
                 .monospacedDigit()
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
-                .foregroundStyle(isSelected ? AnyShapeStyle(.white) : isInMonth || isToday ? AnyShapeStyle(.primary) : AnyShapeStyle(.tertiary))
+                .foregroundStyle(isSelected ? AnyShapeStyle(Color.onAccent) : isInMonth || isToday ? AnyShapeStyle(.primary) : AnyShapeStyle(.tertiary))
                 .frame(width: 26, height: 26)
                 .frame(width: 38, height: 38)
                 .background {

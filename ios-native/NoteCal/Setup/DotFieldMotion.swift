@@ -35,6 +35,10 @@ final class DotFieldMotion {
 
     private static let shades = 12, tones = 7
     private static let nutrients: [ItemMath.Nutrient] = [.protein, .fat, .carbs]
+    /// One step brighter in dark, where the light mode greys almost vanish in a sheet.
+    private static let paleFar = Color(light: Color(.systemGray5), dark: Color(.systemGray4)), paleNear = Color(light: Color(.systemGray4), dark: Color(.systemGray3))
+    /// Far dots fade toward the page, which is dark in dark mode.
+    private static let farColors = nutrients.map { Color(light: $0.lightColor, dark: $0.color.mix(with: Color(.systemBackground), by: 0.35, in: .device)) }
 
     func advance(to date: Date, input new: Input, size: CGSize) {
         if let input, (input.stage == nil) != (new.stage == nil) { isReframing = true }
@@ -177,10 +181,10 @@ final class DotFieldMotion {
             let tone = Double(index / colors % Self.tones) / Double(Self.tones - 1)
             let depth = Double(index / colors / Self.tones) / Double(Self.shades - 1)
             var color = Color(.systemGray2).mix(with: .primary, by: depth + (1 - depth) * 0.55 * ink, in: .device)
-            if tone > 0 { color = color.mix(with: Color(.systemGray5).mix(with: Color(.systemGray4), by: depth, in: .device), by: tone, in: .device) }
+            if tone > 0 { color = color.mix(with: Self.paleFar.mix(with: Self.paleNear, by: depth, in: .device), by: tone, in: .device) }
             if colors > 1 {
-                let nutrient = Self.nutrients[index % colors]
-                color = color.mix(with: nutrient.lightColor.mix(with: nutrient.color, by: depth, in: .device), by: blend, in: .device)
+                let segment = index % colors
+                color = color.mix(with: Self.farColors[segment].mix(with: Self.nutrients[segment].color, by: depth, in: .device), by: blend, in: .device)
             }
             context.fill(path, with: .color(color))
         }

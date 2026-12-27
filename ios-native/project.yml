@@ -40,6 +40,7 @@ targets:
           - CFBundleURLSchemes: [$(GOOGLE_IOS_URL_SCHEME)]
         ITSAppUsesNonExemptEncryption: false
         NSCameraUsageDescription: "NoteCal uses the camera to scan barcodes on food products and take photos of meals or weight-tracking progress."
+        NSMicrophoneUsageDescription: "NoteCal uses the microphone so you can log food by speaking. Your voice is turned into text on your iPhone."
         NSPhotoLibraryUsageDescription: "NoteCal accesses your photo library so you can attach progress photos to weight entries and analyze meals from existing photos."
         NSPhotoLibraryAddUsageDescription: "NoteCal saves photos you take inside the app to your photo library."
         NSHealthShareUsageDescription: "NoteCal reads your body weight from Apple Health so you can see your full weight history without re-entering it."

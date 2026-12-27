@@ -1,3 +1,4 @@
+import NoteCalCore
 import NoteCalKit
 import SwiftUI
 
@@ -16,6 +17,8 @@ struct NoteTextView: UIViewRepresentable {
     let onEdit: (String) -> Void
     let onFocus: (Bool) -> Void
     let onTap: (EntryPill.ID) -> Void
+    /// Shown as the last line until it is finished. Nil when idle; never passed to `onEdit`.
+    var dictation: DictationText?
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
@@ -30,12 +33,17 @@ struct NoteTextView: UIViewRepresentable {
         view.typingAttributes = Self.attributes
         view.followKeyboard()
         view.addTapsNearPills()
+        view.addDictationCaret()
         return view
     }
 
     func updateUIView(_ view: PillTextView, context: Context) {
         context.coordinator.parent = self
-        if view.text != text { Self.show(text, cursor: view.selectedRange.location, in: view) }
+        if dictation != nil || view.isDictating {
+            view.show(dictation, after: text)
+        } else if view.text != text {
+            Self.show(text, cursor: view.selectedRange.location, in: view)
+        }
         view.toolbarHeight = toolbarHeight
         view.show(pills, sources: sources, onTap: onTap)
     }
@@ -57,7 +65,7 @@ struct NoteTextView: UIViewRepresentable {
 
         init(_ parent: NoteTextView) { self.parent = parent }
 
-        func textViewShouldBeginEditing(_ view: UITextView) -> Bool { parent.canEdit() }
+        func textViewShouldBeginEditing(_ view: UITextView) -> Bool { parent.dictation == nil && parent.canEdit() }
         func textViewDidChangeSelection(_ view: UITextView) { (view as? PillTextView)?.folder.cursorMoved() }
 
         func textViewDidBeginEditing(_ view: UITextView) {
@@ -71,6 +79,7 @@ struct NoteTextView: UIViewRepresentable {
         }
 
         func textViewDidChange(_ view: UITextView) {
+            guard parent.dictation == nil else { return }
             (view as? PillTextView)?.folder.textEdited()
             parent.onEdit(view.text)
         }
@@ -84,7 +93,13 @@ final class PillTextView: UITextView {
     private static let hitHeight = 44.0
     private static let hitLeading = 24.0
 
-    var toolbarHeight = 0.0 { didSet { if toolbarHeight != oldValue { updateBottomInset() } } }
+    var toolbarHeight = 0.0 {
+        didSet {
+            guard toolbarHeight != oldValue else { return }
+            updateBottomInset()
+            followsDictation = isDictating
+        }
+    }
     private var keyboardOverlap = 0.0
     private var pills: [EntryPill] = []
     private var pillViews: [EntryPill.ID: UIView & UIContentView] = [:]
@@ -94,6 +109,60 @@ final class PillTextView: UITextView {
     /// Takes the taps near a pill. A tap recognizer on the text view itself stops its taps from starting an edit.
     private let nearPillTarget = UIView()
     private(set) lazy var folder = LineFolder(view: self)
+    /// Where the dictated line starts, and the cursor to put back after it.
+    private var live: (start: Int, cursor: Int)?
+    private var note = ""
+    private var followsDictation = false
+    private let dictationCaret = UIView()
+    var isDictating: Bool { live != nil }
+
+    /// The dictated words are left out, or VoiceOver could read each change.
+    override var accessibilityValue: String? {
+        get { isDictating ? note : super.accessibilityValue }
+        set { super.accessibilityValue = newValue }
+    }
+
+    /// Changes only the lines that differ, so the folded lines above stay as they are.
+    func show(_ dictation: DictationText?, after note: String) {
+        if !isDictating { resignFirstResponder() }
+        let cursor = live?.cursor ?? selectedRange.location
+        var lines = note.components(separatedBy: "\n")
+        if dictation != nil {
+            // The same place where `NoteEditor.addLine` puts the finished line.
+            if lines.last?.allSatisfy(\.isWhitespace) == true { lines.removeLast() }
+            lines.append("")
+        }
+        let shown = NSMutableAttributedString(string: lines.joined(separator: "\n"), attributes: NoteTextView.attributes)
+        let start = shown.length
+        if let dictation {
+            let gap = dictation.settled.isEmpty || dictation.fresh.isEmpty ? "" : " "
+            shown.append(NSAttributedString(string: dictation.settled + gap, attributes: NoteTextView.attributes))
+            let fresh = NoteTextView.attributes.merging([.foregroundColor: UIColor.secondaryLabel]) { $1 }
+            shown.append(NSAttributedString(string: dictation.fresh, attributes: fresh))
+        }
+        // Other updates, such as a finished lookup, leave the user's scrolling alone.
+        if !isDictating || shown.string != textStorage.string { followsDictation = true }
+        let kept = min(live?.start ?? .max, Self.sameLines(textStorage.string as NSString, shown.string as NSString))
+        let changed = shown.attributedSubstring(from: NSRange(location: kept, length: shown.length - kept))
+        textStorage.replaceCharacters(in: NSRange(location: kept, length: textStorage.length - kept), with: changed)
+        self.note = note
+        live = dictation == nil ? nil : (start, cursor)
+        dictationCaret.isHidden = !isDictating
+        if !isDictating { selectedRange = NSRange(location: min(cursor, textStorage.length), length: 0) }
+        typingAttributes = NoteTextView.attributes
+    }
+
+    /// The length of the lines that both texts start with.
+    private static func sameLines(_ old: NSString, _ new: NSString) -> Int {
+        let same = (old.commonPrefix(with: new as String, options: .literal) as NSString).length
+        let endsLine = [old, new].allSatisfy { same == $0.length || $0.character(at: same) == 10 }
+        return endsLine ? same : new.lineRange(for: NSRange(location: same, length: 0)).location
+    }
+
+    func addDictationCaret() {
+        (dictationCaret.backgroundColor, dictationCaret.isHidden, dictationCaret.isUserInteractionEnabled) = (.label, true, false)
+        addSubview(dictationCaret)
+    }
 
     func show(_ newPills: [EntryPill], sources: [EntryPill.ID: [LookupSource]], onTap: @escaping (EntryPill.ID) -> Void) {
         self.onTap = onTap
@@ -157,6 +226,11 @@ final class PillTextView: UITextView {
             let textEnd = folder.nameEnd(of: pill.id) ?? caretRect(for: rowEnd).maxX
             let room = view.frame.minX - textEnd - Self.gap
             if let model = pillModels[pill.id], model.room != room { model.room = room }
+        }
+        if isDictating { dictationCaret.frame = caretRect(for: endOfDocument) }
+        if isDictating, followsDictation {
+            followsDictation = false
+            scrollRectToVisible(dictationCaret.frame, animated: false)
         }
     }
 

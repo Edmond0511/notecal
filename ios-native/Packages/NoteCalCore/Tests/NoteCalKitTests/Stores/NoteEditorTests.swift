@@ -65,4 +65,38 @@ import Testing
         try await settle()
         #expect(applied.isEmpty)
     }
+
+    @Test(arguments: [
+        ("", "eggs\n"), ("rice", "rice\neggs\n"), ("rice\n", "rice\neggs\n"),
+        ("rice\n  ", "rice\neggs\n"), ("rice\n\nmilk\n\n", "rice\n\nmilk\n\neggs\n"),
+    ], [true, false]) func addedLinesAreLookedUpNow(note: (before: String, after: String), enterOnly: Bool) async throws {
+        editor.storeChanged(to: note.before)
+        editor.enterOnly = enterOnly
+        editor.addLine("eggs")
+        #expect(editor.text == note.after)
+        try await eventually { applied == [note.after] }
+        try await settle()
+        #expect(applied == [note.after] && saved.isEmpty)
+        #expect(await clock.requested.isEmpty)
+    }
+
+    @Test func addingALineDropsTheWait() async throws {
+        editor.edit("banana")
+        while await clock.requested.isEmpty { await Task.yield() }
+        editor.addLine("eggs")
+        try await eventually { applied == ["banana\neggs\n"] }
+        await clock.release(after: 1)
+        try await settle()
+        #expect(applied == ["banana\neggs\n"] && saved == ["banana"])
+    }
+
+    @Test func storeChangesNeverRevertAnUnsavedAddedLine() async throws {
+        editor.storeChanged(to: "rice")
+        editor.addLine("eggs")
+        editor.storeChanged(to: "rice\n250ml water")
+        #expect(editor.text == "rice\neggs\n")
+        try await eventually { applied == ["rice\neggs\n"] }
+        editor.storeChanged(to: "rice\neggs\n250ml water")
+        #expect(editor.text == "rice\neggs\n250ml water")
+    }
 }

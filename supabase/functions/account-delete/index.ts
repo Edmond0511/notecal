@@ -30,6 +30,7 @@ import {
   createClient,
   type SupabaseClient,
 } from "https://esm.sh/@supabase/supabase-js@2";
+import { revokeAppleAccess } from "./apple.ts";
 
 const ALLOWED_ORIGINS = new Set([
   "https://notecal.app",
@@ -117,6 +118,21 @@ serve(async (req) => {
 
     const userId = user.id;
     const adminClient = createClient(supabaseUrl, supabaseServiceKey);
+
+    // ---- Sign in with Apple -------------------------------------------------
+    // Best-effort: Apple requires the deletion to go ahead even if this fails.
+    // Older app versions send no body.
+    const { appleCode } = await req.json().catch(() => ({}));
+    if (appleCode) {
+      const id = Deno.env.get("APPLE_KEY_ID");
+      const pem = Deno.env.get("APPLE_PRIVATE_KEY");
+      try {
+        if (!id || !pem) throw new Error("APPLE_KEY_ID or APPLE_PRIVATE_KEY is not set");
+        await revokeAppleAccess(appleCode, { id, pem });
+      } catch (error) {
+        console.error("[account-delete] Apple revoke failed:", error);
+      }
+    }
 
     // ---- Storage cleanup ---------------------------------------------------
     // Storage objects live outside Postgres so CASCADE doesn't reach them.

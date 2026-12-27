@@ -20,8 +20,9 @@ public struct AccountAPI: Sendable {
 
     public init(client: SupabaseClient) { self.client = client }
 
-    public func deleteAccount() async throws {
-        let data = try await client.invokeFunction("account-delete", mapError: Self.map)
+    /// `appleCode` lets the server disconnect the app from the user's Apple Account.
+    public func deleteAccount(appleCode: String? = nil) async throws {
+        let data = try await client.invokeFunction("account-delete", body: appleCode.map { ["appleCode": .string($0)] }, mapError: Self.map)
         let body = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
         if let error = body?["error"], !(error is NSNull) {
             throw AccountAPIError.server(message: error as? String ?? "\(error)")

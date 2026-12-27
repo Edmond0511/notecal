@@ -1,4 +1,5 @@
 import Auth
+import AuthenticationServices
 import NoteCalKit
 import SwiftUI
 
@@ -71,6 +72,7 @@ struct AccountActions: View {
     private enum Work { case signingOut, deleting }
 
     @Environment(AppSession.self) private var session
+    @Environment(\.authorizationController) private var authorizationController
     @Binding var isBusy: Bool
     @Binding var managesSubscriptions: Bool
     @State private var work: Work?
@@ -130,13 +132,29 @@ struct AccountActions: View {
     private func deleteAccount() {
         run(.deleting) {
             do {
-                try await session.deleteAccount()
+                try await session.deleteAccount(appleCode: appleCode())
                 // The deletion signs out and tears down this sheet, so a `.sensoryFeedback` here would not play.
                 UINotificationFeedbackGenerator().notificationOccurred(.success)
+            } catch ASAuthorizationError.canceled {
+                // Backing out of the Apple prompt keeps the account.
             } catch {
                 failures += 1
                 ask(.deleteFailed(error.localizedDescription))
             }
+        }
+    }
+
+    /// Apple only gives a code after a new sign-in. Any problem other than a cancel must not block the deletion.
+    private func appleCode() async throws -> String? {
+        guard session.user?.identities?.contains(where: { $0.provider == "apple" }) == true else { return nil }
+        do {
+            let result = try await authorizationController.performRequest(ASAuthorizationAppleIDProvider().createRequest())
+            guard case .appleID(let credential) = result else { return nil }
+            return credential.authorizationCode.map { String(decoding: $0, as: UTF8.self) }
+        } catch ASAuthorizationError.canceled {
+            throw ASAuthorizationError(.canceled)
+        } catch {
+            return nil
         }
     }
 

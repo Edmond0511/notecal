@@ -23,7 +23,7 @@ extension AppSession {
         public var photos: any PhotoStorage
         public var nutrition: any NutritionResolving
         public var reconcile: @Sendable () async -> Bool
-        public var deleteAccount: @Sendable () async throws -> Void
+        public var deleteAccount: @Sendable (_ appleCode: String?) async throws -> Void
     }
 
     public struct Dependencies {
@@ -65,7 +65,7 @@ extension AppSession.Backend {
             client: client, authService: service, auth: SupabaseSessionAuth(client: client, service: service),
             sync: SupabaseSyncRemote(client: client), photos: SupabasePhotoStorage(client: client), nutrition: NutritionAPI(client: client),
             reconcile: { await ReconcileAPI(client: client).reconcile() },
-            deleteAccount: { try await AccountAPI(client: client).deleteAccount() }
+            deleteAccount: { try await AccountAPI(client: client).deleteAccount(appleCode: $0) }
         )
     }
 }

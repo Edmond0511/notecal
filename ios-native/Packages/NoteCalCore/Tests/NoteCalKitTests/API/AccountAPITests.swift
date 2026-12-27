@@ -9,6 +9,11 @@ extension NutritionAPITests {
             expectPost("account-delete", body: nil)
         }
 
+        @Test func sendsTheAppleCode() async throws {
+            try await AccountAPI(client: stubClient(.http(200, ""))).deleteAccount(appleCode: "code")
+            expectPost("account-delete", body: ["appleCode": "code"])
+        }
+
         @Test(arguments: [
             (.http(200, #"{"error":"Could not delete"}"#), .server(message: "Could not delete")),
             (.http(401, "{}"), .other(message: "Edge Function returned a non-2xx status code: 401", status: 401)),

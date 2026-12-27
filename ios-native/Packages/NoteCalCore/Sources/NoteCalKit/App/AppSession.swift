@@ -77,9 +77,9 @@ import SwiftData
     }
 
     /// If this throws, the account still exists and the user stays signed in, unless only the local cleanup failed.
-    public func deleteAccount() async throws {
+    public func deleteAccount(appleCode: String? = nil) async throws {
         guard let backend, let subscriptions, let services, let id = services.userID else { return }
-        try await backend.deleteAccount()
+        try await backend.deleteAccount(appleCode)
         deletedUserID = id
         // RevenueCat recreates the customer at the next launch unless it is logged out too.
         await subscriptions.syncAuth(userID: nil)

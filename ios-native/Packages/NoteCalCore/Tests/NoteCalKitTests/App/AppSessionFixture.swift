@@ -148,6 +148,8 @@ extension Trait where Self == StopsSessions {
         User(id: UUID(uuidString: id)!, appMetadata: [:], userMetadata: [:], aud: "", createdAt: .now, updatedAt: .now)
     }
 
+    private(set) var deletedAppleCode: String?
+
     func makeSession() -> AppSession {
         let session = AppSession(dependencies: makeDependencies())
         // Crashes when the suite lacks `.stopsSessions`.
@@ -166,7 +168,7 @@ extension Trait where Self == StopsSessions {
             makeBackend: { [self] in
                 log.events.append("backend")
                 return .init(auth: auth, sync: remote, photos: photos, nutrition: resolver, reconcile: { true },
-                             deleteAccount: { [self] in try await deleteAccount() })
+                             deleteAccount: { [self] in try await deleteAccount(appleCode: $0) })
             },
             stores: stores, deviceDefaults: device, revenueCatKey: "key", purchases: purchases,
             health: HealthClient(store: health), photoStore: photoStore, reminders: ReminderScheduler(center: reminders),
@@ -175,9 +177,10 @@ extension Trait where Self == StopsSessions {
         )
     }
 
-    private func deleteAccount() throws {
+    private func deleteAccount(appleCode: String?) throws {
         if deletionFails { throw DeletionFailed() }
         log.events.append("delete account")
+        deletedAppleCode = appleCode
     }
 
     func launch(as id: String? = nil) async throws -> AppSession {

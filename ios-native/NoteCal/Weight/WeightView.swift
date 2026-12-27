@@ -5,6 +5,7 @@ import SwiftUI
 struct WeightView: View {
     @Environment(AppSession.self) private var session
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Query(sort: [SortDescriptor(\WeightEntryRecord.date, order: .reverse), SortDescriptor(\WeightEntryRecord.createdAt, order: .reverse)])
     private var records: [WeightEntryRecord]
@@ -50,7 +51,7 @@ struct WeightView: View {
             }
             .safeAreaBar(edge: .bottom) {
                 Button { form = .log } label: { Text("Log Weight").frame(maxWidth: .infinity) }
-                    .buttonStyle(.glassProminent)
+                    .mainActionStyle()
                     .controlSize(.large)
                     .padding()
             }
@@ -136,7 +137,7 @@ struct WeightView: View {
                     }
                     Spacer(minLength: 0)
                     if let delta = WeightFormat.delta(entry.weightKg, previous: previousKg, units) {
-                        Text(delta).font(.subheadline).foregroundStyle(.tertiary)
+                        Text(delta).font(.subheadline).foregroundStyle(colorScheme == .dark ? AnyShapeStyle(.secondary) : AnyShapeStyle(.tertiary))
                     }
                     Text("\(NumberFormat.toFixed(WeightFormat.display(entry.weightKg, units), 1)) \(WeightFormat.unit(units))").foregroundStyle(.secondary)
                 }

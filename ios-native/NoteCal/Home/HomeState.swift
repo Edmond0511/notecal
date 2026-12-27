@@ -20,14 +20,15 @@ import Observation
 
     init(listener: any SpeechListening = AppleSpeechListener()) { dictation = DictationSession(listener: listener) }
 
-    /// `onLine` also gets the day that was on screen at the start.
-    func startDictation(onLine: @escaping @MainActor (String, DayKey) -> Void) {
+    /// The line goes to the day on screen now. `storedEditor` is used when that day has left the screen by then.
+    func startDictation(storedEditor: @escaping @MainActor (DayKey) -> NoteEditor?) {
         guard !dictation.isActive else { return }
         let day = day
         dictationDay = day
         dictation.start { [weak self] line in
-            onLine(line, day)
-            self?.dictatedLines += 1
+            guard let self, let editor = editors[day] ?? storedEditor(day) else { return }
+            editor.addLine(line)
+            dictatedLines += 1
         }
     }
 

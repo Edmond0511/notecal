@@ -60,6 +60,8 @@ struct HomeView: View {
             loadSettings()
             showPendingPaywall()
         }
+        // Only a sign-out or an emptied store gets here, not a sheet, a cover or the background.
+        .onDisappear { home.dictation.cancel() }
         .onChange(of: home.day) {
             dismissKeyboard()
             home.dismissDictationMessage()
@@ -104,9 +106,7 @@ struct HomeView: View {
 
     private func startDictation() {
         dismissKeyboard()
-        home.startDictation { line, day in
-            (home.editors[day] ?? storedEditor(for: day))?.addLine(line)
-        }
+        home.startDictation(storedEditor: storedEditor)
     }
 
     /// For a day that left the screen during its dictation. Nil when the note cannot be read, because a line added to an empty note would replace it.

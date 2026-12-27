@@ -48,7 +48,7 @@ struct NutritionTargetsView: View {
 
     private var saveButton: some View {
         Button(action: save) { Text("Save Goals").frame(maxWidth: .infinity) }
-            .buttonStyle(.glassProminent)
+            .mainActionStyle()
             .controlSize(.large)
             .disabled(isSaving)
             .padding()

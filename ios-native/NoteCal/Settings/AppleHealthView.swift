@@ -21,7 +21,7 @@ struct AppleHealthView: View {
                 Label("Apple Health permission was revoked. Re-enable it in iOS Settings → Privacy & Security → Health → NoteCal.",
                       systemImage: "exclamationmark.triangle.fill")
                     .font(.subheadline)
-                    .foregroundStyle(.red)
+                    .foregroundStyle(Color.settingsError)
             }
             Section {
                 Toggle(isOn: Binding { settings.healthEnabled || isAuthorizing } set: { isOn in

@@ -93,7 +93,13 @@ final class PillTextView: UITextView {
     private static let hitHeight = 44.0
     private static let hitLeading = 24.0
 
-    var toolbarHeight = 0.0 { didSet { if toolbarHeight != oldValue { updateBottomInset() } } }
+    var toolbarHeight = 0.0 {
+        didSet {
+            guard toolbarHeight != oldValue else { return }
+            updateBottomInset()
+            followsDictation = isDictating
+        }
+    }
     private var keyboardOverlap = 0.0
     private var pills: [EntryPill] = []
     private var pillViews: [EntryPill.ID: UIView & UIContentView] = [:]
@@ -134,12 +140,13 @@ final class PillTextView: UITextView {
             let fresh = NoteTextView.attributes.merging([.foregroundColor: UIColor.secondaryLabel]) { $1 }
             shown.append(NSAttributedString(string: dictation.fresh, attributes: fresh))
         }
+        // Other updates, such as a finished lookup, leave the user's scrolling alone.
+        if !isDictating || shown.string != textStorage.string { followsDictation = true }
         let kept = min(live?.start ?? .max, Self.sameLines(textStorage.string as NSString, shown.string as NSString))
         let changed = shown.attributedSubstring(from: NSRange(location: kept, length: shown.length - kept))
         textStorage.replaceCharacters(in: NSRange(location: kept, length: textStorage.length - kept), with: changed)
         self.note = note
         live = dictation == nil ? nil : (start, cursor)
-        followsDictation = isDictating
         dictationCaret.isHidden = !isDictating
         if !isDictating { selectedRange = NSRange(location: min(cursor, textStorage.length), length: 0) }
         typingAttributes = NoteTextView.attributes
@@ -221,7 +228,7 @@ final class PillTextView: UITextView {
             if let model = pillModels[pill.id], model.room != room { model.room = room }
         }
         if isDictating { dictationCaret.frame = caretRect(for: endOfDocument) }
-        if followsDictation {
+        if isDictating, followsDictation {
             followsDictation = false
             scrollRectToVisible(dictationCaret.frame, animated: false)
         }

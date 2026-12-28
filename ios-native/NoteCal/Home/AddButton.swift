@@ -6,6 +6,8 @@ struct AddButton: View {
     let onPaywall: () -> Void
     let onVoice: () -> Void
     let onPick: (HomeSheet) -> Void
+    /// True partway into a press that is probably a hold, false when the press ends.
+    let onLikelyHold: (Bool) -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var taps = 0
@@ -17,6 +19,8 @@ struct AddButton: View {
     private static let holdDuration = 0.4
     /// Keeps a quick tap from flashing the microphone.
     private static let holdHintDelay = 0.1
+    /// Long enough that a tap does not turn the microphone on.
+    private static let likelyHoldDelay = 0.2
 
     var body: some View {
         AddMenuButton(isPro: isPro, taps: taps, onPaywall: onPaywall, onVoice: onVoice, onPick: onPick, isMenuOpen: $isMenuOpen)
@@ -27,7 +31,10 @@ struct AddButton: View {
             .onChange(of: isPro) { isMenuOpen = false }
             .task(id: isPressing) {
                 if isPressing { try? await Task.sleep(for: .seconds(Self.holdHintDelay)) }
-                if !Task.isCancelled { showsHold = isPressing }
+                guard !Task.isCancelled else { return }
+                showsHold = isPressing
+                if isPressing { try? await Task.sleep(for: .seconds(Self.likelyHoldDelay - Self.holdHintDelay)) }
+                if !Task.isCancelled, isPro || !isPressing { onLikelyHold(isPressing) }
             }
     }
 
@@ -147,7 +154,7 @@ private struct AddMenuButton: UIViewRepresentable {
 
 #Preview {
     HStack(spacing: 40) {
-        AddButton(isPro: true, onPaywall: {}, onVoice: {}, onPick: { _ in })
-        AddButton(isPro: false, onPaywall: {}, onVoice: {}, onPick: { _ in })
+        AddButton(isPro: true, onPaywall: {}, onVoice: {}, onPick: { _ in }, onLikelyHold: { _ in })
+        AddButton(isPro: false, onPaywall: {}, onVoice: {}, onPick: { _ in }, onLikelyHold: { _ in })
     }
 }

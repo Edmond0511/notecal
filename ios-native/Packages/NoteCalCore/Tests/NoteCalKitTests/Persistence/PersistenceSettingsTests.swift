@@ -55,6 +55,13 @@ import Testing
         #expect(try SyncState.load(from: defaults) == state)
     }
 
+    @Test func syncStateFromBeforeCursorsKeepsItsUnsentEdits() throws {
+        defaults.set(Data(#"{"dirty":{"documents":["20260115"]},"lastPull":"2026-01-15T08:30:00.000Z"}"#.utf8), forKey: SyncState.key)
+        let state = try SyncState.load(from: defaults)
+        #expect(state.dirty.documents == ["20260115"] && state.lastPull == Date(timeIntervalSince1970: 1_768_465_800))
+        #expect(state.deleted == DirtySet() && state.cursors.isEmpty)
+    }
+
     @Test func dirtySetMatchesRNIncludingOldDataWithoutGoals() throws {
         let json = try JSONSerialization.jsonObject(with: NoteCalJSON.encoder.encode(DirtySet())) as? [String: [String]]
         #expect(json == ["food_entries": [], "documents": [], "saved_entries": [], "custom_meals": [], "weight_entries": [], "user_goals": []])

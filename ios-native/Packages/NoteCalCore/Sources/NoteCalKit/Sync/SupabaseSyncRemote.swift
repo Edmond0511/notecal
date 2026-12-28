@@ -18,25 +18,28 @@ public struct SupabaseSyncRemote: SyncRemote {
         try await client.from(table.rawValue).update(["deleted_at": date], returning: .minimal).match(match).execute()
     }
 
-    public func fetchChanged<Row: Decodable & Sendable>(_: Row.Type, table: SyncTable, since: Date?, userID: String) async throws -> [Row] {
+    public func fetchChanged<Row: Decodable & Sendable>(
+        _: Row.Type, table: SyncTable, since: Date?, userID: String
+    ) async throws -> ChangedRows<Row> {
         var rows: [Lossy<Row>] = []
         var page: [Lossy<Row>]
         repeat {
             var query = client.from(table.rawValue).select().eq("user_id", value: userID)
-            if let since { query = query.gt(table.changedColumn, value: since) }
+            if let since { query = query.gt("synced_at", value: since) }
             // Newest first: a row edited between pages then shifts others into a repeat, never past a page boundary.
             page = try await query
-                .order(table.changedColumn, ascending: false)
+                .order("synced_at", ascending: false)
                 .order(table == .documents ? "date" : "id", ascending: false)
                 .range(from: rows.count, to: rows.count + Self.pageSize - 1)
                 .execute().value
             rows += page
             // A short page is not the end: the server's row cap may be below pageSize.
         } while !page.isEmpty
-        return rows.compactMap { row in
+        let values = rows.compactMap { row in
             if let error = row.error { Self.logger.error("Skipped a \(table.rawValue) row: \(String(describing: error))") }
             return row.value
         }
+        return ChangedRows(rows: values, latest: rows.map(\.syncedAt).max())
     }
 
     public func fetchGoals(userID: String) async throws -> UserGoalsRow? {
@@ -48,10 +51,14 @@ public struct SupabaseSyncRemote: SyncRemote {
 }
 
 private struct Lossy<Row: Decodable & Sendable>: Decodable, Sendable {
+    private enum CodingKeys: String, CodingKey { case syncedAt = "synced_at" }
+
+    var syncedAt: Date
     var value: Row?
     var error: (any Error)?
 
     init(from decoder: Decoder) throws {
+        syncedAt = try decoder.container(keyedBy: CodingKeys.self).decode(Date.self, forKey: .syncedAt)
         do { value = try Row(from: decoder) } catch { self.error = error }
     }
 }

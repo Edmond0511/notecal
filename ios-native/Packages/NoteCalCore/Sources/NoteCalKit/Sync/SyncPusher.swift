@@ -26,14 +26,14 @@ public actor SyncPusher {
         (self.container, self.remote, self.defaults, self.sleep) = (container, remote, defaults, sleep)
     }
 
-    /// Signing out (nil) forgets dirty items and `lastPull`, so they are never pushed under the next user.
+    /// Signing out (nil) forgets unsent changes and pull progress, so nothing is pushed under the next user.
     public func setUser(_ id: String?) throws {
         if id != userID {
             tasks.values.forEach { $0.cancel() }
             tasks = [:]
         }
         userID = id
-        if id == nil { try updateState { ($0.dirty, $0.lastPull) = (DirtySet(), nil) } }
+        if id == nil { try updateState { ($0.dirty, $0.deleted, $0.lastPull, $0.cursors) = (DirtySet(), DirtySet(), nil, [:]) } }
     }
 
     /// Cancels every debounced push and waits for running ones. The items stay dirty.
@@ -56,16 +56,26 @@ public actor SyncPusher {
             // Its request may still be running, and `cancelPending` only knows the newest task.
             await superseded?.value
         }
-        try updateState { $0.dirty.insert([id], in: table) }
+        try updateState {
+            $0.dirty.insert([id], in: table)
+            $0.deleted[table].removeAll { $0 == id }
+        }
     }
 
-    /// Sets `deleted_at` remotely. Failures are dropped, since the item may never have been synced.
+    /// Records the delete right away, then sets `deleted_at` remotely. `flushDirty` retries failures.
     public func pushDelete(table: SyncTable, id: String) async throws {
         guard let userID else { return }
         let key = Key(table: table, id: id)
         revisions[key, default: 0] += 1
         tasks[key]?.cancel()
-        try updateState { $0.dirty[table].removeAll { $0 == id } }
+        try updateState {
+            $0.dirty[table].removeAll { $0 == id }
+            $0.deleted.insert([id], in: table)
+        }
+        try await sendDelete(table: table, id: id, userID: userID)
+    }
+
+    private func sendDelete(table: SyncTable, id: String, userID: String) async throws {
         let match = switch table {
         case .userGoals: ["user_id": userID]
         case .documents: ["user_id": userID, "date": id]
@@ -75,14 +85,22 @@ public actor SyncPusher {
             try await remote.setDeletedAt(.now, in: table, match: match)
         } catch {
             Self.logger.warning("Delete failed for \(table.rawValue): \(error.localizedDescription)")
+            return
         }
+        guard self.userID == userID else { return }
+        try updateState { $0.deleted[table].removeAll { $0 == id } }
     }
 
     /// Does not verify the auth session; the caller must.
     public func flushDirty() async throws {
         guard let userID else { return }
-        let dirty = try SyncState.load(from: defaults).dirty
+        let state = try SyncState.load(from: defaults)
+        let dirty = state.dirty
         for table in SyncTable.allCases {
+            for id in state.deleted[table] {
+                try await sendDelete(table: table, id: id, userID: userID)
+                guard self.userID == userID else { return }
+            }
             for start in stride(from: 0, to: dirty[table].count, by: Self.batchSize) {
                 let batch = Array(dirty[table][start...].prefix(Self.batchSize))
                 let before = revisions

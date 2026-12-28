@@ -159,9 +159,32 @@ private func goals(kcal: Double, at date: Date = old) -> UserGoals {
         try await puller.pull(userID: "u")
         let lastPull = try #require(try state().lastPull)
         #expect(lastPull >= before - 0.002 && lastPull < Date.now - 0.01)
+    }
+
+    @Test func eachTableResumesShortlyBeforeTheNewestRowItSaw() async throws {
+        await remote.setLatest(new)
+        await remote.failFetch(of: .documents)
+        try await pusher.updateState { $0.cursors = [SyncTable.documents.rawValue: old] }
+        try await puller.pull(userID: "u")
+        await remote.setLatest(nil)
+        await remote.failFetch(of: nil)
+        try await puller.pull(userID: "u")
         let fetches = await remote.fetches
         #expect(fetches.count == 6)
-        #expect(fetches.allSatisfy { $0.key == .userGoals ? $0.value == nil : $0.value == old })
+        for (table, since) in fetches {
+            #expect(since == (table == .userGoals ? nil : (table == .documents ? old : new) - SyncPuller.overlap), "\(table)")
+        }
+    }
+
+    @Test func pullDoesNotBringBackAnUnsentDelete() async throws {
+        try await pusher.updateState { state in
+            for table in SyncTable.allCases { state.deleted[table] = ["1", day, SyncPusher.goalsID] }
+        }
+        try await serveRemote(at: new)
+        await remote.serve([try goalsRow(at: new)], from: .userGoals)
+        try await puller.pull(userID: "u")
+        #expect(try texts().values.allSatisfy(\.isEmpty))
+        #expect(try all { (record: GoalsRecord) in record.targetKcal } == [])
     }
 
     @Test func failedTableKeepsLastPullButAppliesTheOthers() async throws {

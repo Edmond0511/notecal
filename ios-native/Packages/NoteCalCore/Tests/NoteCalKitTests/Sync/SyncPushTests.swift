@@ -22,6 +22,7 @@ actor FakeRemote: SyncRemote {
     var onUpsert: (@Sendable () async throws -> Void)?
     var changed: [SyncTable: [any Sendable]] = [:]
     var fetches: [SyncTable: Date?] = [:]
+    var latest: Date?
     var failedFetch: SyncTable?
     var onFetch: (@Sendable () async throws -> Void)?
     var session: Result<String, any Error> = .success("U")
@@ -30,6 +31,7 @@ actor FakeRemote: SyncRemote {
     func reject(id: String) { rejectedID = id }
     func duringUpsert(_ body: @escaping @Sendable () async throws -> Void) { onUpsert = body }
     func serve(_ rows: [any Sendable], from table: SyncTable) { changed[table] = rows }
+    func setLatest(_ date: Date?) { latest = date }
     func failFetch(of table: SyncTable?) { failedFetch = table }
     func duringFetch(_ body: @escaping @Sendable () async throws -> Void) { onFetch = body }
     func setSession(_ result: Result<String, any Error>) { session = result }
@@ -48,15 +50,15 @@ actor FakeRemote: SyncRemote {
         if let failure { throw failure }
     }
 
-    func fetchChanged<Row: Decodable & Sendable>(_: Row.Type, table: SyncTable, since: Date?, userID _: String) async throws -> [Row] {
+    func fetchChanged<Row: Decodable & Sendable>(_: Row.Type, table: SyncTable, since: Date?, userID _: String) async throws -> ChangedRows<Row> {
         fetches[table] = .some(since)
         try await onFetch?()
         if table == failedFetch { throw Rejected() }
-        return try (changed[table] ?? []).map { try #require($0 as? Row) }
+        return ChangedRows(rows: try (changed[table] ?? []).map { try #require($0 as? Row) }, latest: latest)
     }
 
     func fetchGoals(userID: String) async throws -> UserGoalsRow? {
-        try await fetchChanged(UserGoalsRow.self, table: .userGoals, since: nil, userID: userID).first
+        try await fetchChanged(UserGoalsRow.self, table: .userGoals, since: nil, userID: userID).rows.first
     }
 
     func sessionUserID() async throws -> String { try session.get() }
@@ -113,6 +115,8 @@ private actor Clock {
     }
 
     private func dirty() throws -> DirtySet { try SyncState.load(from: #require(UserDefaults(suiteName: suite))).dirty }
+
+    private func deleted() throws -> DirtySet { try SyncState.load(from: #require(UserDefaults(suiteName: suite))).deleted }
 
     private func waitUntil(_ condition: () async throws -> Bool) async throws {
         let deadline = ContinuousClock.now + .seconds(10)
@@ -203,19 +207,32 @@ private actor Clock {
         (.foodEntries, "1", ["id": "1"]), (.savedEntries, "1", ["id": "1"]),
         (.customMeals, "1", ["id": "1"]), (.weightEntries, "1", ["id": "1"]),
     ] as [(SyncTable, String, [String: String])])
-    func deleteTombstonesTheRowAndDropsFailures(table: SyncTable, id: String, match: [String: String]) async throws {
+    func deleteTombstonesTheRowAndRetriesFailures(table: SyncTable, id: String, match: [String: String]) async throws {
         await remote.fail(with: FakeRemote.Rejected())
         try await pusher.markDirty(table: table, id: id)
         try await pusher.pushDelete(table: table, id: id)
         #expect(await remote.tombstones == [table: match])
-        #expect(try dirty() == DirtySet())
+        #expect(try dirty() == DirtySet() && deleted()[table] == [id])
+
+        await remote.fail(with: nil)
+        try await pusher.flushDirty()
+        #expect(await remote.upserts.isEmpty)
+        #expect(try deleted() == DirtySet())
+        await clock.release(after: 1)
+    }
+
+    @Test func itemAddedBackIsNoLongerDeleted() async throws {
+        await remote.fail(with: URLError(.notConnectedToInternet))
+        try await pusher.pushDelete(table: .documents, id: "20260115")
+        try await pusher.markDirty(table: .documents, id: "20260115")
+        #expect(try deleted() == DirtySet() && dirty()[.documents] == ["20260115"])
         await clock.release(after: 1)
     }
 
     @Test func signOutCancelsPushesAndClearsSyncState() async throws {
         try save(FoodEntryRecord(entry("1")))
         try await pusher.markDirty(table: .foodEntries, id: "1")
-        try await pusher.updateState { $0.lastPull = date }
+        try await pusher.updateState { ($0.lastPull, $0.cursors, $0.deleted.documents) = (date, ["documents": date], ["20260115"]) }
         try await pusher.setUser(nil)
         await clock.release(after: 1)
         try await pusher.markDirty(table: .foodEntries, id: "1")

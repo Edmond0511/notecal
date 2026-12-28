@@ -26,6 +26,8 @@ extension SyncedRecord {
 /// Applies remote changes to the local store.
 actor SyncPuller {
     private static let logger = Logger(subsystem: "NoteCal", category: "sync")
+    /// Longer than a write can take, so one that commits after a newer row was pulled is still seen next time.
+    static let overlap: TimeInterval = 30
 
     private let container: ModelContainer
     private let remote: any SyncRemote
@@ -38,16 +40,17 @@ actor SyncPuller {
 
     func hasPulled() throws -> Bool { try SyncState.load(from: defaults).lastPull != nil }
 
-    /// A table that fails to download does not block the others, but keeps `lastPull` so its changes are fetched again.
+    /// A table that fails to download does not block the others. It keeps its cursor, so its changes are fetched again.
     func pull(userID: String) async throws {
-        let since = try SyncState.load(from: defaults).lastPull
+        let state = try SyncState.load(from: defaults)
         let started = Date.now
         let remote = remote
-        async let entries = download(.foodEntries) { try await remote.fetchChanged(FoodEntryRow.self, table: $0, since: since, userID: userID) }
-        async let documents = download(.documents) { try await remote.fetchChanged(DocumentRow.self, table: $0, since: since, userID: userID) }
-        async let saved = download(.savedEntries) { try await remote.fetchChanged(SavedEntryRow.self, table: $0, since: since, userID: userID) }
-        async let meals = download(.customMeals) { try await remote.fetchChanged(CustomMealRow.self, table: $0, since: since, userID: userID) }
-        async let weights = download(.weightEntries) { try await remote.fetchChanged(WeightEntryRow.self, table: $0, since: since, userID: userID) }
+        let since = state.cursors.mapValues { $0 - Self.overlap }
+        async let entries = download(.foodEntries) { try await remote.fetchChanged(FoodEntryRow.self, table: $0, since: since[$0.rawValue], userID: userID) }
+        async let documents = download(.documents) { try await remote.fetchChanged(DocumentRow.self, table: $0, since: since[$0.rawValue], userID: userID) }
+        async let saved = download(.savedEntries) { try await remote.fetchChanged(SavedEntryRow.self, table: $0, since: since[$0.rawValue], userID: userID) }
+        async let meals = download(.customMeals) { try await remote.fetchChanged(CustomMealRow.self, table: $0, since: since[$0.rawValue], userID: userID) }
+        async let weights = download(.weightEntries) { try await remote.fetchChanged(WeightEntryRow.self, table: $0, since: since[$0.rawValue], userID: userID) }
         async let goals = download(.userGoals) { _ in try await remote.fetchGoals(userID: userID) }
 
         let applied = try await [
@@ -56,11 +59,17 @@ actor SyncPuller {
             merge(saved, into: SavedEntryRecord.self, .savedEntries),
             merge(meals, into: CustomMealRecord.self, .customMeals),
             merge(weights, into: WeightEntryRecord.self, .weightEntries),
-            mergeGoals(goals, since: since),
+            mergeGoals(goals, since: state.lastPull),
         ]
-        guard applied.allSatisfy({ $0 }) else { return }
+        let latest = await [
+            SyncTable.foodEntries: entries.latest(), .documents: documents.latest(), .savedEntries: saved.latest(),
+            .customMeals: meals.latest(), .weightEntries: weights.latest(),
+        ].compactMapValues { $0 }
         try Task.checkCancellation()
-        try await pusher.updateState { $0.lastPull = started }
+        try await pusher.updateState { state in
+            for (table, date) in latest { state.cursors[table.rawValue] = date }
+            if applied.allSatisfy({ $0 }) { state.lastPull = started }
+        }
     }
 
     private nonisolated func download<Output: Sendable>(
@@ -76,15 +85,16 @@ actor SyncPuller {
 
     /// Returns false when the download failed.
     private func merge<Record: SyncedRecord>(
-        _ download: Result<[Record.Row], any Error>, into _: Record.Type, _ table: SyncTable
+        _ download: Result<ChangedRows<Record.Row>, any Error>, into _: Record.Type, _ table: SyncTable
     ) throws -> Bool {
-        guard case .success(let rows) = download else { return false }
+        guard case .success(let changed) = download else { return false }
         try Task.checkCancellation()
-        guard !rows.isEmpty else { return true }
+        guard !changed.rows.isEmpty else { return true }
         let context = ModelContext(container)
-        let dirty = Set(try SyncState.load(from: defaults).dirty[table])
+        let state = try SyncState.load(from: defaults)
+        let (dirty, deleted) = (Set(state.dirty[table]), Set(state.deleted[table]))
         var local = Dictionary(try context.fetch(FetchDescriptor<Record>()).map { ($0.syncID, $0) }, uniquingKeysWith: { $1 })
-        for row in rows {
+        for row in changed.rows where !deleted.contains(row.syncID) {
             let record = local[row.syncID]
             if row.deletedAt != nil {
                 // Remote deletes win even over unsynced local edits.
@@ -115,7 +125,9 @@ actor SyncPuller {
         try Task.checkCancellation()
         let context = ModelContext(container)
         let record = try context.fetch(FetchDescriptor<GoalsRecord>()).first
-        let isDirty = try SyncState.load(from: defaults).dirty[.userGoals].contains(SyncPusher.goalsID)
+        let state = try SyncState.load(from: defaults)
+        guard !state.deleted[.userGoals].contains(SyncPusher.goalsID) else { return true }
+        let isDirty = state.dirty[.userGoals].contains(SyncPusher.goalsID)
 
         guard let row, row.deletedAt == nil else {
             // Before the first sync, a missing row only means the local goals were never pushed.
@@ -144,6 +156,10 @@ actor SyncPuller {
         }
         return true
     }
+}
+
+extension Result {
+    fileprivate func latest<Row>() -> Date? where Success == ChangedRows<Row> { try? get().latest }
 }
 
 extension FoodEntryRow: SyncedRow { var syncID: String { id } }

@@ -59,9 +59,9 @@ import SwiftData
     /// Asks the server for every weight, because a pulled row looks the same locally as one the server lacks.
     private func pushAdoptedWeights(userID: String) async throws {
         guard let adopted, !adopted.held.isEmpty else { return }
-        let rows = try await remote.fetchChanged(WeightEntryRow.self, table: .weightEntries, since: nil, userID: userID)
+        let changed = try await remote.fetchChanged(WeightEntryRow.self, table: .weightEntries, since: nil, userID: userID)
         try Task.checkCancellation()
-        let new = try adopted.reconcile(serverIDs: Set(rows.map(\.id)))
+        let new = try adopted.reconcile(serverIDs: Set(changed.rows.map(\.id)))
         try await pusher.updateState { @Sendable in $0.dirty.insert(new, in: .weightEntries) }
         // A sign-out in between restores the older dirty list, so the weights must stay held.
         try Task.checkCancellation()

@@ -12,15 +12,14 @@ public enum SyncTable: String, CaseIterable, Sendable {
         default: "id"
         }
     }
+}
 
-    /// The column an incremental pull filters on.
-    var changedColumn: String {
-        switch self {
-        case .documents: "last_modified"
-        case .savedEntries: "last_used_at"
-        default: "updated_at"
-        }
-    }
+public struct ChangedRows<Row: Sendable>: Sendable {
+    public var rows: [Row] = []
+    /// The newest `synced_at` among them, including rows that were skipped.
+    public var latest: Date?
+
+    public init(rows: [Row] = [], latest: Date? = nil) { (self.rows, self.latest) = (rows, latest) }
 }
 
 extension DirtySet {
@@ -50,8 +49,10 @@ public protocol SyncRemote: Sendable {
     func upsert<Row: Encodable & Sendable>(_ rows: [Row], into table: SyncTable, onConflict: String) async throws
     /// Updates the rows whose columns equal every value in `match`.
     func setDeletedAt(_ date: Date, in table: SyncTable, match: [String: String]) async throws
-    /// The user's rows changed after `since` (all when nil), oldest first. Rows that cannot be decoded are skipped.
-    func fetchChanged<Row: Decodable & Sendable>(_ type: Row.Type, table: SyncTable, since: Date?, userID: String) async throws -> [Row]
+    /// The user's rows whose server-set `synced_at` is after `since` (all when nil). Rows that cannot be decoded are skipped.
+    func fetchChanged<Row: Decodable & Sendable>(
+        _ type: Row.Type, table: SyncTable, since: Date?, userID: String
+    ) async throws -> ChangedRows<Row>
     /// Never filtered by time, so nil means the row does not exist.
     func fetchGoals(userID: String) async throws -> UserGoalsRow?
     func sessionUserID() async throws -> String

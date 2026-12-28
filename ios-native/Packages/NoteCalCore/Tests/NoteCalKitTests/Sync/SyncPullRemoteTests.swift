@@ -20,23 +20,23 @@ extension NutritionAPITests {
         }
 
         @Test(arguments: [
-            (.foodEntries, "updated_at", "id"), (.customMeals, "updated_at", "id"), (.weightEntries, "updated_at", "id"),
-            (.documents, "last_modified", "date"), (.savedEntries, "last_used_at", "id"),
-        ] as [(SyncTable, String, String)])
-        func incrementalFetchFiltersOnTheChangedColumn(table: SyncTable, column: String, key: String) async throws {
+            (.foodEntries, "id"), (.customMeals, "id"), (.weightEntries, "id"), (.savedEntries, "id"), (.documents, "date"),
+        ] as [(SyncTable, String)])
+        func incrementalFetchFiltersOnTheServerTimestamp(table: SyncTable, key: String) async throws {
             let remote = SupabaseSyncRemote(client: stubClient(.http(200, "[]")))
             _ = try await remote.fetchChanged(DocumentRow.self, table: table, since: Date(timeIntervalSince1970: 1_768_465_800), userID: "u")
             #expect(StubURLProtocol.lastRequest?.url?.path() == "/rest/v1/\(table.rawValue)")
             #expect(try query() == [
-                "select": "*", "user_id": "eq.u", column: "gt.2026-01-15T08:30:00.000Z",
-                "order": "\(column).desc.nullslast,\(key).desc.nullslast", "offset": "0", "limit": "1000",
+                "select": "*", "user_id": "eq.u", "synced_at": "gt.2026-01-15T08:30:00.000Z",
+                "order": "synced_at.desc.nullslast,\(key).desc.nullslast", "offset": "0", "limit": "1000",
             ])
         }
 
         private func documentRows(_ count: Int) -> [String] {
             (0..<count).map { index in
                 let content = index % 1000 == 0 ? "null" : #""c""#
-                return #"{"user_id":"u","date":"\#(index)","content":\#(content),"last_modified":"2026-01-15T08:30:00+00:00","deleted_at":null}"#
+                return #"{"user_id":"u","date":"\#(index)","content":\#(content),"last_modified":"2026-01-15T08:30:00+00:00","#
+                    + #""synced_at":"2026-01-15T08:30:00+00:00","deleted_at":null}"#
             }
         }
 
@@ -49,10 +49,10 @@ extension NutritionAPITests {
             let remote = pagedRemote(documentRows(rowCount), serverCap: serverCap)
             let rows = try await remote.fetchChanged(
                 DocumentRow.self, table: .documents, since: Date(timeIntervalSince1970: 1_768_465_800), userID: "u")
-            #expect(rows.map(\.date) == (0..<rowCount).filter { $0 % 1000 != 0 }.map(String.init))
+            #expect(rows.rows.map(\.date) == (0..<rowCount).filter { $0 % 1000 != 0 }.map(String.init))
             #expect(PagedURLProtocol.queries == offsets.map {
-                ["select": "*", "user_id": "eq.u", "last_modified": "gt.2026-01-15T08:30:00.000Z",
-                 "order": "last_modified.desc.nullslast,date.desc.nullslast", "offset": $0, "limit": "1000"]
+                ["select": "*", "user_id": "eq.u", "synced_at": "gt.2026-01-15T08:30:00.000Z",
+                 "order": "synced_at.desc.nullslast,date.desc.nullslast", "offset": $0, "limit": "1000"]
             })
         }
 
@@ -64,16 +64,17 @@ extension NutritionAPITests {
             #expect(PagedURLProtocol.queries.map { $0["offset"] } == ["0", "1000"])
         }
 
-        @Test func firstFetchHasNoFilterAndSkipsRowsThatDoNotDecode() async throws {
+        @Test func firstFetchHasNoFilterAndSkippedRowsStillCountAsSeen() async throws {
             let rows = #"""
-            {"user_id":"u","date":"20260115","content":null,"last_modified":"2026-01-15T08:30:00+00:00","deleted_at":null}
-            {"user_id":"u","date":"20260116","content":"a","last_modified":"2026-01-15T08:30:00+00:00","deleted_at":null}
-            {"user_id":"u","date":"20260117","content":"b","last_modified":"2026-01-15T08:30:00.12+00:00","deleted_at":null}
-            {"user_id":"u","date":"20260118","content":"c","last_modified":"2026-01-15T08:30:00.123456+00:00","deleted_at":null}
+            {"user_id":"u","date":"20260115","content":null,"last_modified":"2026-01-15T08:30:00+00:00","synced_at":"2026-01-15T09:00:00+00:00","deleted_at":null}
+            {"user_id":"u","date":"20260116","content":"a","last_modified":"2026-01-15T08:30:00+00:00","synced_at":"2026-01-15T08:30:00+00:00","deleted_at":null}
+            {"user_id":"u","date":"20260117","content":"b","last_modified":"2026-01-15T08:30:00.12+00:00","synced_at":"2026-01-15T08:30:00.12+00:00","deleted_at":null}
+            {"user_id":"u","date":"20260118","content":"c","last_modified":"2026-01-15T08:30:00.123456+00:00","synced_at":"2026-01-15T08:30:00.123456+00:00","deleted_at":null}
             """#.components(separatedBy: "\n")
             let fetched = try await pagedRemote(rows).fetchChanged(DocumentRow.self, table: .documents, since: nil, userID: "u")
-            #expect(fetched.map(\.content) == ["a", "b", "c"])
-            #expect(PagedURLProtocol.queries.allSatisfy { $0["last_modified"] == nil })
+            #expect(fetched.rows.map(\.content) == ["a", "b", "c"])
+            #expect(fetched.latest == Date(timeIntervalSince1970: 1_768_467_600))
+            #expect(PagedURLProtocol.queries.allSatisfy { $0["synced_at"] == nil })
         }
 
         @Test func goalsFetchIsNeverFilteredByTime() async throws {

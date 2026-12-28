@@ -6,6 +6,7 @@ import {
   normalizeServings,
   type NormalizedServing,
 } from "../_shared/fatsecret.ts";
+import { MAX_RESULTS, parseRequest } from "./search.ts";
 
 const ALLOWED_ORIGINS = new Set([
   "https://notecal.app",
@@ -21,15 +22,6 @@ function buildCors(req: Request) {
       "authorization, x-client-info, apikey, content-type",
     "Vary": "Origin",
   };
-}
-
-interface SearchRequest {
-  query?: string;
-  limit?: number;
-  mode?: "search" | "detail";
-  foodId?: string;
-  // Legacy field — ignored but accepted to avoid client errors during rollout
-  fdcId?: number;
 }
 
 interface Macros {
@@ -247,19 +239,17 @@ serve(async (req) => {
     const clientIp = xff.split(",")[0].trim() || "unknown";
     const ipHash = await sha256Hex(clientIp);
 
-    const body: SearchRequest = await req.json();
-    const { query, limit = 15, mode, foodId } = body;
+    const request = parseRequest(await req.json().catch(() => null));
+    if (request.mode === "invalid") {
+      return new Response(
+        JSON.stringify({ error: request.error }),
+        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+      );
+    }
 
     // --- Detail mode: fetch full food with servings ---
-    if (mode === "detail" && foodId) {
-      // Validate foodId shape (numeric or alphanumeric token, length-capped)
-      if (typeof foodId !== "string" || foodId.length === 0 || foodId.length > 64) {
-        return new Response(
-          JSON.stringify({ error: "Invalid foodId" }),
-          { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } },
-        );
-      }
-
+    if (request.mode === "detail") {
+      const { foodId } = request;
       const rl = await checkRateLimit(supabase, userId, ipHash, "search", 1, corsHeaders);
       if (rl.response) return rl.response;
 
@@ -282,32 +272,19 @@ serve(async (req) => {
     }
 
     // --- Search mode ---
-    if (!query || query.trim().length < 2) {
-      return new Response(
-        JSON.stringify({ error: "Query must be at least 2 characters" }),
-        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } },
-      );
-    }
-
-    if (query.length > 100) {
-      return new Response(
-        JSON.stringify({ error: "Query too long (max 100 chars)" }),
-        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } },
-      );
-    }
-
+    const { query, limit } = request;
     const rl = await checkRateLimit(supabase, userId, ipHash, "search", 1, corsHeaders);
     if (rl.response) return rl.response;
 
     // Call FatSecret foods.search.v3
     const data = await callFatSecret("foods.search.v3", {
-      search_expression: query.trim(),
-      max_results: Math.min(limit * 3, 50),
+      search_expression: query,
+      max_results: Math.min(limit * 3, MAX_RESULTS),
     });
 
     const foods = data.foods_search?.results?.food;
     if (!foods) {
-      const emptyResult = { common: [], branded: [], query: query.trim(), cached: false };
+      const emptyResult = { common: [], branded: [], query, cached: false };
       return new Response(
         JSON.stringify(emptyResult),
         { headers: { ...corsHeaders, "Content-Type": "application/json" } },
@@ -340,7 +317,7 @@ serve(async (req) => {
     const responseBody = { common: trimmedCommon, branded: trimmedBranded, order };
 
     return new Response(
-      JSON.stringify({ ...responseBody, query: query.trim(), cached: false }),
+      JSON.stringify({ ...responseBody, query, cached: false }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } },
     );
   } catch (err) {

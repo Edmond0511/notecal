@@ -98,7 +98,9 @@ import SwiftData
     private func isReady(_ id: String?) -> Bool { defaults(for: id).bool(forKey: Self.readyKey) }
 
     private func makeContainer(_ id: String?) throws -> ModelContainer {
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        try FileManager.default.createDirectoryExcludedFromBackup(at: directory)
+        // A restored backup has the settings but not the store, so the next sync must fetch everything.
+        if let id, !FileManager.default.fileExists(atPath: url(id).path) { defaults(for: id).removeObject(forKey: SyncState.key) }
         return try NoteCalStore.makeContainer(ModelConfiguration(url: url(id)))
     }
 

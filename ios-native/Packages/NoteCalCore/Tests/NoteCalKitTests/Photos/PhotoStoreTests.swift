@@ -25,6 +25,19 @@ import Testing
         #expect(try Data(contentsOf: #require(store(container: "b").fileURL(for: reference))) == Data("1".utf8))
     }
 
+    @Test func photosStayOutOfBackups() throws {
+        _ = try store().save(jpeg: Data("1".utf8))
+        #expect(try isExcludedFromBackup(root.appending(path: "a/photos")))
+    }
+
+    @Test func photosFromEarlierVersionsStayOutOfBackups() throws {
+        let photos = root.appending(path: "a/photos")
+        try FileManager.default.createDirectory(at: photos, withIntermediateDirectories: true)
+        #expect(try !isExcludedFromBackup(photos))
+        _ = store()
+        #expect(try isExcludedFromBackup(photos))
+    }
+
     @Test func referenceKinds() {
         #expect(["file:///a.jpg", "ph://1/L0", "/a.jpg"].allSatisfy { PhotoStore.isLocal($0) && !PhotoStore.isStoragePath($0) })
         #expect(PhotoStore.isStoragePath("u/w/1-abc.jpg") && !PhotoStore.isStoragePath("a.jpg"))

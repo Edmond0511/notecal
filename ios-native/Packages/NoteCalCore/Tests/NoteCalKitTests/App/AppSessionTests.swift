@@ -107,6 +107,34 @@ import Testing
         #expect(try documents(session) == ["a"])
     }
 
+    @Test func missingStoreIsFetchedAgainInFull() async throws {
+        let first = try await fixture.launch(as: userA)
+        try await first.signOut()
+        var state = SyncState()
+        (state.lastPull, state.dirty.documents, state.dirty.user_goals) = (.now, ["20260114"], [SyncPusher.goalsID])
+        try state.save(to: fixture.stores.defaults(for: userA))
+        for file in try FileManager.default.contentsOfDirectory(at: fixture.temporary.directory, includingPropertiesForKeys: nil)
+        where file.lastPathComponent.hasPrefix(userA) { try FileManager.default.removeItem(at: file) }
+        let row = DocumentRow(Document(date: "20260115", content: "old", lastModified: healthDate), userID: userA)
+        await fixture.remote.serve([row], from: .documents)
+
+        let session = try await fixture.launch(as: userA)
+        #expect(await fixture.remote.fetches[.documents] == .some(nil))
+        #expect(try documents(session) == ["old"])
+        #expect(await fixture.remote.tombstones.isEmpty)
+        #expect(await fixture.remote.upserts.isEmpty)
+        #expect(try fixture.state(userA).dirty == DirtySet())
+    }
+
+    @Test func existingStoreKeepsItsSyncState() async throws {
+        _ = try fixture.stores.open(userA)
+        var state = SyncState()
+        (state.lastPull, state.dirty.documents) = (healthDate, ["20260115"])
+        try state.save(to: fixture.stores.defaults(for: userA))
+        _ = try fixture.stores.open(userA)
+        #expect(try fixture.state(userA) == state)
+    }
+
     @Test func revokedSessionSignsOut() async throws {
         let session = try await fixture.launch(as: userA)
         fixture.auth.change(to: nil)

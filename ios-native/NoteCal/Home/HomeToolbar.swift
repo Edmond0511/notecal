@@ -9,18 +9,37 @@ struct HomeToolbar: View {
     let isOnline: Bool
     let isPro: Bool
     let onVoice: () -> Void
+    let onRetry: ([String]) -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Query private var entries: [FoodEntryRecord]
+
+    init(home: HomeState, sheetZoom: Namespace.ID, isOnline: Bool, isPro: Bool, onVoice: @escaping () -> Void, onRetry: @escaping ([String]) -> Void) {
+        (self.home, self.sheetZoom, self.isOnline, self.isPro, self.onVoice, self.onRetry) = (home, sheetZoom, isOnline, isPro, onVoice, onRetry)
+        let day = home.day
+        _entries = Query(filter: #Predicate { $0.date == day })
+    }
 
     var body: some View {
+        let entries = entries.map(\.value)
+        let notice = isOnline ? LookupNotice(entries: entries) : nil
         VStack(spacing: 8) {
-            if !isOnline { OfflinePill().transition(.move(edge: .bottom).combined(with: .opacity)) }
+            if !isOnline {
+                StatusPill(title: "No connection", icon: "icloud.slash").transition(statusTransition)
+            } else if let notice {
+                Button { onRetry(LookupNotice.retryable(entries).map(\.id)) } label: { StatusPill(title: notice.message, icon: notice.icon) }
+                    .buttonStyle(.plain)
+                    .transition(statusTransition)
+            }
             totalsRow
         }
         .padding(.horizontal)
         .padding(.vertical, 8)
         .readableWidth()
         .animation(.easeInOut(duration: 0.25), value: isOnline)
+        .animation(.easeInOut(duration: 0.25), value: notice)
     }
+
+    private var statusTransition: AnyTransition { reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity) }
 
     /// Stays under the pill, because `AddButton` plays its haptic only while it is mounted.
     private var totalsRow: some View {
@@ -77,9 +96,21 @@ private struct RevealShape: Shape {
     }
 }
 
-struct OfflinePill: View {
+private extension LookupNotice {
+    var icon: String {
+        switch self {
+        case .dayLimit, .minuteLimit: "hourglass"
+        case .failed: "exclamationmark.circle"
+        }
+    }
+}
+
+private struct StatusPill: View {
+    let title: String
+    let icon: String
+
     var body: some View {
-        Label("No connection", systemImage: "icloud.slash")
+        Label(title, systemImage: icon)
             .font(.caption.weight(.medium))
             .foregroundStyle(Color.errorText)
             .padding(.horizontal, 14)
@@ -88,4 +119,4 @@ struct OfflinePill: View {
     }
 }
 
-#Preview { @Previewable @Namespace var zoom; HomeToolbar(home: HomeState(), sheetZoom: zoom, isOnline: false, isPro: true) {}.modelContainer(for: FoodEntryRecord.self, inMemory: true) }
+#Preview { @Previewable @Namespace var zoom; HomeToolbar(home: HomeState(), sheetZoom: zoom, isOnline: false, isPro: true, onVoice: {}, onRetry: { _ in }).modelContainer(for: FoodEntryRecord.self, inMemory: true) }

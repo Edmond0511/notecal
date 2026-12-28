@@ -91,6 +91,7 @@ import SwiftData
 
     private static func reason(for error: NutritionAPIError) -> Entry.ErrorReason {
         switch error {
+        case .rateLimit(.minuteLimit, _, _, _, _, _): .minute_limit
         case .rateLimit: .rate_limit
         case .entitlementRequired: .entitlement_required
         case .connectionLost: .connection_lost

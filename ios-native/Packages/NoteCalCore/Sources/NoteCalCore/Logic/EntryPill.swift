@@ -7,7 +7,7 @@ public struct EntryPill: Equatable, Identifiable, Sendable {
         case calories(String)
         /// Only for entries without calories, such as plain water.
         case water(String)
-        case failed(String)
+        case failed, upgradeRequired
     }
 
     /// The entry's id.
@@ -41,10 +41,9 @@ public struct EntryPill: Equatable, Identifiable, Sendable {
         case .pending: return isOnline ? .calculating : .queued
         case .error:
             return switch entry.errorReason {
-            case .rate_limit: .failed("limit reached")
-            case .entitlement_required: .failed("upgrade required")
+            case .entitlement_required: .upgradeRequired
             case .connection_lost where !isOnline: .queued
-            default: .failed("error")
+            default: .failed
             }
         case .ok:
             let water = entry.items.reduce(0) { $0 + ($1.macros.water ?? 0) }

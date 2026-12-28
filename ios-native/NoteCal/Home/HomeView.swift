@@ -34,7 +34,8 @@ struct HomeView: View {
                 .overlay(alignment: .top) {
                     Color.clear.frame(height: 12).background { PageFade(edge: .top) }
                 }
-                HomeToolbar(home: home, sheetZoom: sheetZoom, isOnline: session.isOnline, isPro: session.subscriptions?.isPro == true, onVoice: startDictation)
+                HomeToolbar(home: home, sheetZoom: sheetZoom, isOnline: session.isOnline, isPro: session.subscriptions?.isPro == true, onVoice: startDictation,
+                            onRetry: session.retryEntries)
                     .onGeometryChange(for: Double.self) { $0.size.height } action: { home.toolbarHeight = $0 }
                     .background { PageFade(edge: .bottom) }
             }

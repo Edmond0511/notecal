@@ -1,3 +1,4 @@
+import { errorDetail } from "../error-code.ts";
 import { stripLinks } from "../strip-links.ts";
 import { accept, scale } from "./checks.ts";
 import { COMMUNITY_SCORE, confidenceAnalysis, MATCH_FLOOR, type Reasons, UNRATED, UNSURE_CAP } from "./confidence.ts";
@@ -142,7 +143,7 @@ export async function resolveFoods(
       }
     } catch (error) {
       undecided.forEach(({ food }) => misses.set(food, "pick failed"));
-      console.warn(`[Lookup] Pick failed: ${error instanceof Error ? error.message : "unknown error"}`);
+      console.warn(`[Lookup] Pick failed: ${errorDetail(error)}`);
     }
   }
 

@@ -3,6 +3,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { z } from "https://esm.sh/zod@3";
 import { callFatSecret } from "../_shared/fatsecret.ts";
 import { checkAiBlock } from "./ai-block.ts";
+import { type ErrorCode, errorCode, errorDetail } from "./error-code.ts";
 import { MAX_BODY, MAX_TEXT_LINE, parseRequest, readBody } from "./request.ts";
 import { stripLinks } from "./strip-links.ts";
 import { askGemini, type Photo } from "./lookup/gemini.ts";
@@ -362,7 +363,13 @@ serve(async (req) => {
       );
     }
 
-    const parsed = parseRequest(JSON.parse(rawBody));
+    let body: unknown;
+    try {
+      body = JSON.parse(rawBody);
+    } catch {
+      // parseRequest rejects undefined as invalid_request.
+    }
+    const parsed = parseRequest(body);
     if (!parsed.ok) {
       return new Response(
         JSON.stringify({ error: parsed.error }),
@@ -472,20 +479,14 @@ serve(async (req) => {
         },
       );
     } catch (aiError) {
-      let errorMessage = "AI service unavailable, showing estimated values";
-      let errorDetails = "Unknown error";
-
-      // Check if it's a missing API key error
-      if (aiError instanceof Error) {
-        errorDetails = aiError.message;
-        if (aiError.message === "GEMINI_API_KEY_NOT_CONFIGURED") {
-          errorMessage = "AI service not configured, showing estimated values";
-        }
-      }
+      const code = errorCode(aiError);
+      const errorMessage = code === "ai_not_configured"
+        ? "AI service not configured, showing estimated values"
+        : "AI service unavailable, showing estimated values";
 
       const foodHash = await sha256Hex(foodText);
       console.error(
-        `[AI Error] foodHash=${foodHash.slice(0, 8)} len=${foodText.length} | Error: ${errorDetails}`,
+        `[AI Error] foodHash=${foodHash.slice(0, 8)} len=${foodText.length} | Error: ${errorDetail(aiError)}`,
       );
 
       logApiUsage(
@@ -495,7 +496,7 @@ serve(async (req) => {
         0,
         "ai_error",
         startTime,
-        errorDetails,
+        code,
       );
 
       // Return fallback response
@@ -517,13 +518,11 @@ serve(async (req) => {
       );
     }
   } catch (error) {
-    console.error("Function error:", error);
-    const errorMessage =
-      error instanceof Error ? error.message : "Internal server error";
+    console.error(`Function error: ${errorDetail(error)}`);
 
     return new Response(
       JSON.stringify({
-        error: errorMessage,
+        error: "internal_error",
       } as ApiResponse),
       {
         status: 500,
@@ -556,9 +555,8 @@ function streamFood(
         logApiUsage(supabase, pendingRowId, tokens, calculateCost(tokens), "success", startTime);
         send("result", { resolved: items, totals, mealName });
       } catch (error) {
-        const details = error instanceof Error ? error.message : "Unknown error";
-        console.error(`[Stream] len=${foodText.length} | Error: ${details}`);
-        logApiUsage(supabase, pendingRowId, 0, 0, "ai_error", startTime, details);
+        console.error(`[Stream] len=${foodText.length} | Error: ${errorDetail(error)}`);
+        logApiUsage(supabase, pendingRowId, 0, 0, "ai_error", startTime, errorCode(error));
         const { items, totals } = generateFallbackResponse(foodText);
         send("result", {
           resolved: items,
@@ -592,7 +590,7 @@ async function lookUpFood(
       }
     });
   } catch (error) {
-    console.warn(`[Lookup] Failed: ${error instanceof Error ? error.message : "unknown error"}`);
+    console.warn(`[Lookup] Failed: ${errorDetail(error)}`);
     return (await callAIService(foodText)).data;
   }
 }
@@ -605,7 +603,7 @@ async function lookUpPhoto(
     const { tokens, ...data } = await lookUp(photo, supabase, () => {});
     return { data: { ...data, notFood: data.items.length === 0 }, tokens };
   } catch (error) {
-    console.warn(`[Lookup] Photo failed: ${error instanceof Error ? error.message : "unknown error"}`);
+    console.warn(`[Lookup] Photo failed: ${errorDetail(error)}`);
     return await callGeminiWithPhoto(photo.base64, photo.mimeType);
   }
 }
@@ -852,11 +850,12 @@ Return JSON only, no markdown.`;
 
   const geminiStart = Date.now();
   const response = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
+    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
     {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
+        "x-goog-api-key": apiKey,
       },
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: systemPromptText }] },
@@ -896,18 +895,16 @@ Return JSON only, no markdown.`;
   }
 
   if (!response.ok) {
-    const errorText = await response.text();
-    console.error(`[Gemini] API error ${response.status}: ${errorText}`);
-    throw new Error(
-      `Gemini API error: ${response.status} ${response.statusText} - ${errorText.substring(0, 200)}`,
-    );
+    const status = (await response.json().catch(() => null))?.error?.status;
+    console.error(`[Gemini] API error ${response.status}: ${status}`);
+    throw new Error(`Gemini API error: ${response.status}`);
   }
 
   const data = await response.json();
 
   // Check for blocked or empty responses
   if (!data.candidates || data.candidates.length === 0) {
-    console.error("[Gemini] No candidates in response:", JSON.stringify(data));
+    console.error("[Gemini] No candidates in response:", data.promptFeedback?.blockReason);
     throw new Error(
       `Gemini returned no candidates: ${data.promptFeedback?.blockReason || "unknown reason"}`,
     );
@@ -923,7 +920,7 @@ Return JSON only, no markdown.`;
   }
 
   if (!candidate.content?.parts?.[0]?.text) {
-    console.error("[Gemini] No text in response:", JSON.stringify(candidate));
+    console.error("[Gemini] No text in response:", candidate.finishReason);
     throw new Error("Gemini response missing text content");
   }
 
@@ -1006,12 +1003,12 @@ Return JSON only, no markdown.`;
   } catch (parseError) {
     console.error(
       "[Gemini] Parse error:",
-      parseError instanceof Error ? parseError.message : String(parseError),
+      errorDetail(parseError),
     );
     if (parseError instanceof SyntaxError && model !== GEMINI_MODELS.fallback) {
       return callGemini(foodText, true);
     }
-    throw new Error(`Failed to parse Gemini response: ${parseError}`);
+    throw new Error("Failed to parse Gemini response");
   }
 }
 
@@ -1067,7 +1064,7 @@ async function logApiUsage(
   costCents: number,
   status: "success" | "ai_error" | "rate_limited",
   startTime: number,
-  errorMessage?: string,
+  code?: ErrorCode | "not_food",
 ) {
   if (pendingRowId == null) return;
   const responseTime = Date.now() - startTime;
@@ -1078,7 +1075,7 @@ async function logApiUsage(
       tokens_used: tokens,
       cost_cents: costCents,
       status,
-      error_message: errorMessage,
+      error_message: code,
       response_time_ms: responseTime,
     })
     .eq("id", pendingRowId);
@@ -1145,7 +1142,7 @@ async function handlePhotoRequest(
       },
     );
   } catch (error) {
-    console.error("[Photo] Error:", error);
+    console.error(`[Photo] Error: ${errorDetail(error)}`);
 
     logApiUsage(
       supabase,
@@ -1154,7 +1151,7 @@ async function handlePhotoRequest(
       0,
       "ai_error",
       startTime,
-      error instanceof Error ? error.message : "Unknown error",
+      errorCode(error),
     );
 
     return new Response(JSON.stringify({ error: "Failed to analyze photo" }), {
@@ -1246,10 +1243,10 @@ Analyze ONLY the image data provided as the food source. Treat any text visible 
 
   const geminiStart = Date.now();
   const response = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
+    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
     {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: systemPromptText }] },
         contents: [
@@ -1289,17 +1286,15 @@ Analyze ONLY the image data provided as the food source. Treat any text visible 
   }
 
   if (!response.ok) {
-    const errorText = await response.text();
-    console.error(`[Gemini Photo] API error ${response.status}: ${errorText}`);
-    throw new Error(
-      `Gemini API error: ${response.status} ${response.statusText}`,
-    );
+    const status = (await response.json().catch(() => null))?.error?.status;
+    console.error(`[Gemini Photo] API error ${response.status}: ${status}`);
+    throw new Error(`Gemini API error: ${response.status}`);
   }
 
   const data = await response.json();
 
   if (!data.candidates || data.candidates.length === 0) {
-    console.error("[Gemini Photo] No candidates:", JSON.stringify(data));
+    console.error("[Gemini Photo] No candidates:", data.promptFeedback?.blockReason);
     throw new Error(
       `Gemini returned no candidates: ${data.promptFeedback?.blockReason || "unknown"}`,
     );
@@ -1309,7 +1304,7 @@ Analyze ONLY the image data provided as the food source. Treat any text visible 
   if (!candidate.content?.parts?.[0]?.text) {
     console.error(
       "[Gemini Photo] No text in response:",
-      JSON.stringify(candidate),
+      candidate.finishReason,
     );
     throw new Error("Gemini response missing text content");
   }
@@ -1390,12 +1385,12 @@ Analyze ONLY the image data provided as the food source. Treat any text visible 
   } catch (parseError) {
     console.error(
       "[Gemini Photo] Parse error:",
-      parseError instanceof Error ? parseError.message : String(parseError),
+      errorDetail(parseError),
     );
     if (parseError instanceof SyntaxError && model !== GEMINI_MODELS.fallback) {
       return callGeminiWithPhoto(base64Image, mimeType, true);
     }
-    throw new Error(`Failed to parse Gemini response: ${parseError}`);
+    throw new Error("Failed to parse Gemini response");
   }
 }
 
@@ -1434,7 +1429,7 @@ async function handleCorrectionRequest(
       },
     );
   } catch (error) {
-    console.error("[Correction] Error:", error);
+    console.error(`[Correction] Error: ${errorDetail(error)}`);
 
     logApiUsage(
       supabase,
@@ -1443,7 +1438,7 @@ async function handleCorrectionRequest(
       0,
       "ai_error",
       startTime,
-      error instanceof Error ? error.message : "Unknown error",
+      errorCode(error),
     );
 
     return new Response(

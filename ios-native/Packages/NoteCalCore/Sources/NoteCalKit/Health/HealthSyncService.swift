@@ -84,7 +84,8 @@ public actor HealthSyncService {
         let context = ModelContext(container)
         let local = try context.fetch(FetchDescriptor<WeightEntryRecord>())
         let ids = Set(local.map(\.id)), sampleIDs = Set(local.compactMap(\.healthSampleId))
-        for sample in samples where !sampleIDs.contains(sample.uuid) && !(sample.externalUUID.map(ids.contains) ?? false) {
+        for sample in samples where !sampleIDs.contains(sample.uuid) && !ids.contains("health-\(sample.uuid)")
+            && !(sample.externalUUID.map(ids.contains) ?? false) {
             context.insert(WeightEntryRecord(WeightEntry(id: "health-\(sample.uuid)", date: Self.dayKey(sample.date), weightKg: sample.weightKg,
                                                          createdAt: sample.date, source: .health, healthSampleId: sample.uuid)))
         }

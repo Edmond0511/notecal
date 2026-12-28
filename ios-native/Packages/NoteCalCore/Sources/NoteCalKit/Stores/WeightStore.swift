@@ -40,6 +40,7 @@ import SwiftData
         (record.date, record.weightKg, record.note) = (date, weightKg, Self.note(note))
         (record.photoUri, record.photoUris) = (nil, references.isEmpty ? nil : references)
         try context.save()
+        services.sync.adopted?.stopHolding(entry.id)
         try await services.pusher.markDirty(table: .weightEntries, id: entry.id)
         if healthChanged { try await services.health.markWeightChanged(id: entry.id) }
         if !added.isEmpty { try await uploadPhotos(weightID: entry.id) }

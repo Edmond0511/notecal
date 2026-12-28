@@ -98,7 +98,7 @@ public actor SyncPusher {
     }
 
     /// For the first sync. Pending entries are left out; they are marked when they resolve.
-    public func markAllLocalDirty() throws {
+    public func markAllLocalDirty(exceptWeights held: Set<String> = []) throws {
         let context = ModelContext(container)
         func ids<Record: PersistentModel>(_ id: (Record) -> String) throws -> [String] {
             try context.fetch(FetchDescriptor<Record>()).map(id)
@@ -109,7 +109,7 @@ public actor SyncPusher {
             .documents: ids { (record: DocumentRecord) in record.date },
             .savedEntries: ids { (record: SavedEntryRecord) in record.id },
             .customMeals: ids { (record: CustomMealRecord) in record.id },
-            .weightEntries: ids { (record: WeightEntryRecord) in record.id },
+            .weightEntries: ids { (record: WeightEntryRecord) in record.id }.filter { !held.contains($0) },
             .userGoals: ids { (_: GoalsRecord) in Self.goalsID },
         ]
         try updateState { state in local.forEach { state.dirty.insert($1, in: $0) } }

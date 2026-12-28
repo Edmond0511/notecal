@@ -47,21 +47,13 @@ import SwiftData
     private func sync(userID: String) async {
         guard await sessionMatches(userID) else { return }
         do {
-            if try await !puller.hasPulled() { try await markFirstPush() }
+            if try await !puller.hasPulled() { try await pusher.markAllLocalDirty(exceptWeights: adopted?.held ?? []) }
             try await pusher.flushDirty()
             try await puller.pull(userID: userID)
             if try await puller.hasPulled() { try await pushAdoptedWeights(userID: userID) }
         } catch {
             Self.logger.error("Full sync failed: \(error.localizedDescription)")
         }
-    }
-
-    /// Leaves out the adopted Health weights, except any the user edited after signing in.
-    private func markFirstPush() async throws {
-        var held: Set<String> = []
-        if let adopted { held = adopted.held.subtracting(try SyncState.load(from: adopted.defaults).dirty[.weightEntries]) }
-        try await pusher.markAllLocalDirty()
-        try await pusher.updateState { @Sendable [held] in $0.dirty[.weightEntries].removeAll(where: held.contains) }
     }
 
     /// Asks the server for every weight, because a pulled row looks the same locally as one the server lacks.

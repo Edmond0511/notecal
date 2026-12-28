@@ -1,5 +1,6 @@
 import Foundation
 import NoteCalCore
+import os
 import SwiftData
 import Testing
 @testable import NoteCalKit
@@ -169,15 +170,58 @@ import Testing
         #expect(try fixture.state(userA).dirty.weight_entries.isEmpty)
     }
 
-    @Test func weightEditedAfterSignInIsPushedAsUsual() async throws {
-        try await importSignedOut([sample("H")])
-        await fixture.remote.fail(with: URLError(.notConnectedToInternet))
-        await fixture.remote.failFetch(of: .weightEntries)
+    private enum Edit: CaseIterable { case note, photo, weight, date }
+
+    @Test(arguments: Edit.allCases) private func copyEditedWhileSignedOutIsKept(edit: Edit) async throws {
+        try await importSignedOut([sample("ECHO", externalUUID: "own")])
+        let photo = try fixture.photoStore.save(jpeg: Data([1]))
+        try editSignedOut("health-ECHO") {
+            switch edit {
+            case .note: $0.note = "mine"
+            case .photo: $0.photoUris = [photo]
+            case .weight: $0.weightKg = 72
+            case .date: $0.date = "20260101"
+            }
+        }
+        try await serveWeights()
         let session = try await fixture.launch(as: userA)
         await session.foregrounded()
-        try await session.services?.pusher.markDirty(table: .weightEntries, id: "health-H")
-        await fixture.remote.fail(with: nil)
+        #expect(try weights(session).map(\.id) == ["health-ECHO", "health-H", "own"])
+        #expect(await pushedWeightIDs().contains("health-ECHO"))
+    }
+
+    @Test func heldWeightsAreNeverSavedAsDirtyByTheFirstPush() async throws {
+        try await importSignedOut([sample("H")])
+        try fixture.saveWeight("typed", photos: [], in: fixture.stores.open(nil))
+        try await serveWeights()
+        await fixture.remote.failFetch(of: .weightEntries)
+        let suite = fixture.temporary.suite(userA)
+        let saved = OSAllocatedUnfairLock(initialState: Set<String>())
+        let observer = NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil, queue: nil) { _ in
+            guard let defaults = UserDefaults(suiteName: suite), let state = try? SyncState.load(from: defaults) else { return }
+            saved.withLock { $0.formUnion(state.dirty.weight_entries) }
+        }
+        defer { NotificationCenter.default.removeObserver(observer) }
+        let session = try await fixture.launch(as: userA)
+        await session.foregrounded()
+        #expect(saved.withLock { $0 } == ["typed"])
+    }
+
+    @Test func weightEditedAfterSignInIsPushedAsUsual() async throws {
+        try await importSignedOut([sample("H")])
+        await fixture.remote.failFetch(of: .weightEntries)
+        await fixture.photos.fail(with: URLError(.notConnectedToInternet))
+        let session = try await fixture.launch(as: userA)
+        await session.foregrounded()
+        let store = try #require(WeightStore(session: session, photoStore: fixture.photoStore))
+        try await store.update(#require(weights(session).first), date: "20260115", weightKg: 72, newPhotos: [Data([1])])
         await session.foregrounded()
         #expect(await pushedWeightIDs().contains("health-H"))
+        #expect(try fixture.state(userA).dirty.weight_entries.isEmpty)
+
+        await fixture.photos.fail(with: nil)
+        await session.services?.photos.flush()
+        #expect(try weights(session).first?.photoUris?.first?.hasPrefix(userA) == true)
+        #expect(try fixture.state(userA).dirty.weight_entries == ["health-H"], "the uploaded path still has to be pushed")
     }
 }

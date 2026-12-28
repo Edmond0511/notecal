@@ -84,6 +84,8 @@ import SwiftUI
         let ids = foldAtOnce
         foldAtOnce = []
         for pill in pills where ids.contains(pill.id) { fold(pill, animated: false) }
+        // Rows below a fold keep their old place until the text is laid out again.
+        if let layout = view.textLayoutManager { layout.ensureLayout(for: layout.documentRange) }
         for (id, fold) in folds {
             guard let range = range(of: id), let start = view.position(from: view.beginningOfDocument, offset: range.location) else { continue }
             let top = view.caretRect(for: start).midY - (rowHeight - NoteTextView.lineSpacing) / 2

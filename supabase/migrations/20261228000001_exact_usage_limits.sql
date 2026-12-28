@@ -62,13 +62,13 @@ BEGIN
   FROM public.api_usage
   WHERE created_at > NOW() - INTERVAL '1 minute'
     AND ((p_user_id IS NOT NULL AND user_id = p_user_id)
-      OR (p_user_id IS NULL AND ip_hash = p_ip_hash));
+      OR (p_user_id IS NULL AND user_id IS NULL AND ip_hash = p_ip_hash));
 
   SELECT COALESCE(SUM(cost_credits), 0) INTO v_used_day
   FROM public.api_usage
   WHERE created_at > NOW() - INTERVAL '24 hours'
     AND ((p_user_id IS NOT NULL AND user_id = p_user_id)
-      OR (p_user_id IS NULL AND ip_hash = p_ip_hash));
+      OR (p_user_id IS NULL AND user_id IS NULL AND ip_hash = p_ip_hash));
 
   IF v_used_minute + p_cost_credits > v_limit_minute THEN
     RETURN QUERY SELECT

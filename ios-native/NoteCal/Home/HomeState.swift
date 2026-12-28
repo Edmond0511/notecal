@@ -1,3 +1,4 @@
+import NoteCalCore
 import NoteCalKit
 import Observation
 
@@ -10,11 +11,42 @@ import Observation
     var toolbarHeight = 0.0
     var sheet: HomeSheet?
     var showsPaywall = false
+    /// Of the pages on screen.
+    @ObservationIgnored var editors: [DayKey: NoteEditor] = [:]
 
-    /// At midnight and after a time zone change. Moves along with today, but not away from a note being edited.
+    let listener: any SpeechListening
+    let dictation: DictationSession
+    private(set) var dictationDay: DayKey?
+    private(set) var dictatedLines = 0
+
+    init(listener: any SpeechListening = AppleSpeechListener()) {
+        self.listener = listener
+        dictation = DictationSession(listener: listener)
+    }
+
+    /// The line goes to the day on screen now. `storedEditor` is used when that day has left the screen by then.
+    func startDictation(storedEditor: @escaping @MainActor (DayKey) -> NoteEditor?) {
+        guard !dictation.isActive else { return }
+        let day = day
+        dictationDay = day
+        dictation.start { [weak self] line in
+            guard let self, let editor = editors[day] ?? storedEditor(day) else { return }
+            editor.addLine(line)
+            dictatedLines += 1
+        }
+    }
+
+    func dictationText(on day: DayKey) -> DictationText? { day == dictationDay && dictation.isActive ? dictation.text : nil }
+
+    /// Takes away a message such as "Didn't catch that".
+    func dismissDictationMessage() {
+        if !dictation.isActive { dictation.cancel() }
+    }
+
+    /// At midnight and after a time zone change. Moves along with today, but not away from a note being edited or dictated.
     func refreshToday() {
         let newToday = DayKeys.key(for: .now)
-        if day == today, !isEditing { day = newToday }
+        if day == today, !isEditing, !dictation.isActive { day = newToday }
         today = newToday
     }
 }

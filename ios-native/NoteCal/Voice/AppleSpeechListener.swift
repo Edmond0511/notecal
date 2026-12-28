@@ -5,9 +5,31 @@ import Speech
 
 /// Turns speech into text on the phone. Audio is never stored or sent.
 final class AppleSpeechListener: SpeechListening {
-    private let microphone = OSAllocatedUnfairLock<Microphone?>(initialState: nil)
+    private typealias Events = AsyncThrowingStream<SpeechEvent, any Error>
 
-    func listen() -> AsyncThrowingStream<SpeechEvent, any Error> {
+    private let microphone = OSAllocatedUnfairLock<Microphone?>(initialState: nil)
+    private let early = OSAllocatedUnfairLock<Events?>(initialState: nil)
+
+    func getAhead(_ isLikely: Bool) {
+        if isLikely {
+            guard AVAudioApplication.shared.recordPermission == .granted else { return }
+            let events = open()
+            early.withLock { $0 = events }
+        } else if takeEarly() != nil {
+            microphone.withLock { $0 }?.stop()
+        }
+    }
+
+    func listen() -> AsyncThrowingStream<SpeechEvent, any Error> { takeEarly() ?? open() }
+
+    private func takeEarly() -> Events? {
+        early.withLock { early in
+            defer { early = nil }
+            return early
+        }
+    }
+
+    private func open() -> Events {
         let (stream, events) = AsyncThrowingStream.makeStream(of: SpeechEvent.self)
         let microphone = Microphone(events)
         self.microphone.withLock { $0 = microphone }
@@ -26,6 +48,12 @@ final class AppleSpeechListener: SpeechListening {
         return stream
     }
 
+    /// The first check of the speech engine is slow, so it runs before the first dictation. The microphone stays off.
+    static func warmUp() async {
+        guard let transcriber = try? await Transcriber.best() else { return }
+        _ = await AssetInventory.status(forModules: [transcriber.module])
+    }
+
     func finish() async { microphone.withLock { $0 }?.stop() }
 
     private static func transcribe(_ microphone: Microphone, into events: Microphone.Events) async throws {
@@ -40,9 +68,11 @@ final class AppleSpeechListener: SpeechListening {
         guard let format = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [transcriber.module]) else {
             throw SpeechFailure.unavailable
         }
-        let analyzer = SpeechAnalyzer(modules: [transcriber.module])
+        // The first words wait in the audio stream while the model loads.
+        async let audio = microphone.start(format)
+        let analyzer = SpeechAnalyzer(modules: [transcriber.module], options: .init(priority: .userInitiated, modelRetention: .lingering))
         try await analyzer.prepareToAnalyze(in: format)
-        try await transcriber.transcribe(microphone.start(format), with: analyzer, into: events)
+        try await transcriber.transcribe(audio, with: analyzer, into: events)
     }
 }
 

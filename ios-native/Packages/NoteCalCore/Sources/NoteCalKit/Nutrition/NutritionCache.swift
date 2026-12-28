@@ -8,6 +8,10 @@ public struct NutritionCache: Sendable {
         var confidence: Double
     }
 
+    private struct Expiry: Decodable {
+        var expiresAt: Date
+    }
+
     // UserDefaults is documented as thread-safe but not marked Sendable.
     nonisolated(unsafe) private let defaults: UserDefaults
     private let now: @Sendable () -> Date
@@ -32,8 +36,18 @@ public struct NutritionCache: Sendable {
     public func store(_ response: NutritionResolveResponse, userId: String?, foodText: String) throws {
         let confidence = NutritionCacheKey.confidenceScore(response)
         guard confidence >= NutritionCacheKey.minConfidence else { return }
-        let cached = CachedResponse(data: response, expiresAt: now().addingTimeInterval(NutritionCacheKey.ttl), confidence: confidence)
+        let cached = CachedResponse(data: response, expiresAt: now().addingTimeInterval(NutritionCacheKey.lifetime(response)),
+                                    confidence: confidence)
         defaults.set(try NoteCalJSON.encoder.encode(cached), forKey: NutritionCacheKey.storageKey(userId: userId, foodText: foodText))
+    }
+
+    /// Also removes corrupt entries and those saved under an older key version.
+    public func removeExpired() {
+        for (key, value) in defaults.dictionaryRepresentation() where key.hasPrefix(NutritionCacheKey.keyPrefix) {
+            if key.hasPrefix(NutritionCacheKey.currentPrefix), let data = value as? Data,
+               let expiry = try? NoteCalJSON.decoder.decode(Expiry.self, from: data), expiry.expiresAt >= now() { continue }
+            defaults.removeObject(forKey: key)
+        }
     }
 
     /// Returns how many entries were removed, which Settings shows.

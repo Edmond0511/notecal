@@ -33,8 +33,9 @@ import SwiftData
         let health = HealthSyncService(container: container, client: dependencies.health, defaults: stores.defaults(for: userID), sleep: sleep)
         (self.userID, self.container, self.stores, self.health, healthClient) = (userID, container, stores, health, dependencies.health)
         sync = SyncService(container: container, remote: backend.sync, pusher: pusher, defaults: stores.defaults(for: userID))
-        queue = NutritionQueue(resolver: backend.nutrition, cache: NutritionCache(defaults: stores.defaults(for: userID)),
-                               isPro: isPro, reconcile: backend.reconcile)
+        let cache = NutritionCache(defaults: stores.defaults(for: userID))
+        Task.detached(priority: .utility) { cache.removeExpired() }
+        queue = NutritionQueue(resolver: backend.nutrition, cache: cache, isPro: isPro, reconcile: backend.reconcile)
         photos = PhotoSyncService(container: container, storage: backend.photos, store: dependencies.photoStore,
                                   defaults: stores.defaults(for: userID), sleep: sleep) { try await pusher.markDirty(table: .weightEntries, id: $0) }
         pending = PendingEntries(container: container, queue: queue, userID: userID) { id in

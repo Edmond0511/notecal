@@ -20,17 +20,16 @@ struct DayPage: View {
         self.session = session
         _documents = Query(filter: #Predicate { $0.date == day })
         _entries = Query(filter: #Predicate { $0.date == day }, sort: [SortDescriptor(\.createdAt), SortDescriptor(\.id)])
-        _editor = State(initialValue: NoteEditor(
-            save: { try await EntryStore(session: session)?.saveDocument(date: day, content: $0) },
-            apply: { try await EntryStore(session: session)?.applyDocument(date: day, content: $0) }))
+        _editor = State(initialValue: NoteEditor(day: day, session: session))
     }
 
     var body: some View {
+        let dictation = home.dictationText(on: day)
         NoteTextView(text: editor.text, pills: pills, sources: sources, toolbarHeight: home.toolbarHeight,
-                     canEdit: canEdit, onEdit: editor.edit, onFocus: { home.isEditing = $0 }, onTap: openEntry)
+                     canEdit: canEdit, onEdit: editor.edit, onFocus: { home.isEditing = $0 }, onTap: openEntry, dictation: dictation)
             .ignoresSafeArea()
             .overlay(alignment: .topLeading) {
-                if editor.text.isEmpty {
+                if editor.text.isEmpty, dictation == nil {
                     Text(DayKeys.placeholder(for: day, today: home.today))
                         .foregroundStyle(.tertiary)
                         .padding(EdgeInsets(NoteTextView.insets))
@@ -40,6 +39,8 @@ struct DayPage: View {
             }
             .frame(maxWidth: Self.maxWidth)
             .frame(maxWidth: .infinity)
+            .onAppear { home.editors[day] = editor }
+            .onDisappear { if home.editors[day] === editor { home.editors[day] = nil } }
             .onChange(of: documents.first?.content ?? "", initial: true) { _, content in editor.storeChanged(to: content) }
             .onChange(of: home.settings.enterOnlyMode, initial: true) { _, enterOnly in editor.enterOnly = enterOnly }
             .sensoryFeedback(.impact(weight: .light), trigger: entryTaps)
@@ -55,6 +56,7 @@ struct DayPage: View {
     }
 
     private func openEntry(id: String) {
+        guard !home.dictation.isActive else { return }
         entryTaps += 1
         guard let entry = entries.first(where: { $0.id == id }) else { return }
         if entry.status != .error {
@@ -74,6 +76,13 @@ struct DayPage: View {
         if session.subscriptions?.isPro == true { return true }
         home.showsPaywall = true
         return false
+    }
+}
+
+extension NoteEditor {
+    convenience init(day: DayKey, session: AppSession) {
+        self.init(save: { try await EntryStore(session: session)?.saveDocument(date: day, content: $0) },
+                  apply: { try await EntryStore(session: session)?.applyDocument(date: day, content: $0) })
     }
 }
 

@@ -1,6 +1,7 @@
 #if DEBUG
 import Auth
 @testable import NoteCalKit
+import os
 import Supabase
 import SwiftData
 import SwiftUI
@@ -22,7 +23,7 @@ struct HomePreview: View {
 
     var body: some View {
         if let session, let container = session.container {
-            HomeView().environment(session).modelContainer(container)
+            HomeView(listener: ScriptedListener()).environment(session).modelContainer(container)
         } else {
             SplashPlaceholder().task {
                 let session = AppSession(dependencies: Self.dependencies(isPro: isPro))
@@ -57,6 +58,37 @@ struct HomePreview: View {
             reminders: ReminderScheduler(), forgetGoogleAccount: {}, network: SystemNetworkMonitor(), sleep: { try await Task.sleep(for: $0) }
         )
     }
+}
+
+/// Speaks one entry word by word, because the simulator may have no microphone.
+private final class ScriptedListener: SpeechListening {
+    private static let words = ["chicken", "burrito", "bowl", "with", "extra", "guac"]
+    private let isFinished = OSAllocatedUnfairLock(initialState: false)
+
+    func listen() -> AsyncThrowingStream<SpeechEvent, any Error> {
+        isFinished.withLock { $0 = false }
+        let (stream, events) = AsyncThrowingStream.makeStream(of: SpeechEvent.self)
+        let run = Task {
+            try await Task.sleep(for: .seconds(0.6))
+            events.yield(.listening)
+            var (words, fresh, ticks) = (Self.words[...], "", 0)
+            while !isFinished.withLock({ $0 }) {
+                try await Task.sleep(for: .milliseconds(50))
+                events.yield(.level(.random(in: 0.3...1)))
+                ticks += 1
+                guard ticks.isMultiple(of: 7), let next = words.popFirst() else { continue }
+                events.yield(.text(fresh, isFinal: true))
+                events.yield(.text(next, isFinal: false))
+                fresh = next
+            }
+            events.yield(.text(fresh, isFinal: true))
+            events.finish()
+        }
+        events.onTermination = { _ in run.cancel() }
+        return stream
+    }
+
+    func finish() async { isFinished.withLock { $0 = true } }
 }
 
 private struct PreviewAuth: SessionAuth {

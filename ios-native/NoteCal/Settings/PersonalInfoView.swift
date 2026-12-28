@@ -75,7 +75,7 @@ struct PersonalInfoView: View {
 
     private var saveButton: some View {
         VStack(spacing: 8) {
-            if let error = draft.validationError { Text(error).font(.footnote).foregroundStyle(Color.settingsError) }
+            if let error = draft.validationError { Text(error).font(.footnote).foregroundStyle(Color.errorText) }
             Button(action: saveTapped) { Text("Save").frame(maxWidth: .infinity) }
                 .mainActionStyle()
                 .controlSize(.large)

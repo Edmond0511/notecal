@@ -60,7 +60,7 @@ struct OfflinePill: View {
     var body: some View {
         Label("No connection", systemImage: "icloud.slash")
             .font(.caption.weight(.medium))
-            .foregroundStyle(Color(light: .red, dark: .red.mix(with: .white, by: 0.35)))
+            .foregroundStyle(Color.errorText)
             .padding(.horizontal, 14)
             .padding(.vertical, 6)
             .background(Color(light: .red.opacity(0.1), dark: .red.opacity(0.22)), in: .capsule)

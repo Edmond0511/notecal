@@ -3,6 +3,8 @@ import SwiftUI
 extension Color {
     /// Text and icons on the accent color.
     static let onAccent = Color(.systemBackground)
+    /// Lighter in dark, where small red text is too dim on a raised card.
+    static let errorText = Color(light: .red, dark: .red.mix(with: .white, by: 0.35))
     /// The tint of `Glass.raised`.
     static let raisedGlass = Color(light: .white.opacity(0.7), dark: .clear)
 

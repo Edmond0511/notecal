@@ -26,17 +26,23 @@ interface DirtySet {
 const DIRTY_KEY = 'sync-dirty';
 const LAST_PULL_KEY = 'sync-last-pull';
 
-const EMPTY_DIRTY: DirtySet = { food_entries: [], documents: [], saved_entries: [], custom_meals: [], weight_entries: [], user_goals: [] };
+function emptyDirty(): DirtySet {
+  return { food_entries: [], documents: [], saved_entries: [], custom_meals: [], weight_entries: [], user_goals: [] };
+}
 
 function loadDirty(): DirtySet {
+  const dirty = emptyDirty();
   const raw = mmkv.getString(DIRTY_KEY);
-  if (!raw) return { ...EMPTY_DIRTY };
+  if (!raw) return dirty;
   try {
     const parsed = JSON.parse(raw);
-    // Backward compat: old MMKV data may lack user_goals key
-    return { ...EMPTY_DIRTY, ...parsed };
+    for (const table of Object.keys(dirty) as SyncTable[]) {
+      // Older versions could save the same id many times, or lack a table
+      dirty[table] = [...new Set<string>(parsed[table] ?? [])];
+    }
+    return dirty;
   } catch {
-    return { ...EMPTY_DIRTY };
+    return emptyDirty();
   }
 }
 
@@ -477,7 +483,7 @@ class SyncService {
   private async flushDirtyInternal(): Promise<void> {
     const dirty = loadDirty();
     let anyFailed = false;
-    const remaining: DirtySet = { ...EMPTY_DIRTY };
+    const remaining = emptyDirty();
 
     for (const table of Object.keys(dirty) as SyncTable[]) {
       const ids = dirty[table];

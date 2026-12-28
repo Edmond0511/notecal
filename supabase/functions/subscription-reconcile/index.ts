@@ -23,10 +23,8 @@
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import {
-  upsertSubscription,
-  type SubscriptionStatus,
-} from "../_shared/subscription-sync.ts";
+import { upsertSubscription } from "../_shared/subscription-sync.ts";
+import { type RcSubscriber, readEntitlement } from "./entitlement.ts";
 
 const ALLOWED_ORIGINS = new Set([
   "https://notecal.app",
@@ -44,25 +42,6 @@ function buildCors(req: Request) {
   };
 }
 
-interface RcEntitlement {
-  expires_date: string | null;
-  product_identifier?: string;
-  purchase_date?: string;
-}
-
-interface RcSubscription {
-  expires_date: string | null;
-  period_type?: "trial" | "intro" | "normal";
-  store?: string;
-  is_sandbox?: boolean;
-  purchase_date?: string;
-}
-
-interface RcSubscriber {
-  entitlements?: Record<string, RcEntitlement | undefined>;
-  subscriptions?: Record<string, RcSubscription | undefined>;
-}
-
 interface RcSubscriberResponse {
   subscriber?: RcSubscriber;
 }
@@ -76,7 +55,7 @@ serve(async (req) => {
 
   if (req.method !== "POST") {
     return new Response(
-      JSON.stringify({ error: "Method not allowed" }),
+      JSON.stringify({ error: "method_not_allowed" }),
       {
         status: 405,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -104,7 +83,7 @@ serve(async (req) => {
     const authHeader = req.headers.get("authorization");
     if (!authHeader) {
       return new Response(
-        JSON.stringify({ error: "Missing authorization header" }),
+        JSON.stringify({ error: "unauthenticated" }),
         {
           status: 401,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -123,8 +102,9 @@ serve(async (req) => {
     } = await anonClient.auth.getUser(token);
 
     if (userError || !user) {
+      console.error("[reconcile] invalid token", userError);
       return new Response(
-        JSON.stringify({ error: "Invalid or expired token" }),
+        JSON.stringify({ error: "unauthenticated" }),
         {
           status: 401,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -187,29 +167,8 @@ serve(async (req) => {
 
     const rcBody = (await rcResponse.json()) as RcSubscriberResponse;
     const subscriber = rcBody?.subscriber;
-    const entitlement = subscriber?.entitlements?.[entitlementId];
-
-    const now = Date.now();
-    const expiresMs = entitlement?.expires_date
-      ? Date.parse(entitlement.expires_date)
-      : NaN;
-    const isActive = Number.isFinite(expiresMs) && expiresMs > now;
-
-    // RC stores per-product detail on subscriptions[product_id]. Match by the
-    // entitlement's product_identifier (the product that grants `pro`).
-    const productId = entitlement?.product_identifier ?? null;
-    const productDetail = productId
-      ? subscriber?.subscriptions?.[productId]
-      : undefined;
-
-    let status: SubscriptionStatus;
-    if (isActive && productDetail?.period_type === "trial") {
-      status = "in_trial";
-    } else if (isActive) {
-      status = "active";
-    } else {
-      status = "expired";
-    }
+    const state = readEntitlement(subscriber, entitlementId, Date.now());
+    const { status } = state;
 
     // If RC says the entitlement is expired and we have no existing row,
     // don't bother writing one — the webhook will handle the lifecycle. The
@@ -239,17 +198,7 @@ serve(async (req) => {
       user_id: userId,
       rc_app_user_id: userId,
       entitlement_id: entitlementId,
-      product_id: productId,
-      status,
-      expires_at: Number.isFinite(expiresMs)
-        ? new Date(expiresMs).toISOString()
-        : null,
-      original_purchase_at: productDetail?.purchase_date
-        ? new Date(productDetail.purchase_date).toISOString()
-        : entitlement?.purchase_date
-          ? new Date(entitlement.purchase_date).toISOString()
-          : null,
-      environment: productDetail?.is_sandbox ? "sandbox" : "production",
+      ...state,
       raw_event: { source: "reconcile", subscriber },
     });
 
@@ -264,7 +213,7 @@ serve(async (req) => {
       );
     }
 
-    const isPro = status === "active" || status === "in_trial";
+    const isPro = status !== "expired";
     return new Response(
       JSON.stringify({ isPro, status, source: "rc" }),
       {
@@ -274,9 +223,8 @@ serve(async (req) => {
     );
   } catch (err) {
     console.error("[reconcile] unexpected error:", err);
-    const message = err instanceof Error ? err.message : "Internal server error";
     return new Response(
-      JSON.stringify({ error: message }),
+      JSON.stringify({ error: "internal" }),
       {
         status: 500,
         headers: { ...corsHeaders, "Content-Type": "application/json" },

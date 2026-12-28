@@ -34,6 +34,10 @@ import SwiftData
         if !isReady(id) {
             if let anonymous { try Self.copyRecords(from: anonymous, to: container) }
             var domain = UserDefaults.standard.persistentDomain(forName: suite(nil)) ?? [:]
+            // An RN user who already synced has their server weights here too.
+            if try SyncState.load(from: defaults(for: nil)).lastPull == nil {
+                domain[AdoptedHealthWeights.heldKey] = try Self.healthWeightIDs(in: container)
+            }
             // Set last, so a crash before this point repeats the adoption.
             domain[Self.readyKey] = true
             UserDefaults.standard.setPersistentDomain(domain, forName: suite(id))
@@ -127,6 +131,10 @@ import SwiftData
         try copy { WeightEntryRecord($0.value) }
         try copy { GoalsRecord($0.value) }
         try target.save()
+    }
+
+    private static func healthWeightIDs(in container: ModelContainer) throws -> [String] {
+        try ModelContext(container).fetch(FetchDescriptor<WeightEntryRecord>()).filter { $0.source == .health }.map(\.id)
     }
 
     private static func eraseRecords(in container: ModelContainer) throws {

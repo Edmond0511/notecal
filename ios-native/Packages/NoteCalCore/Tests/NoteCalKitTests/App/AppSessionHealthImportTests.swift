@@ -74,4 +74,110 @@ import Testing
         fixture.health.notifyWeightChange()
         try await eventually { try weights(session).map(\.id) == ["health-A", "health-B"] }
     }
+
+    private func importSignedOut(_ samples: [HealthWeightSample]) async throws {
+        let container = try fixture.stores.open(nil)
+        let defaults = fixture.stores.defaults(for: nil)
+        var settings = HealthSettings()
+        settings.healthEnabled = true
+        try settings.save(to: defaults)
+        await fixture.health.setSamples(samples)
+        try await HealthSyncService(container: container, client: HealthClient(store: fixture.health),
+                                    defaults: fixture.stores.defaults(for: nil)).pullWeights()
+    }
+
+    private func editSignedOut(_ id: String, _ change: (WeightEntryRecord) -> Void) throws {
+        let context = ModelContext(try fixture.stores.open(nil))
+        change(try #require(try context.fetch(FetchDescriptor<WeightEntryRecord>(predicate: #Predicate { $0.id == id })).first))
+        try context.save()
+    }
+
+    private let edited = WeightEntry(id: "health-H", date: "20260115", weightKg: 80, note: "note", photoUris: ["u/w/1.jpg"], createdAt: healthDate)
+    private let own = WeightEntry(id: "own", date: "20260115", weightKg: 79, createdAt: healthDate)
+
+    private func serveWeights() async throws {
+        await fixture.remote.serve([try WeightEntryRow(edited, userID: userA), try WeightEntryRow(own, userID: userA)], from: .weightEntries)
+    }
+
+    private func expectServerWeights(_ session: AppSession) throws {
+        let weights = try weights(session)
+        #expect(weights.map(\.id) == ["health-H", "own"])
+        #expect(weights.first?.weightKg == 80 && weights.first?.note == "note" && weights.first?.photoUris == ["u/w/1.jpg"])
+    }
+
+    @Test func signedOutImportNeverReplacesServerWeights() async throws {
+        try await importSignedOut([sample("H"), sample("ECHO", externalUUID: "own")])
+        try await serveWeights()
+        let session = try await fixture.launch(as: userA)
+        await session.foregrounded()
+        try expectServerWeights(session)
+        #expect(await pushedWeightIDs().isEmpty)
+    }
+
+    @Test(arguments: [SyncTable.weightEntries, .documents]) func failedFirstPullKeepsServerWeights(table: SyncTable) async throws {
+        try await importSignedOut([sample("H"), sample("ECHO", externalUUID: "own"), sample("NEW")])
+        let photo = try fixture.photoStore.save(jpeg: Data([1]))
+        try editSignedOut("health-H") { $0.photoUris = [photo] }
+        try editSignedOut("health-NEW") { ($0.note, $0.photoUris) = ("mine", [photo]) }
+        try await serveWeights()
+        await fixture.remote.failFetch(of: table)
+
+        let session = try await fixture.launch(as: userA)
+        await session.foregrounded()
+        #expect(try weights(session).map(\.id).contains("health-NEW"))
+        #expect(try fixture.state(userA).dirty.weight_entries.isEmpty)
+        #expect(await Set(pushedWeightIDs()).isSubset(of: ["own"]), "a retried first sync pushes pulled rows back unchanged")
+
+        await fixture.remote.failFetch(of: nil)
+        await session.foregrounded()
+        #expect(try weights(session).map(\.id) == ["health-H", "health-NEW", "own"])
+        #expect(try weights(session).first?.weightKg == 80 && weights(session).first?.photoUris == ["u/w/1.jpg"])
+        #expect(try weights(session)[1].note == "mine")
+        #expect(await Set(pushedWeightIDs()).subtracting(["own"]) == ["health-NEW"])
+    }
+
+    @Test func offlineFirstSyncFinishesOnReconnect() async throws {
+        try await importSignedOut([sample("H"), sample("ECHO", externalUUID: "own"), sample("NEW")])
+        let typed = try fixture.stores.open(nil)
+        try fixture.saveWeight("typed", photos: [], in: typed)
+        try await serveWeights()
+        await fixture.remote.fail(with: URLError(.notConnectedToInternet))
+        await fixture.remote.duringFetch { throw URLError(.notConnectedToInternet) }
+        let session = try await fixture.launch(as: userA)
+        await session.foregrounded()
+        #expect(try weights(session).map(\.id) == ["health-ECHO", "health-H", "health-NEW", "typed"])
+        #expect(try fixture.state(userA).dirty.weight_entries == ["typed"])
+
+        await fixture.remote.fail(with: nil)
+        await fixture.remote.duringFetch {}
+        await session.foregrounded()
+        #expect(try weights(session).map(\.id) == ["health-H", "health-NEW", "own", "typed"])
+        #expect(try weights(session).first?.weightKg == 80)
+        #expect(await !pushedWeightIDs().contains("health-H"))
+        #expect(await pushedWeightIDs().contains("health-NEW"))
+    }
+
+    @Test func signedOutImportAndEditsReachANewAccount() async throws {
+        let old = HealthWeightSample(uuid: "OLD", externalUUID: "other-app", weightKg: 71, date: .now.addingTimeInterval(-90 * 24 * 60 * 60))
+        try await importSignedOut([old])
+        try editSignedOut("health-OLD") { ($0.weightKg, $0.note) = (72, "mine") }
+        let session = try await fixture.launch(as: userA)
+        await session.foregrounded()
+        #expect(try weights(session).map(\.weightKg) == [72])
+        let rows = await fixture.remote.upserts.filter { $0.table == .weightEntries }.flatMap(\.rows)
+        #expect(rows.map { $0["id"] } == ["health-OLD"] && rows.map { $0["note"] } == ["mine"])
+        #expect(try fixture.state(userA).dirty.weight_entries.isEmpty)
+    }
+
+    @Test func weightEditedAfterSignInIsPushedAsUsual() async throws {
+        try await importSignedOut([sample("H")])
+        await fixture.remote.fail(with: URLError(.notConnectedToInternet))
+        await fixture.remote.failFetch(of: .weightEntries)
+        let session = try await fixture.launch(as: userA)
+        await session.foregrounded()
+        try await session.services?.pusher.markDirty(table: .weightEntries, id: "health-H")
+        await fixture.remote.fail(with: nil)
+        await session.foregrounded()
+        #expect(await pushedWeightIDs().contains("health-H"))
+    }
 }

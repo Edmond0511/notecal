@@ -33,11 +33,16 @@ import SwiftData
         let health = HealthSyncService(container: container, client: dependencies.health, defaults: stores.defaults(for: userID), sleep: sleep)
         (self.userID, self.container, self.stores, self.health, healthClient) = (userID, container, stores, health, dependencies.health)
         sync = SyncService(container: container, remote: backend.sync, pusher: pusher, defaults: stores.defaults(for: userID))
+        let adopted = AdoptedHealthWeights(container: container, defaults: stores.defaults(for: userID))
+        sync.adopted = adopted
         let cache = NutritionCache(defaults: stores.defaults(for: userID))
         Task.detached(priority: .utility) { cache.removeExpired() }
         queue = NutritionQueue(resolver: backend.nutrition, cache: cache, isPro: isPro, reconcile: backend.reconcile)
         photos = PhotoSyncService(container: container, storage: backend.photos, store: dependencies.photoStore,
-                                  defaults: stores.defaults(for: userID), sleep: sleep) { try await pusher.markDirty(table: .weightEntries, id: $0) }
+                                  defaults: stores.defaults(for: userID), sleep: sleep) { id in
+            // `SyncService` pushes these itself once it knows the server has no other version.
+            if await !adopted.held.contains(id) { try await pusher.markDirty(table: .weightEntries, id: id) }
+        }
         pending = PendingEntries(container: container, queue: queue, userID: userID) { id in
             await Self.logging("Marking an entry") {
                 try await pusher.markDirty(table: .foodEntries, id: id)

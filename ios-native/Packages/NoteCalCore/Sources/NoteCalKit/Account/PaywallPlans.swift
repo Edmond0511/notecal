@@ -28,7 +28,9 @@ public struct PaywallPlans: Equatable, Sendable {
     public var monthlyPrice: String { monthly?.priceString ?? "$9.99" }
 
     public var yearlySubtitle: String {
-        trialLabel.map { "\($0), then \(yearlyPerMonth)" } ?? yearlyPerMonth
+        guard let yearly, yearly.price.isFinite, yearly.price > 0, let code = yearly.currencyCode, !code.isEmpty else { return "Billed yearly" }
+        let style = FloatingPointFormatStyle<Double>.Currency(code: code, locale: locale)
+        return (yearly.price / 12).formatted(style.rounded(rule: .toNearestOrAwayFromZero)) + " a month"
     }
 
     public func package(for plan: Plan) -> ProPackage? {
@@ -41,29 +43,16 @@ public struct PaywallPlans: Equatable, Sendable {
         return package(for: selection) == nil && package(for: other) != nil ? other : selection
     }
 
-    public func showsTrial(for plan: Plan) -> Bool {
-        plan == .yearly && trialLabel != nil
-    }
-
     /// App Review guideline 3.1.2(a) requires price, period, renewal and cancellation next to the button.
+    public static let terms = "NoteCal Pro auto-renews. Cancel anytime."
+
     public func summary(for plan: Plan) -> String {
-        let terms = "Auto-renews. Cancel anytime."
-        guard plan == .yearly else { return "\(monthlyPrice)/month. \(terms)" }
-        let price = "\(yearlyPrice)/year. \(terms)"
-        return trialLabel.map { "\($0), then \(price)" } ?? price
+        guard plan == .yearly else { return "\(monthlyPrice)/month" }
+        return trialLabel.map { "\($0), then \(yearlyPrice)/year" } ?? "\(yearlyPrice)/year"
     }
 
     public func callToAction(for plan: Plan) -> String {
         guard plan == .yearly, let trialLabel else { return "Continue" }
-        return "Try free for \(trialLabel.replacingOccurrences(of: " free", with: ""))"
-    }
-
-    private var yearlyPerMonth: String {
-        guard let yearly else { return "$3.33/mo" }
-        guard yearly.price.isFinite, yearly.price > 0, let code = yearly.currencyCode, !code.isEmpty else {
-            return yearly.priceString
-        }
-        let style = FloatingPointFormatStyle<Double>.Currency(code: code, locale: locale)
-        return (yearly.price / 12).formatted(style.rounded(rule: .toNearestOrAwayFromZero)) + "/mo"
+        return "Try Free for \(trialLabel.replacingOccurrences(of: " free", with: "").capitalized)"
     }
 }

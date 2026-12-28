@@ -19,6 +19,8 @@ private struct PaywallContent: View {
     let subscriptions: SubscriptionService
     let onClose: () -> Void
 
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @ScaledMetric(relativeTo: .title3) private var iconWidth = 24
     @State private var selection = PaywallPlans.Plan.yearly
     @State private var isPurchasing = false
     @State private var isRestoring = false
@@ -77,83 +79,129 @@ private struct PaywallContent: View {
     }
 
     private var offer: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
-                Text("NoteCal Pro").font(.largeTitle.bold())
-                Text("Unlimited AI logging, saved meals, multi-device sync, and personalised macro goals.")
-                    .foregroundStyle(.secondary)
-                planSection.padding(.top, 16)
+        GeometryReader { page in
+            ScrollView {
+                VStack(spacing: 0) {
+                    Text("A healthier you\nstarts today.")
+                        .font(.largeTitle.bold())
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 24)
+                        .padding(.top, 12)
+                        .readableWidth()
+                        .accessibilityAddTraits(.isHeader)
+                    Color.clear
+                        .frame(minHeight: 64, maxHeight: .infinity)
+                        .background {
+                            StillWater(isRippling: plans.phase != .unavailable, overhang: 240).padding(.top, -240)
+                        }
+                        .zIndex(-1)
+                    VStack(spacing: 24) {
+                        features
+                        planSection
+                    }
+                    .padding(.horizontal, 24)
+                    .padding(.top, 12)
+                    .padding(.bottom, 12)
+                    .readableWidth()
+                    if typeSize.isAccessibilitySize { bottomBar }
+                }
+                .frame(minHeight: page.size.height)
             }
-            .padding(.horizontal, 24)
-            .padding(.bottom, 32)
-            .readableWidth()
+            .scrollBounceBehavior(.basedOnSize)
         }
-        .safeAreaBar(edge: .bottom) { bottomBar }
+        .safeAreaBar(edge: .bottom) {
+            // Large text would leave no room to scroll the plans above a pinned bar.
+            if !typeSize.isAccessibilitySize { bottomBar }
+        }
+        .sensoryFeedback(.selection, trigger: selection)
+    }
+
+    private var features: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            feature("Type, talk or snap a photo") { Image(systemName: "pencil") }
+            feature("Save the meals you repeat") { Image(systemName: "bookmark") }
+            feature("In sync on every device") { SettingsIcon.cloud }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func feature(_ title: String, @ViewBuilder icon: () -> some View) -> some View {
+        HStack(spacing: 12) {
+            icon().font(.title3).frame(width: iconWidth).accessibilityHidden(true)
+            Text(title)
+        }
     }
 
     @ViewBuilder private var planSection: some View {
-        switch plans.phase {
-        case .loading:
-            ProgressView().frame(maxWidth: .infinity, minHeight: 96)
-        case .unavailable:
-            VStack(spacing: 8) {
+        if plans.phase == .unavailable {
+            VStack(spacing: 4) {
                 Text("Couldn't load plans").font(.headline)
-                Text("Check your connection and try again.")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                PrimaryButton(title: "Retry", isBusy: isRetrying, action: retry)
-                    .frame(width: 160)
-                    .padding(.top, 12)
+                Text("Check your connection and try again.").font(.subheadline).foregroundStyle(.secondary)
             }
             .multilineTextAlignment(.center)
-            .frame(maxWidth: .infinity)
-            .padding(24)
-            .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 18))
-        case .ready:
-            VStack(spacing: 12) {
+            .frame(maxWidth: .infinity, minHeight: 104)
+        } else {
+            let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
+            layout {
+                if plans.phase == .loading {
+                    PlanCard.loading
+                    PlanCard.loading
+                }
                 if plans.yearly != nil {
-                    PlanRow(
-                        title: "Yearly", price: plans.yearlyPrice, subtitle: plans.yearlySubtitle,
-                        badge: "Best Deal", isSelected: plan == .yearly
-                    ) { selection = .yearly }
+                    PlanCard(title: "Yearly", price: plans.yearlyPrice, subtitle: plans.yearlySubtitle, isSelected: plan == .yearly) {
+                        selection = .yearly
+                    }
                 }
                 if plans.monthly != nil {
-                    PlanRow(
-                        title: "Monthly", price: plans.monthlyPrice, subtitle: "Billed monthly",
-                        isSelected: plan == .monthly
-                    ) { selection = .monthly }
+                    PlanCard(title: "Monthly", price: plans.monthlyPrice, subtitle: "Billed monthly", isSelected: plan == .monthly) {
+                        selection = .monthly
+                    }
                 }
             }
+            .fixedSize(horizontal: false, vertical: true)
         }
     }
 
     private var bottomBar: some View {
-        VStack(spacing: 14) {
-            if plans.phase != .unavailable {
-                VStack(spacing: 4) {
-                    if plans.showsTrial(for: plan) { Text("No payment today.").fontWeight(.medium) }
-                    Text(plans.summary(for: plan)).foregroundStyle(.secondary)
+        VStack(spacing: 12) {
+            if plans.phase == .unavailable {
+                PrimaryButton(title: "Try Again", isBusy: isRetrying, action: retry)
+            } else {
+                VStack(spacing: 2) {
+                    Text(plans.summary(for: plan)).fontWeight(.semibold)
+                    Text(PaywallPlans.terms).foregroundStyle(.secondary)
                 }
                 .font(.footnote)
                 .multilineTextAlignment(.center)
+                .opacity(plans.phase == .ready ? 1 : 0)
+                .accessibilityHidden(plans.phase != .ready)
                 PrimaryButton(title: plans.callToAction(for: plan), isBusy: isPurchasing, action: purchase)
                     .disabled(plans.package(for: plan) == nil)
             }
-            HStack(spacing: 10) {
-                Button(isRestoring ? "Restoring…" : "Restore", action: restore).disabled(isRestoring)
-                Text("·").accessibilityHidden(true)
-                Button("Terms") { legalPage = .terms }.accessibilityAddTraits(.isLink)
-                Text("·").accessibilityHidden(true)
-                Button("Privacy") { legalPage = .privacy }.accessibilityAddTraits(.isLink)
+            let links = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 0)) : AnyLayout(HStackLayout(spacing: 0))
+            links {
+                footerLink(isRestoring ? "Restoring…" : "Restore", action: restore).disabled(isRestoring)
+                footerLink("Terms") { legalPage = .terms }.accessibilityAddTraits(.isLink)
+                footerLink("Privacy") { legalPage = .privacy }.accessibilityAddTraits(.isLink)
             }
-            .font(.footnote)
-            .foregroundStyle(.secondary)
-            .tint(.secondary)
         }
         .padding(.horizontal, 24)
-        .padding(.vertical, 16)
+        .padding(.top, 12)
         .readableWidth()
         .background(Color(.systemGroupedBackground))
+    }
+
+    private func footerLink(_ title: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .padding(.horizontal, 12)
+                .frame(minHeight: 44)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
     }
 
     private func purchase() {
@@ -191,47 +239,52 @@ private struct PaywallContent: View {
     }
 }
 
-private struct PlanRow: View {
+private struct PlanCard: View {
     let title: String
     let price: String
     let subtitle: String
-    var badge: String?
     let isSelected: Bool
     let action: () -> Void
 
-    private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: 18) }
+    private static let shape = RoundedRectangle(cornerRadius: 20)
 
     var body: some View {
         Button(action: action) {
-            HStack(alignment: .top, spacing: 14) {
-                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                    .font(.title3)
-                    .foregroundStyle(isSelected ? Color.primary : Color(light: Color(.tertiaryLabel), dark: Color(.secondaryLabel)))
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(title).font(.title3.bold())
-                    Text(price).font(.headline)
-                    Text(subtitle).font(.footnote).foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: 2) {
+                HStack {
+                    Text(title).font(.subheadline.weight(.semibold))
+                    Spacer(minLength: 4)
+                    Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                        .font(.title3)
+                        .foregroundStyle(isSelected ? Color.primary : Color(light: Color(.tertiaryLabel), dark: Color(.secondaryLabel)))
                 }
-                Spacer(minLength: 0)
-                if let badge {
-                    Text(badge)
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.background)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 5)
-                        .background(Color.primary, in: .capsule)
-                }
+                .padding(.bottom, 4)
+                Text(price).font(.title3.bold())
+                Text(subtitle).font(.footnote).foregroundStyle(.secondary)
             }
             .multilineTextAlignment(.leading)
-            .padding(18)
-            .background(isSelected ? Color.primary.opacity(0.08) : Color(.secondarySystemGroupedBackground), in: shape)
+            .padding(16)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .background(Color(.secondarySystemGroupedBackground), in: Self.shape)
             .overlay {
-                shape.strokeBorder(isSelected ? Color.primary : Color(.separator), lineWidth: isSelected ? 1.5 : 0.5)
+                Self.shape.strokeBorder(isSelected ? Color.primary : Color(.separator), lineWidth: isSelected ? 2 : 0.5)
             }
-            .contentShape(shape)
+            .contentShape(Self.shape)
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    static var loading: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            ForEach([64.0, 88, 76], id: \.self) { Capsule().frame(width: $0, height: 12) }
+        }
+        .skeleton()
+        .padding(16)
+        .frame(maxWidth: .infinity, minHeight: 104, alignment: .leading)
+        .background(Color(.secondarySystemGroupedBackground), in: shape)
+        .accessibilityElement()
+        .accessibilityLabel("Loading plans")
     }
 }
 

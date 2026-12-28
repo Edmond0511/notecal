@@ -55,10 +55,12 @@ import SwiftData
         if healthObserver == nil {
             // Not `startWeightObserver`, whose imports would never reach Supabase.
             healthObserver = Task { [weak self, changes = healthClient.weightChanges()] in
-                for await _ in changes { await self?.importingWeights { try await $0.pullWeights() } }
+                for await _ in changes { await self?.importingWeights { health, canImport in if canImport { try await health.pullWeights() } } }
             }
         }
-        await importingWeights { try await $0.fullHealthSync() }
+        await importingWeights { health, canImport in
+            if canImport { try await health.fullHealthSync() } else { try await health.flush() }
+        }
     }
 
     /// Call when the user disconnects Apple Health.
@@ -145,15 +147,17 @@ import SwiftData
     }
 
     /// Weights from Apple Health sync like any other new weight, and `HealthSyncService` does not report them.
-    private func importingWeights(_ work: @escaping @MainActor (HealthSyncService) async throws -> Void) async {
+    private func importingWeights(_ work: @escaping @MainActor (_ health: HealthSyncService, _ canImport: Bool) async throws -> Void) async {
         let previous = weightImport
         let task = Task {
             await previous?.value
             guard !isStopped else { return }
             await Self.logging("Health sync") {
+                // Until the server's weights are here, an import could replace edited ones or duplicate the user's own.
+                let canImport = try userID == nil || SyncState.load(from: defaults).lastPull != nil
                 let before = try healthWeightIDs()
                 let result: Result<Void, any Error>
-                do { result = .success(try await work(health)) } catch { result = .failure(error) }
+                do { result = .success(try await work(health, canImport)) } catch { result = .failure(error) }
                 for id in try healthWeightIDs().subtracting(before) { try await pusher.markDirty(table: .weightEntries, id: id) }
                 try result.get()
             }

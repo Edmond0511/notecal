@@ -24,12 +24,14 @@ struct AuthButtonStyle: ButtonStyle {
 
 struct AuthErrorLabel: View {
     let message: String
+    @Environment(\.colorScheme) private var colorScheme
     @State private var hasAppeared = false
 
     var body: some View {
         Label(message, systemImage: "exclamationmark.circle.fill")
             .font(.subheadline.weight(.medium))
-            .foregroundStyle(.red)
+            // Plain `.red` keeps its deeper shade on the glass sheet in light.
+            .foregroundStyle(colorScheme == .dark ? AnyShapeStyle(Color.red.mix(with: .white, by: 0.35)) : AnyShapeStyle(.red))
             .frame(maxWidth: .infinity, alignment: .leading)
             .onAppear { hasAppeared = true }
             .sensoryFeedback(.error, trigger: hasAppeared)
@@ -37,10 +39,13 @@ struct AuthErrorLabel: View {
 }
 
 struct LegalFooter: View {
+    @Environment(\.colorScheme) private var colorScheme
+
     var body: some View {
         Text("By continuing you agree to our [Terms](https://notecal.app/terms) · [Privacy](https://notecal.app/privacy)")
             .font(.caption)
-            .foregroundStyle(.secondary)
+            // A form footer is already grey, and dims `.secondary` a second time.
+            .foregroundStyle(colorScheme == .dark ? AnyShapeStyle(Color(.secondaryLabel)) : AnyShapeStyle(.secondary))
             .multilineTextAlignment(.center)
             .frame(maxWidth: .infinity)
             .opensLinksInApp()

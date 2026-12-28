@@ -26,6 +26,12 @@ final class AppleSpeechListener: SpeechListening {
         return stream
     }
 
+    /// The first check of the speech engine is slow, so it runs before the first dictation. The microphone stays off.
+    static func warmUp() async {
+        guard let transcriber = try? await Transcriber.best() else { return }
+        _ = await AssetInventory.status(forModules: [transcriber.module])
+    }
+
     func finish() async { microphone.withLock { $0 }?.stop() }
 
     private static func transcribe(_ microphone: Microphone, into events: Microphone.Events) async throws {
@@ -40,9 +46,11 @@ final class AppleSpeechListener: SpeechListening {
         guard let format = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [transcriber.module]) else {
             throw SpeechFailure.unavailable
         }
-        let analyzer = SpeechAnalyzer(modules: [transcriber.module])
+        // The first words wait in the audio stream while the model loads.
+        async let audio = microphone.start(format)
+        let analyzer = SpeechAnalyzer(modules: [transcriber.module], options: .init(priority: .userInitiated, modelRetention: .lingering))
         try await analyzer.prepareToAnalyze(in: format)
-        try await transcriber.transcribe(microphone.start(format), with: analyzer, into: events)
+        try await transcriber.transcribe(audio, with: analyzer, into: events)
     }
 }
 

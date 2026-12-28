@@ -14,11 +14,15 @@ import Observation
     /// Of the pages on screen.
     @ObservationIgnored var editors: [DayKey: NoteEditor] = [:]
 
+    let listener: any SpeechListening
     let dictation: DictationSession
     private(set) var dictationDay: DayKey?
     private(set) var dictatedLines = 0
 
-    init(listener: any SpeechListening = AppleSpeechListener()) { dictation = DictationSession(listener: listener) }
+    init(listener: any SpeechListening = AppleSpeechListener()) {
+        self.listener = listener
+        dictation = DictationSession(listener: listener)
+    }
 
     /// The line goes to the day on screen now. `storedEditor` is used when that day has left the screen by then.
     func startDictation(storedEditor: @escaping @MainActor (DayKey) -> NoteEditor?) {

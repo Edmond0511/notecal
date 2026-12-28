@@ -26,7 +26,8 @@ struct HomeToolbar: View {
     private var totalsRow: some View {
         let isDictating = home.dictation.phase != .idle
         return HStack(spacing: 12) {
-            AddButton(isPro: isPro, onPaywall: { home.showsPaywall = true }, onVoice: onVoice, onPick: { home.sheet = $0 })
+            AddButton(isPro: isPro, onPaywall: { home.showsPaywall = true }, onVoice: onVoice, onPick: { home.sheet = $0 },
+                      onLikelyHold: home.listener.getAhead)
             // A new identity per day, so the digits only roll when the totals of the same day change.
             TotalsBar(date: home.day, sheetZoom: sheetZoom) { home.sheet = .goals }.id(home.day)
         }

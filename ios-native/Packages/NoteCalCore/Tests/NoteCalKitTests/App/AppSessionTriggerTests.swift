@@ -75,6 +75,23 @@ import Testing
         try await expectCaughtUp(session)
     }
 
+    @Test func reconnectRetriesALookupThatLostItsConnection() async throws {
+        await fixture.resolver.open()
+        await fixture.resolver.fail(.connectionLost)
+        let session = try await fixture.launch(as: userA)
+        let container = try #require(session.container)
+        try saveEntry("1", "egg", in: container)
+        try saveEntry("2", "toast", .error, in: container)
+        await session.foregrounded()
+        try await eventually { try storedEntry("1", in: container).errorReason == .connection_lost }
+        await fixture.resolver.fail(nil)
+        for isOnline in [false, true] { fixture.network.continuation.yield(isOnline) }
+        try await eventually { await !fixture.clock.requested.isEmpty }
+        await fixture.clock.release(after: 1)
+        try await eventually { try storedEntry("1", in: container).status == .ok }
+        #expect(try storedEntry("2", in: container).status == .error)
+    }
+
     @Test func droppingOfflineAgainCancelsTheReconnect() async throws {
         let session = try await launchThenAddWork()
         for isOnline in [false, true] { fixture.network.continuation.yield(isOnline) }

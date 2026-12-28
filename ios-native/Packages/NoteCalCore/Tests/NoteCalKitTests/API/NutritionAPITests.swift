@@ -118,10 +118,10 @@ import Testing
     @Test func timesOutAndMapsNetworkFailures() async {
         await #expect(throws: NutritionAPIError.timeout) { try await api(.never, timeout: .milliseconds(50)).resolve(text: "apple") }
         await #expect(throws: NutritionAPIError.timeout) { try await api(.failure(.timedOut)).resolve(text: "apple") }
-        let offline = await #expect(throws: NutritionAPIError.self) {
-            try await api(.failure(.notConnectedToInternet)).resolve(text: "apple")
+        for code in [URLError.Code.notConnectedToInternet, .networkConnectionLost] {
+            await #expect(throws: NutritionAPIError.connectionLost) { try await api(.failure(code)).resolve(text: "apple") }
+            await #expect(throws: NutritionAPIError.connectionLost) { try await api(.failure(code)).resolve(text: "apple") { _ in } }
         }
-        if case .other(_, status: nil) = offline {} else { Issue.record("Unexpected error: \(String(describing: offline))") }
     }
 
     @Test func cancellationIsNotReportedAsAnAPIError() async {

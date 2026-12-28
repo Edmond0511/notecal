@@ -43,6 +43,7 @@ public struct EntryPill: Equatable, Identifiable, Sendable {
             return switch entry.errorReason {
             case .rate_limit: .failed("limit reached")
             case .entitlement_required: .failed("upgrade required")
+            case .connection_lost where !isOnline: .queued
             default: .failed("error")
             }
         case .ok:

@@ -16,6 +16,7 @@ public enum NutritionAPIError: Error, Equatable {
     case inputTooLarge
     case serviceUnavailable
     case timeout
+    case connectionLost
     case notFood
     case invalidResponse
     case other(message: String, status: Int?)
@@ -169,6 +170,8 @@ public struct NutritionAPI: Sendable {
             map(status: status, body: jsonObject(data))
         case let error as URLError where error.code == .timedOut:
             .timeout
+        case let error as URLError where [.notConnectedToInternet, .networkConnectionLost, .dataNotAllowed].contains(error.code):
+            .connectionLost
         default:
             .other(message: error.localizedDescription, status: nil)
         }

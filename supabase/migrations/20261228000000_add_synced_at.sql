@@ -31,3 +31,15 @@ $$;
 -- The other tables hold a few rows per user, so their user_id indexes are enough.
 CREATE INDEX IF NOT EXISTS idx_food_entries_user_synced ON public.food_entries (user_id, synced_at);
 CREATE INDEX IF NOT EXISTS idx_documents_user_synced ON public.documents (user_id, synced_at);
+
+-- Same as before plus synced_at, so the new column never counts towards a user's storage limit.
+CREATE OR REPLACE FUNCTION public.stored_row_bytes(p_row jsonb)
+RETURNS bigint
+LANGUAGE sql
+IMMUTABLE
+SET search_path = ''
+AS $$
+  SELECT coalesce(sum(octet_length(key) + pg_column_size(value)), 0)::bigint
+  FROM jsonb_each(p_row - ARRAY['created_at', 'updated_at', 'deleted_at', 'last_modified', 'last_used_at', 'synced_at'])
+  WHERE value <> 'null'::jsonb;
+$$;

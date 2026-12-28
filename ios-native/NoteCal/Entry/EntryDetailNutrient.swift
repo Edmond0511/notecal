@@ -30,6 +30,8 @@ struct EntryDetailNutrientEditor: View {
         _text = State(initialValue: initialText)
     }
 
+    private var canRevert: Bool { original != nil && original != current }
+
     var body: some View {
         NavigationStack {
             Form {
@@ -38,7 +40,8 @@ struct EntryDetailNutrientEditor: View {
                     onRevert()
                     dismiss()
                 }
-                .disabled(original == nil || original == current)
+                .foregroundStyle(canRevert ? Color.accentColor : Color(.tertiaryLabel))
+                .disabled(!canRevert)
             }
             .navigationTitle("Edit \(nutrient.title)")
             .navigationBarTitleDisplayMode(.inline)
@@ -75,6 +78,7 @@ struct EntryDetailAmountField: View {
                 .onChange(of: text) { _, new in text = WeightFormat.cleanInput(new) }
             Text(unit).font(.title3).foregroundStyle(.secondary)
         }
+        .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
         .onAppear { isFocused = true }
         .onReceive(NotificationCenter.default.publisher(for: UITextField.textDidBeginEditingNotification)) { notification in
             (notification.object as? UITextField)?.selectAll(nil)

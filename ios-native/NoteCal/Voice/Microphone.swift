@@ -40,7 +40,8 @@ final class Microphone: @unchecked Sendable {
         self.tap = tap
         do {
             let session = AVAudioSession.sharedInstance()
-            try session.setCategory(.record, options: .allowBluetoothHFP)
+            // Stopping other audio takes iOS a full second, so it only gets quieter.
+            try session.setCategory(.playAndRecord, options: [.duckOthers, .defaultToSpeaker, .allowBluetoothHFP])
             try session.setAllowHapticsAndSystemSoundsDuringRecording(true)
             try session.setActive(true)
             observe()

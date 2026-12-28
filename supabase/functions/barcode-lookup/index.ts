@@ -8,6 +8,7 @@ import {
   pickDefaultServingId,
   type NormalizedServing,
 } from "../_shared/fatsecret.ts";
+import { parseBarcode } from "./barcode.ts";
 
 const ALLOWED_ORIGINS = new Set([
   "https://notecal.app",
@@ -23,10 +24,6 @@ function buildCors(req: Request) {
       "authorization, x-client-info, apikey, content-type",
     "Vary": "Origin",
   };
-}
-
-interface BarcodeRequest {
-  barcode: string;
 }
 
 interface BarcodeResponse {
@@ -203,21 +200,10 @@ serve(async (req) => {
     const clientIp = xff.split(",")[0].trim() || "unknown";
     const ipHash = await sha256Hex(clientIp);
 
-    const { barcode }: BarcodeRequest = await req.json();
-
-    if (!barcode || typeof barcode !== "string" || barcode.trim().length === 0) {
+    const barcode = parseBarcode(await req.json().catch(() => null));
+    if (!barcode) {
       return new Response(
-        JSON.stringify({ error: "Barcode is required" }),
-        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } },
-      );
-    }
-
-    // Validate barcode shape: numeric, 8-14 digits (covers EAN-8, UPC-A,
-    // EAN-13, ITF-14, GTIN variants).
-    const trimmed = barcode.trim();
-    if (!/^\d{8,14}$/.test(trimmed)) {
-      return new Response(
-        JSON.stringify({ error: "Invalid barcode format (expected 8-14 digits)" }),
+        JSON.stringify({ error: "invalid_barcode" }),
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } },
       );
     }
@@ -226,7 +212,7 @@ serve(async (req) => {
     const rl = await checkRateLimit(supabase, userId, ipHash, "barcode", 1, corsHeaders);
     if (rl.response) return rl.response;
 
-    const normalizedBarcode = normalizeBarcode(trimmed);
+    const normalizedBarcode = normalizeBarcode(barcode);
 
     // Resolve barcode → full food in a single call (v2 returns the food object directly).
     // Not-found is signaled with FatSecret error code 211.
@@ -236,7 +222,7 @@ serve(async (req) => {
         barcode: normalizedBarcode,
       });
       console.log("[barcode-lookup] find_id_for_barcode.v2", {
-        rawScanInput: trimmed,
+        rawScanInput: barcode,
         normalizedSent: normalizedBarcode,
       });
       food = barcodeData.food;
@@ -276,21 +262,16 @@ serve(async (req) => {
       { headers: { ...corsHeaders, "Content-Type": "application/json" } },
     );
   } catch (err) {
+    console.error("[barcode-lookup] Error:", err);
     if (err instanceof FatSecretApiError && err.code === 429) {
       return new Response(
-        JSON.stringify({ error: "Rate limit exceeded" }),
+        JSON.stringify({ error: "fatsecret_rate_limited" }),
         { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } },
       );
     }
-    const detail =
-      err instanceof FatSecretApiError
-        ? { error: "fatsecret_api_error", code: err.code, message: err.message }
-        : err instanceof Error
-        ? { error: "internal", name: err.name, message: err.message }
-        : { error: "internal", message: String(err) };
-    console.error("[barcode-lookup] Error:", detail);
+    const error = err instanceof FatSecretApiError ? "fatsecret_api_error" : "internal";
     return new Response(
-      JSON.stringify(detail),
+      JSON.stringify({ error }),
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } },
     );
   }

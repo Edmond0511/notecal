@@ -88,7 +88,7 @@ serve(async (req) => {
     const authHeader = req.headers.get("authorization");
     if (!authHeader) {
       return new Response(
-        JSON.stringify({ error: "Missing authorization header" }),
+        JSON.stringify({ error: "unauthenticated" }),
         {
           status: 401,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -108,7 +108,7 @@ serve(async (req) => {
 
     if (userError || !user) {
       return new Response(
-        JSON.stringify({ error: "Invalid or expired token" }),
+        JSON.stringify({ error: "unauthenticated" }),
         {
           status: 401,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -177,7 +177,7 @@ serve(async (req) => {
         deleteError,
       );
       return new Response(
-        JSON.stringify({ error: deleteError.message }),
+        JSON.stringify({ error: "delete_failed" }),
         {
           status: 500,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -194,10 +194,8 @@ serve(async (req) => {
     );
   } catch (err) {
     console.error("[account-delete] unexpected error:", err);
-    const message =
-      err instanceof Error ? err.message : "Internal server error";
     return new Response(
-      JSON.stringify({ error: message }),
+      JSON.stringify({ error: "internal" }),
       {
         status: 500,
         headers: { ...corsHeaders, "Content-Type": "application/json" },

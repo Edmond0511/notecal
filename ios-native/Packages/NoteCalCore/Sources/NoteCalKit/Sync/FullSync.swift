@@ -12,6 +12,7 @@ import SwiftData
     @ObservationIgnored public let pusher: SyncPusher
     @ObservationIgnored private let puller: SyncPuller
     @ObservationIgnored private let remote: any SyncRemote
+    @ObservationIgnored var adopted: AdoptedHealthWeights?
     @ObservationIgnored private var userID: String?
     @ObservationIgnored private var running: Task<Void, Never>?
 
@@ -46,12 +47,26 @@ import SwiftData
     private func sync(userID: String) async {
         guard await sessionMatches(userID) else { return }
         do {
-            if try await !puller.hasPulled() { try await pusher.markAllLocalDirty() }
+            if try await !puller.hasPulled() { try await pusher.markAllLocalDirty(exceptWeights: adopted?.held ?? []) }
             try await pusher.flushDirty()
             try await puller.pull(userID: userID)
+            if try await puller.hasPulled() { try await pushAdoptedWeights(userID: userID) }
         } catch {
             Self.logger.error("Full sync failed: \(error.localizedDescription)")
         }
+    }
+
+    /// Asks the server for every weight, because a pulled row looks the same locally as one the server lacks.
+    private func pushAdoptedWeights(userID: String) async throws {
+        guard let adopted, !adopted.held.isEmpty else { return }
+        let rows = try await remote.fetchChanged(WeightEntryRow.self, table: .weightEntries, since: nil, userID: userID)
+        try Task.checkCancellation()
+        let new = try adopted.reconcile(serverIDs: Set(rows.map(\.id)))
+        try await pusher.updateState { @Sendable in $0.dirty.insert(new, in: .weightEntries) }
+        // A sign-out in between restores the older dirty list, so the weights must stay held.
+        try Task.checkCancellation()
+        adopted.release()
+        try await pusher.flushDirty()
     }
 
     /// Only a definite mismatch stops the sync. RLS still guards writes when the check itself fails.

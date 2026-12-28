@@ -43,6 +43,8 @@ func isExcludedFromBackup(_ url: URL) throws -> Bool {
         try? FileManager.default.removeItem(at: directory)
     }
 
+    func suite(_ id: String) -> String { "\(name).\(id)" }
+
     func files() throws -> Set<String> {
         Set(try FileManager.default.contentsOfDirectory(atPath: directory.path).filter { $0.hasSuffix(".store") })
     }

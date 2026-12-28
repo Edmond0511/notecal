@@ -1,9 +1,22 @@
 -- Make check_and_record_usage exact for concurrent calls and cap the total
 -- AI credits used across all users in 24 hours.
 
-CREATE INDEX IF NOT EXISTS api_usage_ai_created_idx
-  ON public.api_usage (created_at)
-  WHERE request_type IN ('nutrition', 'photo', 'correction');
+CREATE TABLE IF NOT EXISTS public.ai_usage_hourly (
+  hour TIMESTAMPTZ PRIMARY KEY,
+  credits INTEGER NOT NULL
+);
+
+ALTER TABLE public.ai_usage_hourly ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public.ai_usage_hourly FROM PUBLIC, anon, authenticated;
+
+-- DO NOTHING keeps a second run from counting the same credits again.
+INSERT INTO public.ai_usage_hourly (hour, credits)
+SELECT date_trunc('hour', created_at, 'UTC'), SUM(cost_credits)
+FROM public.api_usage
+WHERE created_at > NOW() - INTERVAL '24 hours'
+  AND request_type IN ('nutrition', 'photo', 'correction')
+GROUP BY 1
+ON CONFLICT (hour) DO NOTHING;
 
 CREATE OR REPLACE FUNCTION public.check_and_record_usage(
   p_user_id UUID,
@@ -72,10 +85,13 @@ BEGIN
   END IF;
 
   IF p_request_type IN ('nutrition', 'photo', 'correction') THEN
-    SELECT COALESCE(SUM(cost_credits), 0) INTO v_used_ai_total
-    FROM public.api_usage
-    WHERE created_at > NOW() - INTERVAL '24 hours'
-      AND request_type IN ('nutrition', 'photo', 'correction');
+    -- Always taken after the caller lock, so calls cannot deadlock.
+    PERFORM pg_advisory_xact_lock(hashtextextended('ai_usage_hourly', 0));
+
+    -- 25 hours includes the bucket that is only partly inside the window.
+    SELECT COALESCE(SUM(credits), 0) INTO v_used_ai_total
+    FROM public.ai_usage_hourly
+    WHERE hour > NOW() - INTERVAL '25 hours';
 
     -- Clients only know minute_limit and day_limit.
     IF v_used_ai_total + p_cost_credits > v_limit_ai_total THEN
@@ -84,6 +100,13 @@ BEGIN
         v_used_minute, v_used_day, v_limit_minute, v_limit_day, 3600, NULL::BIGINT;
       RETURN;
     END IF;
+
+    INSERT INTO public.ai_usage_hourly AS h (hour, credits)
+    VALUES (date_trunc('hour', NOW(), 'UTC'), p_cost_credits)
+    ON CONFLICT (hour) DO UPDATE SET credits = h.credits + EXCLUDED.credits;
+
+    DELETE FROM public.ai_usage_hourly
+    WHERE hour < NOW() - INTERVAL '48 hours';
   END IF;
 
   INSERT INTO public.api_usage (user_id, ip_hash, request_type, cost_credits, status)

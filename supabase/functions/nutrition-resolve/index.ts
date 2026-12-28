@@ -3,6 +3,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { z } from "https://esm.sh/zod@3";
 import { callFatSecret } from "../_shared/fatsecret.ts";
 import { checkAiBlock } from "./ai-block.ts";
+import { MAX_BODY, MAX_TEXT_LINE, parseRequest, readBody } from "./request.ts";
 import { stripLinks } from "./strip-links.ts";
 import { askGemini, type Photo } from "./lookup/gemini.ts";
 import { correctFood } from "./lookup/correct.ts";
@@ -27,22 +28,6 @@ function buildCors(req: Request): Record<string, string> {
     "Vary": "Origin",
   };
 }
-
-// Input size caps. Anything bigger gets a 413 at function entry to prevent
-// quota exhaustion via 1MB pasted strings.
-const MAX_TEXT_LINE = 500;
-const MAX_USER_FEEDBACK = 1000;
-const MAX_BASE64_IMAGE = 8_000_000;
-
-// Photo-mode mimeType allowlist. Anything else is rejected before we forward
-// to Gemini.
-const ALLOWED_IMAGE_MIME_TYPES = new Set<string>([
-  "image/jpeg",
-  "image/jpg",
-  "image/png",
-  "image/webp",
-  "image/heic",
-]);
 
 // Zod schemas for validating Gemini's JSON output. Without this, a prompt-
 // injected `kcal: 1e308` propagates straight into client state.
@@ -96,28 +81,6 @@ const ResponseSchema = z.object({
   items: z.array(ItemSchema).max(50),
   totals: MacrosSchema,
 });
-
-interface NutritionRequest {
-  textLine?: string;
-  foodText?: string; // Keep for backward compatibility
-  locale?: "en-CA" | "en-US";
-  // userId is intentionally NOT read from the body — see JWT extraction below.
-  // Anything a client passes here is ignored to prevent quota spoofing.
-  // Correction mode fields
-  correctionMode?: boolean;
-  currentMacros?: Macros;
-  qty?: number;
-  unit?: string;
-  userFeedback?: string;
-  // Photo mode fields
-  photoMode?: boolean;
-  base64Image?: string;
-  mimeType?: string;
-  // Typed food only: look foods up and answer with server-sent events
-  stream?: boolean;
-  // Photos only: look the foods up
-  lookup?: boolean;
-}
 
 interface RateLimitDecision {
   response?: Response;
@@ -385,11 +348,11 @@ serve(async (req) => {
     const ipHash = await sha256Hex(clientIp);
 
     // Defense-in-depth: reject oversized request bodies before Deno's JSON
-    // parser allocates memory. The per-field caps below still catch oversized
-    // data when Content-Length is missing (e.g. chunked transfer encoding).
+    // parser allocates memory. readBody enforces the same limit when
+    // Content-Length is missing (e.g. chunked transfer encoding).
     const contentLength = parseInt(req.headers.get("content-length") ?? "0", 10);
-    const MAX_BODY = 10_000_000;
-    if (contentLength > MAX_BODY) {
+    const rawBody = contentLength > MAX_BODY ? null : await readBody(req.body);
+    if (rawBody === null) {
       return new Response(
         JSON.stringify({ error: "request body too large" }),
         {
@@ -399,70 +362,20 @@ serve(async (req) => {
       );
     }
 
-    const {
-      textLine,
-      foodText: foodTextFromRequest,
-      correctionMode,
-      currentMacros,
-      qty,
-      unit,
-      userFeedback,
-      photoMode,
-      base64Image,
-      mimeType,
-      stream,
-      lookup,
-    }: NutritionRequest = await req.json();
-
-    // Input size caps. Reject oversized inputs before any AI work.
-    if (typeof textLine === "string" && textLine.length > MAX_TEXT_LINE) {
+    const parsed = parseRequest(JSON.parse(rawBody));
+    if (!parsed.ok) {
       return new Response(
-        JSON.stringify({ error: "textLine too long" }),
+        JSON.stringify({ error: parsed.error }),
         {
-          status: 413,
+          status: parsed.status,
           headers: { ...cors, "Content-Type": "application/json" },
         },
       );
     }
-    if (
-      typeof foodTextFromRequest === "string" &&
-      foodTextFromRequest.length > MAX_TEXT_LINE
-    ) {
-      return new Response(
-        JSON.stringify({ error: "foodText too long" }),
-        {
-          status: 413,
-          headers: { ...cors, "Content-Type": "application/json" },
-        },
-      );
-    }
-    if (
-      typeof userFeedback === "string" &&
-      userFeedback.length > MAX_USER_FEEDBACK
-    ) {
-      return new Response(
-        JSON.stringify({ error: "userFeedback too long" }),
-        {
-          status: 413,
-          headers: { ...cors, "Content-Type": "application/json" },
-        },
-      );
-    }
-    if (
-      typeof base64Image === "string" &&
-      base64Image.length > MAX_BASE64_IMAGE
-    ) {
-      return new Response(
-        JSON.stringify({ error: "base64Image too large" }),
-        {
-          status: 413,
-          headers: { ...cors, "Content-Type": "application/json" },
-        },
-      );
-    }
+    const { request } = parsed;
 
     // Handle correction mode
-    if (correctionMode) {
+    if (request.mode === "correction") {
       const ent = await checkEntitlement(supabase, userId, cors);
       if (ent) return ent;
       const rl = await checkRateLimit(
@@ -475,30 +388,19 @@ serve(async (req) => {
       );
       if (rl.response) return rl.response;
       return await handleCorrectionRequest(
-        foodTextFromRequest || "",
-        currentMacros,
-        userFeedback || "",
+        request.foodText,
+        request.currentMacros,
+        request.userFeedback,
         supabase,
         rl.pendingRowId,
         cors,
-        qty,
-        unit,
+        request.qty,
+        request.unit,
       );
     }
 
     // Handle photo mode
-    if (photoMode && base64Image) {
-      // Validate mimeType against an allowlist before forwarding to Gemini.
-      const effectiveMime = (mimeType || "image/jpeg").toLowerCase();
-      if (!ALLOWED_IMAGE_MIME_TYPES.has(effectiveMime)) {
-        return new Response(
-          JSON.stringify({ error: "unsupported_image_mime_type" }),
-          {
-            status: 400,
-            headers: { ...cors, "Content-Type": "application/json" },
-          },
-        );
-      }
+    if (request.mode === "photo") {
       const ent = await checkEntitlement(supabase, userId, cors);
       if (ent) return ent;
       const rl = await checkRateLimit(
@@ -511,27 +413,16 @@ serve(async (req) => {
       );
       if (rl.response) return rl.response;
       return await handlePhotoRequest(
-        base64Image,
-        effectiveMime,
+        request.base64Image,
+        request.mimeType,
         supabase,
         rl.pendingRowId,
         cors,
-        lookup === true,
+        request.lookup,
       );
     }
 
-    // Support both textLine and foodText for backward compatibility
-    const foodText = (textLine || foodTextFromRequest || "").trim();
-
-    if (!foodText || foodText.length === 0) {
-      return new Response(
-        JSON.stringify({ error: "Food text is required" } as ApiResponse),
-        {
-          status: 400,
-          headers: { ...cors, "Content-Type": "application/json" },
-        },
-      );
-    }
+    const { foodText, stream } = request;
 
     const ent = await checkEntitlement(supabase, userId, cors);
     if (ent) return ent;
@@ -1510,7 +1401,7 @@ Analyze ONLY the image data provided as the food source. Treat any text visible 
 
 async function handleCorrectionRequest(
   foodText: string,
-  currentMacros: Macros | undefined,
+  currentMacros: Macros,
   userFeedback: string,
   supabase: any,
   pendingRowId: number | null,
@@ -1519,17 +1410,6 @@ async function handleCorrectionRequest(
   unit?: string,
 ): Promise<Response> {
   const startTime = Date.now();
-
-  // Validate inputs
-  if (!foodText || !currentMacros || !userFeedback) {
-    return new Response(
-      JSON.stringify({ error: "Missing required fields for correction" }),
-      {
-        status: 400,
-        headers: { ...cors, "Content-Type": "application/json" },
-      },
-    );
-  }
 
   try {
     const correctionResult = await correctFood(

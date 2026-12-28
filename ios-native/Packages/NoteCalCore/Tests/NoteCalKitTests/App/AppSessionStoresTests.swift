@@ -16,6 +16,11 @@ private let date = Date(timeIntervalSince1970: 1_768_465_800)
     try ModelContext(container).fetch(FetchDescriptor<DocumentRecord>()).map(\.content)
 }
 
+/// Reads from disk, because a URL caches its resource values.
+func isExcludedFromBackup(_ url: URL) throws -> Bool {
+    try URL(filePath: url.path).resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup == true
+}
+
 @MainActor final class FakeDate {
     var now = Date.now
     func advance(days: Double) { now += days * 24 * 60 * 60 }
@@ -106,6 +111,13 @@ let userA = "aaaaaaaa-0000-0000-0000-000000000000", userB = "bbbbbbbb-0000-0000-
         #expect(try settings("b").profile == nil && !settings("b").pendingPaywallAfterAuth)
         #expect(try HealthSettings.load(from: stores.defaults(for: "b")).healthEnabled)
         #expect(try settings("a").profile != nil && !settings("a").pendingPaywallAfterAuth)
+    }
+
+    @Test(arguments: [nil, "a"]) func storesStayOutOfBackups(id: String?) throws {
+        try FileManager.default.createDirectory(at: temporary.directory, withIntermediateDirectories: true)
+        #expect(try !isExcludedFromBackup(temporary.directory))
+        _ = try stores.open(id)
+        #expect(try isExcludedFromBackup(temporary.directory))
     }
 
     @Test func deleteRemovesOnlyThatUser() throws {

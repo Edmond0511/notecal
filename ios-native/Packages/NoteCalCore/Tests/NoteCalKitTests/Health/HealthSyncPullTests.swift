@@ -36,6 +36,14 @@ import Testing
         #expect(try weights().count == 4)
     }
 
+    @Test func weightRestoredWithoutItsHealthLinkIsNotImportedAgain() async throws {
+        let edited = WeightEntry(id: "health-A", date: "20260115", weightKg: 80, note: "note", photoUris: ["u/w/1.jpg"], createdAt: healthDate)
+        try fixture.save(WeightEntryRecord(WeightEntryRow(edited, userID: "u").value()))
+        await store.setSamples([sample("A")])
+        try await service.pullWeights()
+        #expect(try weights() == [edited])
+    }
+
     @Test func readsThirtyDaysBackThenSinceLastPull() async throws {
         let start = Date.now
         try await service.pullWeights()

@@ -10,6 +10,8 @@ public struct PhotoStore: Sendable {
     public init(directory: URL = .applicationSupportDirectory.appending(path: "photos"),
                 cacheDirectory: URL = .cachesDirectory.appending(path: "weight-photos")) {
         (self.directory, self.cacheDirectory) = (directory, cacheDirectory)
+        // Covers photos saved by earlier versions.
+        if FileManager.default.fileExists(atPath: directory.path) { FileManager.default.excludeFromBackup(directory) }
     }
 
     public static func isLocal(_ reference: String) -> Bool {
@@ -35,7 +37,7 @@ public struct PhotoStore: Sendable {
     }
 
     private func write(_ data: Data, named name: String, in directory: URL) throws -> URL {
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        try FileManager.default.createDirectoryExcludedFromBackup(at: directory)
         let url = directory.appending(path: name)
         try data.write(to: url, options: .atomic)
         return url

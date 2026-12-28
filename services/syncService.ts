@@ -26,17 +26,23 @@ interface DirtySet {
 const DIRTY_KEY = 'sync-dirty';
 const LAST_PULL_KEY = 'sync-last-pull';
 
-const EMPTY_DIRTY: DirtySet = { food_entries: [], documents: [], saved_entries: [], custom_meals: [], weight_entries: [], user_goals: [] };
+function emptyDirty(): DirtySet {
+  return { food_entries: [], documents: [], saved_entries: [], custom_meals: [], weight_entries: [], user_goals: [] };
+}
 
 function loadDirty(): DirtySet {
+  const dirty = emptyDirty();
   const raw = mmkv.getString(DIRTY_KEY);
-  if (!raw) return { ...EMPTY_DIRTY };
+  if (!raw) return dirty;
   try {
     const parsed = JSON.parse(raw);
-    // Backward compat: old MMKV data may lack user_goals key
-    return { ...EMPTY_DIRTY, ...parsed };
+    for (const table of Object.keys(dirty) as SyncTable[]) {
+      // Older versions could save the same id many times, or lack a table
+      if (Array.isArray(parsed[table])) dirty[table] = [...new Set<string>(parsed[table])];
+    }
+    return dirty;
   } catch {
-    return { ...EMPTY_DIRTY };
+    return emptyDirty();
   }
 }
 
@@ -291,6 +297,7 @@ class SyncService {
   private userId: string | null = null;
   private debounceTimers = new Map<string, ReturnType<typeof setTimeout>>();
   private syncing = false;
+  private markedSinceFlushStart = new Set<string>();
 
   setUser(userId: string | null) {
     this.userId = userId;
@@ -452,6 +459,7 @@ class SyncService {
   // --------------------------------------------------------
 
   private markDirty(table: SyncTable, id: string) {
+    this.markedSinceFlushStart.add(`${table}:${id}`);
     const dirty = loadDirty();
     if (!dirty[table].includes(id)) {
       dirty[table].push(id);
@@ -475,9 +483,11 @@ class SyncService {
 
   /** Internal flush without session verification — caller must have verified. */
   private async flushDirtyInternal(): Promise<void> {
+    const userId = this.userId;
     const dirty = loadDirty();
     let anyFailed = false;
-    const remaining: DirtySet = { ...EMPTY_DIRTY };
+    const uploaded = new Set<string>();
+    this.markedSinceFlushStart.clear();
 
     for (const table of Object.keys(dirty) as SyncTable[]) {
       const ids = dirty[table];
@@ -487,17 +497,29 @@ class SyncService {
       for (let i = 0; i < ids.length; i += BATCH_SIZE) {
         const batch = ids.slice(i, i + BATCH_SIZE);
         for (const id of batch) {
+          // Signed out or switched user: the saved list is no longer this flush's
+          if (this.userId !== userId) return;
           try {
             await this.pushItem(table, id);
+            uploaded.add(`${table}:${id}`);
           } catch {
             anyFailed = true;
-            remaining[table].push(id);
           }
         }
       }
     }
 
-    saveDirty(remaining);
+    if (this.userId !== userId) return;
+
+    // Reload: a row edited during the flush may have been marked again
+    const latest = loadDirty();
+    for (const table of Object.keys(latest) as SyncTable[]) {
+      latest[table] = latest[table].filter((id) => {
+        const key = `${table}:${id}`;
+        return !uploaded.has(key) || this.markedSinceFlushStart.has(key);
+      });
+    }
+    saveDirty(latest);
     if (anyFailed) {
       console.warn('[sync] Some dirty items failed to flush, will retry next sync');
     }
@@ -868,15 +890,15 @@ class SyncService {
   async fullSync(): Promise<void> {
     console.log('[diag][sync] fullSync called', { userId: this.userId, alreadySyncing: this.syncing });
     if (!this.userId || this.syncing) return;
-    // Single session verification for the entire sync — flushDirtyInternal /
-    // pullAllInternal don't re-verify, so a 50-entry sync = 1 getUser() call.
-    if (!(await this.verifyActiveSession())) {
-      console.log('[diag][sync] fullSync aborted — session verification failed');
-      return;
-    }
-
     this.syncing = true;
     try {
+      // Single session verification for the entire sync — flushDirtyInternal /
+      // pullAllInternal don't re-verify, so a 50-entry sync = 1 getUser() call.
+      if (!(await this.verifyActiveSession())) {
+        console.log('[diag][sync] fullSync aborted — session verification failed');
+        return;
+      }
+
       console.log('[sync] Starting full sync...');
 
       // First sync ever? Mark all local data as dirty so it gets pushed

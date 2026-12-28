@@ -48,12 +48,14 @@ private actor FakeServer: SyncRemote {
         write(row, to: table, key: key)
     }
 
-    func fetchChanged<Row: Decodable & Sendable>(_: Row.Type, table: SyncTable, since: Date?, userID _: String) async throws -> [Row] {
+    func fetchChanged<Row: Decodable & Sendable>(_: Row.Type, table: SyncTable, since: Date?, userID _: String) async throws -> ChangedRows<Row> {
         try checkOnline()
         let changed = (tables[table] ?? [:]).values.filter { row in
-            since.map { row[table.changedColumn] as? String ?? "" > Self.text($0) } ?? true
+            since.map { row["synced_at"] as? String ?? "" > Self.text($0) } ?? true
         }
-        return try NoteCalJSON.decoder.decode([Row].self, from: JSONSerialization.data(withJSONObject: Array(changed)))
+        let rows = try NoteCalJSON.decoder.decode([Row].self, from: JSONSerialization.data(withJSONObject: Array(changed)))
+        let latest = changed.compactMap { $0["synced_at"] as? String }.max()
+        return ChangedRows(rows: rows, latest: try latest.map { try Date($0, strategy: Self.style) })
     }
 
     func fetchGoals(userID _: String) async throws -> UserGoalsRow? {
@@ -67,12 +69,14 @@ private actor FakeServer: SyncRemote {
         var row = row
         let hasUpdatedAtTrigger = [.foodEntries, .customMeals, .weightEntries].contains(table)
         if tables[table]?[key] != nil, hasUpdatedAtTrigger { row["updated_at"] = Self.text(.now + clockOffset) }
+        row["synced_at"] = Self.text(.now + clockOffset)
         tables[table, default: [:]][key] = row
     }
 
     private func checkOnline() throws { if isOffline { throw URLError(.notConnectedToInternet) } }
     private static func key(_ table: SyncTable) -> String { table == .documents ? "date" : "id" }
-    private static func text(_ date: Date) -> String { date.formatted(Date.ISO8601FormatStyle(includingFractionalSeconds: true)) }
+    private static let style = Date.ISO8601FormatStyle(includingFractionalSeconds: true)
+    private static func text(_ date: Date) -> String { date.formatted(style) }
 }
 
 @MainActor private final class Device {

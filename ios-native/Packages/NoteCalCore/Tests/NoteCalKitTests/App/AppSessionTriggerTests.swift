@@ -11,6 +11,7 @@ import Testing
 
     /// A session with one pending entry, one unsynced document, one local photo and one new Health weight, all added after the launch.
     private func launchThenAddWork() async throws -> AppSession {
+        await fixture.remote.setLatest(.now)
         let session = try await fixture.launch(as: userA)
         let container = try #require(session.container)
         try saveEntry("1", "egg", in: container)

@@ -100,7 +100,7 @@ private struct PreviewAuth: SessionAuth {
 private struct PreviewRemote: SyncRemote, PhotoStorage {
     func upsert<Row: Encodable & Sendable>(_ rows: [Row], into table: SyncTable, onConflict: String) async throws {}
     func setDeletedAt(_ date: Date, in table: SyncTable, match: [String: String]) async throws {}
-    func fetchChanged<Row: Decodable & Sendable>(_ type: Row.Type, table: SyncTable, since: Date?, userID: String) async throws -> [Row] { [] }
+    func fetchChanged<Row: Decodable & Sendable>(_ type: Row.Type, table: SyncTable, since: Date?, userID: String) async throws -> ChangedRows<Row> { ChangedRows() }
     func fetchGoals(userID: String) async throws -> UserGoalsRow? { nil }
     func sessionUserID() async throws -> String { throw URLError(.notConnectedToInternet) }
     func upload(_ jpeg: Data, to path: String) async throws {}

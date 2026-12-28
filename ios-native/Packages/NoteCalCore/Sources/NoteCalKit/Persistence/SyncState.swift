@@ -26,8 +26,22 @@ public struct SyncState: Codable, Equatable, Sendable {
     public var dirty = DirtySet()
     public var lastPull: Date?
     public var lastSignedInUserID: String?
+    /// Deletes the server has not confirmed.
+    public var deleted = DirtySet()
+    /// The newest `synced_at` pulled, by table name.
+    public var cursors: [String: Date] = [:]
 
     public init() {}
+
+    /// State saved by older versions lacks `deleted` and `cursors`.
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        dirty = try container.decode(DirtySet.self, forKey: .dirty)
+        lastPull = try container.decodeIfPresent(Date.self, forKey: .lastPull)
+        lastSignedInUserID = try container.decodeIfPresent(String.self, forKey: .lastSignedInUserID)
+        deleted = try container.decodeIfPresent(DirtySet.self, forKey: .deleted) ?? DirtySet()
+        cursors = try container.decodeIfPresent([String: Date].self, forKey: .cursors) ?? [:]
+    }
 
     public static func load(from defaults: UserDefaults = .standard) throws -> SyncState {
         guard let data = defaults.data(forKey: key) else { return SyncState() }

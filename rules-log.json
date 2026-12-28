@@ -70,5 +70,29 @@
     "why": "USDA lookups never ran in production because the secret had a different name.",
     "from": ["#193"],
     "check": "review"
+  },
+  {
+    "id": "folders_excluded_from_backup",
+    "added": "2026-12-28",
+    "rule": "The Swift app creates folders with createDirectoryExcludedFromBackup.",
+    "why": "Food logs, weights and progress photos went into iCloud and computer backups.",
+    "from": ["#308"],
+    "check": "review"
+  },
+  {
+    "id": "fatsecret_cache_limit",
+    "added": "2026-12-28",
+    "rule": "FatSecret results are never cached on the server, and the phone caches them for at most 24 hours.",
+    "why": "The server kept searches for 7 days and barcodes for 30, against FatSecret's terms.",
+    "from": ["#299", "#300"],
+    "check": "review"
+  },
+  {
+    "id": "source_supplied_number",
+    "added": "2026-12-28",
+    "rule": "A site is linked or shown as a source only when it supplied one of the numbers.",
+    "why": "AI estimates appeared next to links and icons of sites they did not come from.",
+    "from": ["#143", "#158"],
+    "check": "review"
   }
 ]

@@ -483,6 +483,7 @@ class SyncService {
 
   /** Internal flush without session verification — caller must have verified. */
   private async flushDirtyInternal(): Promise<void> {
+    const userId = this.userId;
     const dirty = loadDirty();
     let anyFailed = false;
     const uploaded = new Set<string>();
@@ -496,6 +497,8 @@ class SyncService {
       for (let i = 0; i < ids.length; i += BATCH_SIZE) {
         const batch = ids.slice(i, i + BATCH_SIZE);
         for (const id of batch) {
+          // Signed out or switched user: the saved list is no longer this flush's
+          if (this.userId !== userId) return;
           try {
             await this.pushItem(table, id);
             uploaded.add(`${table}:${id}`);
@@ -505,6 +508,8 @@ class SyncService {
         }
       }
     }
+
+    if (this.userId !== userId) return;
 
     // Reload: a row edited during the flush may have been marked again
     const latest = loadDirty();
@@ -885,15 +890,15 @@ class SyncService {
   async fullSync(): Promise<void> {
     console.log('[diag][sync] fullSync called', { userId: this.userId, alreadySyncing: this.syncing });
     if (!this.userId || this.syncing) return;
-    // Single session verification for the entire sync — flushDirtyInternal /
-    // pullAllInternal don't re-verify, so a 50-entry sync = 1 getUser() call.
-    if (!(await this.verifyActiveSession())) {
-      console.log('[diag][sync] fullSync aborted — session verification failed');
-      return;
-    }
-
     this.syncing = true;
     try {
+      // Single session verification for the entire sync — flushDirtyInternal /
+      // pullAllInternal don't re-verify, so a 50-entry sync = 1 getUser() call.
+      if (!(await this.verifyActiveSession())) {
+        console.log('[diag][sync] fullSync aborted — session verification failed');
+        return;
+      }
+
       console.log('[sync] Starting full sync...');
 
       // First sync ever? Mark all local data as dirty so it gets pushed

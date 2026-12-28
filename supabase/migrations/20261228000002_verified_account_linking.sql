@@ -40,6 +40,7 @@ BEGIN
       OR lower(i.email) IS DISTINCT FROM lower(NEW.email)
     );
 
+  DELETE FROM auth.flow_state WHERE user_id = NEW.user_id;
   DELETE FROM auth.sessions WHERE user_id = NEW.user_id;
   DELETE FROM auth.mfa_factors WHERE user_id = NEW.user_id;
   DELETE FROM auth.one_time_tokens
@@ -62,3 +63,30 @@ CREATE OR REPLACE TRIGGER on_auth_identity_linked
   FOR EACH ROW
   WHEN (NEW.provider IN ('google', 'apple'))
   EXECUTE FUNCTION public.keep_verified_sign_in_methods();
+
+-- Keeps a password change already in progress from undoing the link above.
+CREATE OR REPLACE FUNCTION public.refuse_password_just_after_link()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path TO ''
+AS $function$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM auth.identities i
+    WHERE i.user_id = NEW.id
+      AND i.provider IN ('google', 'apple')
+      AND i.created_at > now() - interval '60 seconds'
+  ) THEN
+    RAISE EXCEPTION 'Password cannot be set within a minute of linking Google or Apple';
+  END IF;
+  RETURN NEW;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.refuse_password_just_after_link() FROM PUBLIC, anon, authenticated;
+
+CREATE OR REPLACE TRIGGER on_auth_password_set
+  BEFORE UPDATE OF encrypted_password ON auth.users
+  FOR EACH ROW
+  WHEN (COALESCE(OLD.encrypted_password, '') = '' AND NEW.encrypted_password <> '')
+  EXECUTE FUNCTION public.refuse_password_just_after_link();

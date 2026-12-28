@@ -16,13 +16,19 @@ struct NutritionCacheKeyTests {
     }
 
     @Test func storageKeyIsScopedByUser() {
-        #expect(NutritionCacheKey.storageKey(userId: nil, foodText: "- Eggs.") == "nutrition-cache:anon:eggs")
-        #expect(NutritionCacheKey.storageKey(userId: "u1", foodText: "Eggs") == "nutrition-cache:u1:eggs")
+        #expect(NutritionCacheKey.storageKey(userId: nil, foodText: "- Eggs.") == "nutrition-cache:v2:anon:eggs")
+        #expect(NutritionCacheKey.storageKey(userId: "u1", foodText: "Eggs") == "nutrition-cache:v2:u1:eggs")
     }
 
-    @Test func constants() {
-        #expect(NutritionCacheKey.ttl == 604_800)
+    @Test func minConfidence() {
         #expect(NutritionCacheKey.minConfidence == 0.6)
+    }
+
+    @Test(arguments: [(FoodSource.ai, 90.0), (.usda, 90), (.brand, 90), (.fatSecret, 1), (.fs, 1)])
+    func fatSecretDataIsKeptForOneDay(source: FoodSource, days: Double) {
+        var data = response([0.9, 0.9])
+        data.resolved[1].source = source
+        #expect(NutritionCacheKey.lifetime(data) == days * 86_400)
     }
 
     func response(_ confidences: [Double], kcal: Double = 500, protein: Double = 10, fat: Double = 10, carbs: Double = 0) -> NutritionResolveResponse {

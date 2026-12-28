@@ -2,7 +2,8 @@ import Foundation
 
 public enum NutritionCacheKey {
     public static let keyPrefix = "nutrition-cache:"
-    public static let ttl: TimeInterval = 7 * 24 * 60 * 60
+    /// Raise this when the AI model or prompt changes enough that saved answers should be asked for again.
+    public static let currentPrefix = keyPrefix + "v2:"
     public static let minConfidence = 0.6
 
     // swiftlint:disable force_try
@@ -17,7 +18,13 @@ public enum NutritionCacheKey {
     // swiftlint:enable force_try
 
     public static func storageKey(userId: String?, foodText: String) -> String {
-        "\(keyPrefix)\(userId ?? "anon"):\(normalize(foodText))"
+        "\(currentPrefix)\(userId ?? "anon"):\(normalize(foodText))"
+    }
+
+    /// FatSecret's terms allow keeping its data for 24 hours.
+    public static func lifetime(_ data: NutritionResolveResponse) -> TimeInterval {
+        let day: TimeInterval = 24 * 60 * 60
+        return data.resolved.contains { [.fatSecret, .fs].contains($0.source) } ? day : 90 * day
     }
 
     public static func confidenceScore(_ data: NutritionResolveResponse) -> Double {

@@ -25,14 +25,29 @@ import Testing
 
     @Test func cacheRemovesExpiredAndCorruptEntries() throws {
         try cache.store(.fixture(), userId: nil, foodText: "egg")
-        clock.withLock { $0 += 7 * 24 * 60 * 60 }
+        clock.withLock { $0 += 90 * 24 * 60 * 60 }
         #expect(cache.response(userId: nil, foodText: "egg") != nil)
         clock.withLock { $0 += 1 }
-        defaults.set(Data("{".utf8), forKey: "nutrition-cache:anon:corrupt")
+        defaults.set(Data("{".utf8), forKey: "nutrition-cache:v2:anon:corrupt")
         for text in ["egg", "corrupt"] {
             #expect(cache.response(userId: nil, foodText: text) == nil)
-            #expect(defaults.object(forKey: "nutrition-cache:anon:\(text)") == nil)
+            #expect(defaults.object(forKey: "nutrition-cache:v2:anon:\(text)") == nil)
         }
+    }
+
+    @Test func removeExpiredKeepsOnlyUsableEntries() throws {
+        var fatSecret = NutritionResolveResponse.fixture()
+        fatSecret.resolved[0].source = .fatSecret
+        try cache.store(fatSecret, userId: "u", foodText: "wrap")
+        try cache.store(.fixture(), userId: "u", foodText: "egg")
+        defaults.set(Data("{".utf8), forKey: "nutrition-cache:v2:u:corrupt")
+        defaults.set(defaults.data(forKey: "nutrition-cache:v2:u:egg"), forKey: "nutrition-cache:u:egg")
+        defaults.set("kept", forKey: "other")
+        clock.withLock { $0 += 24 * 60 * 60 + 1 }
+        cache.removeExpired()
+        let left = defaults.dictionaryRepresentation().keys.filter { $0.hasPrefix("nutrition-cache:") }
+        #expect(left == ["nutrition-cache:v2:u:egg"])
+        #expect(defaults.string(forKey: "other") == "kept")
     }
 
     @Test func cacheSkipsLowConfidence() throws {

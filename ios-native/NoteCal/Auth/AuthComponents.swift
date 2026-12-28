@@ -31,7 +31,7 @@ struct AuthErrorLabel: View {
         Label(message, systemImage: "exclamationmark.circle.fill")
             .font(.subheadline.weight(.medium))
             // Plain `.red` keeps its deeper shade on the glass sheet in light.
-            .foregroundStyle(colorScheme == .dark ? AnyShapeStyle(Color.red.mix(with: .white, by: 0.35)) : AnyShapeStyle(.red))
+            .foregroundStyle(colorScheme == .dark ? AnyShapeStyle(Color.errorText) : AnyShapeStyle(.red))
             .frame(maxWidth: .infinity, alignment: .leading)
             .onAppear { hasAppeared = true }
             .sensoryFeedback(.error, trigger: hasAppeared)

@@ -47,7 +47,7 @@ targets:
         NSHealthUpdateUsageDescription: "NoteCal writes your logged meals (calories, macros, water) and weight entries to Apple Health so they appear alongside your other health data."
         UILaunchScreen:
           UIImageName: SplashLogo
-        UIUserInterfaceStyle: Light
+        UIUserInterfaceStyle: Automatic
         UIRequiresFullScreen: false
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         UISupportedInterfaceOrientations~ipad:

@@ -26,7 +26,7 @@ struct WeightTargetStep: View {
             if let warning = data.paceWarning {
                 Label(warning, systemImage: "exclamationmark.triangle.fill")
                     .font(.footnote)
-                    .foregroundStyle(Color(light: .red, dark: .red.mix(with: .white, by: 0.35)))
+                    .foregroundStyle(Color.errorText)
                     .padding(12)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(.red.opacity(0.1), in: .rect(cornerRadius: 12))

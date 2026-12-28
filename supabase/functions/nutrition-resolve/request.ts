@@ -5,15 +5,12 @@ export const MAX_TEXT_LINE = 500;
 const MAX_USER_FEEDBACK = 1000;
 const MAX_BASE64_IMAGE = 8_000_000;
 const MAX_UNIT = 50;
-const MAX_QTY = 50_000;
+// Far above the AI output limits, because both apps let a person scale an item past them.
+const MAX_NUMBER = 1e9;
 
 const ALLOWED_IMAGE_MIME_TYPES = new Set(["image/jpeg", "image/jpg", "image/png", "image/webp", "image/heic"]);
 
-// Same ranges as MacrosSchema in index.ts.
-const MACRO_MAX = {
-  kcal: 20_000, protein: 2000, fat: 2000, carbs: 2000, fiber: 2000,
-  sugar: 2000, sodium: 100_000, potassium: 100_000, water: 20_000,
-};
+const MACRO_KEYS = ["kcal", "protein", "fat", "carbs", "fiber", "sugar", "sodium", "potassium", "water"];
 
 export type NutritionRequest =
   | {
@@ -66,7 +63,7 @@ function parse(body: Record<string, unknown>): NutritionRequest {
   const base64Image = string(body.base64Image, MAX_BASE64_IMAGE, "base64Image too large");
   const unit = string(body.unit, MAX_UNIT, "unit too long");
   const mimeType = (string(body.mimeType) || "image/jpeg").toLowerCase();
-  const qty = number(body.qty, MAX_QTY);
+  const qty = number(body.qty);
   const currentMacros = macros(body.currentMacros);
   const correctionMode = boolean(body.correctionMode);
   const photoMode = boolean(body.photoMode);
@@ -109,17 +106,17 @@ function boolean(value: unknown): boolean {
   return value === true;
 }
 
-function number(value: unknown, max: number): number | undefined {
+function number(value: unknown): number | undefined {
   if (value == null) return undefined;
-  if (typeof value !== "number" || !(value >= 0 && value <= max)) throw invalid();
+  if (typeof value !== "number" || !(value >= 0 && value <= MAX_NUMBER)) throw invalid();
   return value;
 }
 
 function macros(value: unknown): (Macros & { water?: number }) | undefined {
   if (value == null) return undefined;
   const given = object(value);
-  const known = Object.entries(MACRO_MAX)
-    .map(([key, max]) => [key, number(given[key], max)])
+  const known = MACRO_KEYS
+    .map((key) => [key, number(given[key])])
     .filter(([, amount]) => amount !== undefined);
   return Object.fromEntries(known);
 }

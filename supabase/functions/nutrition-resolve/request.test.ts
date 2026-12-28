@@ -34,6 +34,12 @@ test("accepts corrections from the Expo and Swift apps", () => {
   accepts({ ...correction, qty: 187.5, currentMacros: all }, { mode: "correction", ...fields, qty: 187.5, currentMacros: all });
 });
 
+test("accepts an item scaled past the AI output limits, unchanged", () => {
+  const scaled = { qty: 22_500, currentMacros: { kcal: 37_200, protein: 6975, fat: 810, carbs: 0 } };
+  accepts({ ...correction, ...scaled }, { mode: "correction", ...fields, ...scaled });
+  accepts({ ...correction, qty: 60_000 }, { mode: "correction", ...fields, qty: 60_000 });
+});
+
 test("treats null like a missing field", () => {
   const nulls = { textLine: null, userFeedback: null, base64Image: null, mimeType: null, unit: null, qty: null };
   const flags = { currentMacros: null, correctionMode: null, photoMode: null, stream: null, lookup: null };
@@ -64,25 +70,21 @@ test("rejects the wrong type for every field", () => {
   for (const field of ["correctionMode", "photoMode", "stream", "lookup"]) {
     for (const value of [1, "true", [], {}]) rejects({ ...correction, [field]: value }, 400, "invalid_request");
   }
-  for (const value of ["150", true, [1], -1, 50_001, NaN, Infinity]) {
+  for (const value of ["150", true, [1], -1, 1e9 + 1, NaN, Infinity]) {
     rejects({ ...correction, qty: value }, 400, "invalid_request");
   }
   for (const value of ["a", 1, true, [macros]]) rejects({ ...correction, currentMacros: value }, 400, "invalid_request");
   for (const body of [null, "a", 1, []]) rejects(body, 400, "invalid_request");
 });
 
-test("keeps only known macros within their ranges", () => {
+test("keeps only known macros and checks each one", () => {
   const result = parseRequest({ ...correction, currentMacros: { ...macros, note: "a", extra: 1 } });
   assert.ok(result.ok && result.request.mode === "correction");
   assert.deepEqual(result.request.currentMacros, macros);
 
-  const limits = {
-    kcal: 20_000, protein: 2000, fat: 2000, carbs: 2000, fiber: 2000,
-    sugar: 2000, sodium: 100_000, potassium: 100_000, water: 20_000,
-  };
-  assert.equal(parseRequest({ ...correction, currentMacros: limits }).ok, true);
-  for (const [key, max] of Object.entries(limits)) {
-    for (const value of [max + 1, -1, "1", true, {}, Infinity]) {
+  for (const key of ["kcal", "protein", "fat", "carbs", "fiber", "sugar", "sodium", "potassium", "water"]) {
+    assert.equal(parseRequest({ ...correction, currentMacros: { ...macros, [key]: 1e9 } }).ok, true, key);
+    for (const value of [1e9 + 1, -1, "1", true, {}, Infinity]) {
       rejects({ ...correction, currentMacros: { ...macros, [key]: value } }, 400, "invalid_request");
     }
   }

@@ -2,6 +2,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { z } from "https://esm.sh/zod@3";
 import { callFatSecret } from "../_shared/fatsecret.ts";
+import { checkAiBlock } from "./ai-block.ts";
 import { stripLinks } from "./strip-links.ts";
 import { askGemini, type Photo } from "./lookup/gemini.ts";
 import { correctFood } from "./lookup/correct.ts";
@@ -135,13 +136,16 @@ async function sha256Hex(input: string): Promise<string> {
 
 async function checkRateLimit(
   supabase: any,
-  userId: string | null,
+  userId: string,
   ipHash: string,
   requestType: "nutrition" | "photo" | "correction",
   cost: number,
   cors: Record<string, string>,
 ): Promise<RateLimitDecision> {
   try {
+    const blocked = await checkAiBlock(supabase, userId, cors);
+    if (blocked) return { pendingRowId: null, response: blocked };
+
     const { data, error } = await supabase.rpc("check_and_record_usage", {
       p_user_id: userId,
       p_ip_hash: ipHash,

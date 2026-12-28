@@ -3,28 +3,21 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>NoteCal · Calorie tracking without the friction.</title>
-    <meta name="description" content="NoteCal is coming soon to iOS. Write what you ate — the app handles the math, macros, and goals." />
+    <title>NoteCal · The simplest way to track calories</title>
+    <meta name="description" content="Write what you ate and the calories appear beside it. NoteCal is a calorie tracker for iPhone that works like a note." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="icon" type="image/png" href="/favicon.png" />
     <link rel="shortcut icon" href="/favicon.ico" />
     <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />
-    <meta name="theme-color" content="#FAFAFA" />
-    <meta property="og:title" content="NoteCal · Calorie tracking without the friction." />
-    <meta property="og:description" content="NoteCal is coming soon to iOS. Write what you ate — the app handles the math, macros, and goals." />
+    <meta name="theme-color" content="#F2F2F7" />
+    <meta property="og:title" content="NoteCal · The simplest way to track calories" />
+    <meta property="og:description" content="Write what you ate and the calories appear beside it. NoteCal is a calorie tracker for iPhone that works like a note." />
     <meta property="og:type" content="website" />
     <meta property="og:image" content="assets/icon.png" />
 
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap"
-      rel="stylesheet"
-    />
-
     <link rel="stylesheet" href="styles.css" />
   </head>
-  <body>
+  <body class="home">
     <header class="nav">
       <div class="shell nav__inner">
         <a href="index.html" class="wordmark">
@@ -38,136 +31,113 @@
         <nav class="nav__links" aria-label="Primary">
           <a href="privacy.html">Privacy Policy</a>
           <a href="terms.html">Terms of Service</a>
+          <a class="button button--small" href="https://apps.apple.com/us/app/notecal-calorie-tracker/id6758743307">Download</a>
         </nav>
       </div>
     </header>
 
     <main>
-      <section class="hero">
-        <div class="shell hero__inner">
-          <div class="hero__copy">
-            <h1 class="hero__title">
-              Calorie tracking<br />without the friction.
-            </h1>
-            <p class="hero__sub">
-              Write what you ate. NoteCal handles the math, macros, and goals.
-            </p>
-            <a
-              class="hero__cta"
-              href="https://apps.apple.com/us/app/notecal-calorie-tracker/id6758743307"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Download now
-            </a>
-          </div>
-
-          <div class="hero__device">
-            <div class="device" id="carousel" aria-label="App preview">
-              <div class="device__stack">
-                <img
-                  class="slide"
-                  src="assets/screen-1-notes.png"
-                  alt="The NoteCal home screen showing a list of food entries with calorie pills."
-                  loading="eager"
-                  width="1419"
-                  height="2796"
-                />
-                <img
-                  class="slide"
-                  src="assets/screen-2-nutrition.png"
-                  alt="A nutrition details panel showing a macro breakdown for grilled salmon."
-                  loading="lazy"
-                  width="1419"
-                  height="2796"
-                />
-                <img
-                  class="slide"
-                  src="assets/screen-3-search.png"
-                  alt="A food search modal showing branded results from Chipotle Mexican Grill."
-                  loading="lazy"
-                  width="1419"
-                  height="2796"
-                />
-                <img
-                  class="slide"
-                  src="assets/screen-4-meal.png"
-                  alt="A custom Chipotle Steak Bowl meal with a calorie donut and an ingredient list."
-                  loading="lazy"
-                  width="1419"
-                  height="2796"
-                />
-                <img
-                  class="slide"
-                  src="assets/screen-5-progress.png"
-                  alt="Daily progress screen with calorie ring, macro rings, and micronutrient bars."
-                  loading="lazy"
-                  width="1419"
-                  height="2796"
-                />
-              </div>
-            </div>
-          </div>
+      <section class="intro">
+        <div class="intro__copy">
+          <h1 class="headline headline--large">The simplest way to track calories.</h1>
+          <p class="lead">Write what you ate. The calories appear beside it.</p>
+          <a class="button" href="https://apps.apple.com/us/app/notecal-calorie-tracker/id6758743307">Download for iPhone</a>
+        </div>
+        <div class="crop crop--intro">
+          <img class="phone" src="assets/phone-home.webp" alt="NoteCal home screen: a day of food written as notes, with calories beside each line." width="960" height="1963" />
         </div>
       </section>
 
-      <section class="section">
-        <div class="shell">
-          <div class="section__head">
-            <div class="section__kicker">What it does</div>
-            <h2 class="section__title">
-              Everything you need. Nothing you don't.
-            </h2>
-          </div>
-
-          <div class="what">
-            <div class="what__row">
-              <div class="what__label">Nutrition resolution</div>
-              <p class="what__desc">
-                Handles brands, prep methods, and portion sizes, even when you
-                forget the grams. Each estimate ships with reasoning, sources,
-                and a confidence score.
-              </p>
-            </div>
-            <div class="what__row">
-              <div class="what__label">Personalized goals</div>
-              <p class="what__desc">
-                A short wizard sets your daily calorie and macro targets using
-                Mifflin–St Jeor and your activity level.
-              </p>
-            </div>
-            <div class="what__row">
-              <div class="what__label">Weight tracking</div>
-              <p class="what__desc">
-                Log weight with optional notes and photos. Trend chart over 30,
-                60, or 90 days.
-              </p>
-            </div>
-            <div class="what__row">
-              <div class="what__label">Cross-device sync</div>
-              <p class="what__desc">
-                Sign in with Apple, Google, or email to keep entries, goals,
-                and weight history in sync.
-              </p>
-            </div>
-            <div class="what__row">
-              <div class="what__label">Works offline</div>
-              <p class="what__desc">
-                Log anytime. Entries queue locally and resolve automatically
-                when you're back online.
-              </p>
-            </div>
-            <div class="what__row">
-              <div class="what__label">Saved entries</div>
-              <p class="what__desc">
-                Save your go-to meals once, reuse them instantly. No extra
-                lookup, no waiting.
-              </p>
-            </div>
-          </div>
+      <section class="feature feature--reverse">
+        <div class="feature__copy">
+          <h2 class="headline">Snap a photo, get the calories.</h2>
+          <p class="lead">One picture of your plate is enough. Check it, then tap Add.</p>
+        </div>
+        <div class="crop">
+          <img class="phone" src="assets/phone-snap.webp" alt="A photo of a salmon bowl with its calories and macros, ready to add." width="960" height="1963" loading="lazy" />
         </div>
       </section>
 
+      <section class="voice">
+        <h2 class="headline headline--large">Hold the button. Say what you ate.</h2>
+        <div class="wave" aria-hidden="true">
+            <span style="height: 18%; animation-delay: -0.0s"></span>
+            <span style="height: 34%; animation-delay: -1.4s"></span>
+            <span style="height: 60%; animation-delay: -0.5s"></span>
+            <span style="height: 42%; animation-delay: -1.9s"></span>
+            <span style="height: 78%; animation-delay: -1.0s"></span>
+            <span style="height: 100%; animation-delay: -0.1s"></span>
+            <span style="height: 66%; animation-delay: -1.5s"></span>
+            <span style="height: 48%; animation-delay: -0.6s"></span>
+            <span style="height: 86%; animation-delay: -2.0s"></span>
+            <span style="height: 58%; animation-delay: -1.1s"></span>
+            <span style="height: 92%; animation-delay: -0.2s"></span>
+            <span style="height: 70%; animation-delay: -1.6s"></span>
+            <span style="height: 38%; animation-delay: -0.7s"></span>
+            <span style="height: 64%; animation-delay: -2.1s"></span>
+            <span style="height: 96%; animation-delay: -1.2s"></span>
+            <span style="height: 74%; animation-delay: -0.3s"></span>
+            <span style="height: 44%; animation-delay: -1.7s"></span>
+            <span style="height: 80%; animation-delay: -0.8s"></span>
+            <span style="height: 54%; animation-delay: -2.2s"></span>
+            <span style="height: 30%; animation-delay: -1.3s"></span>
+            <span style="height: 62%; animation-delay: -0.4s"></span>
+            <span style="height: 40%; animation-delay: -1.8s"></span>
+            <span style="height: 22%; animation-delay: -0.9s"></span>
+        </div>
+        <p class="lead">Your speech becomes text on your iPhone. The audio is never saved or sent.</p>
+      </section>
+
+      <section class="feature">
+        <div class="feature__copy">
+          <h2 class="headline">See what is behind each number.</h2>
+          <p class="lead">The portion, the source and how sure NoteCal is. Change anything that looks off.</p>
+        </div>
+        <div class="crop">
+          <img class="phone" src="assets/phone-details.webp" alt="Nutrition details for grilled salmon and rice, with the source of each number." width="960" height="1963" loading="lazy" />
+        </div>
+      </section>
+
+      <section class="progress">
+        <h2 class="headline headline--large">Your day, your month, your trend.</h2>
+        <div class="progress__phones">
+          <img class="phone" src="assets/phone-progress.webp" alt="Daily progress with calorie and macro rings." width="960" height="1963" loading="lazy" />
+          <img class="phone" src="assets/phone-calendar.webp" alt="Month calendar with a goal ring around each day." width="960" height="1963" loading="lazy" />
+          <img class="phone" src="assets/phone-weight.webp" alt="Weight trend over the last 30 days." width="960" height="1963" loading="lazy" />
+        </div>
+      </section>
+
+      <section class="more" aria-label="More features">
+        <div>
+          <h3 class="more__title">Meals you repeat</h3>
+          <p class="more__text">Save them once and add them again in a tap.</p>
+        </div>
+        <div>
+          <h3 class="more__title">Barcodes</h3>
+          <p class="more__text">Scan the packet and check the label.</p>
+        </div>
+        <div>
+          <h3 class="more__title">Water</h3>
+          <p class="more__text">Type an amount and it counts toward your day.</p>
+        </div>
+        <div>
+          <h3 class="more__title">Apple Health</h3>
+          <p class="more__text">Share nutrition and weight, if you choose to.</p>
+        </div>
+        <div>
+          <h3 class="more__title">Reminders</h3>
+          <p class="more__text">Pick the meal times you want a nudge for.</p>
+        </div>
+        <div>
+          <h3 class="more__title">No signal</h3>
+          <p class="more__text">Keep writing. Lines fill in when you are back online.</p>
+        </div>
+      </section>
+
+      <section class="closing">
+        <h2 class="headline headline--large">Your next meal is one line away.</h2>
+        <a class="button" href="https://apps.apple.com/us/app/notecal-calorie-tracker/id6758743307">Download for iPhone</a>
+      </section>
     </main>
 
     <footer class="foot">
@@ -183,7 +153,5 @@
         </nav>
       </div>
     </footer>
-
-    <script src="script.js" defer></script>
   </body>
 </html>

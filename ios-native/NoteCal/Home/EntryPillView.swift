@@ -51,8 +51,10 @@ struct EntryPillView: View {
                     button(calories, Self.resolvedStyle).transition(change)
                 case .water(let water):
                     Text(water).capsule(.secondary).transition(change)
-                case .failed(let message):
-                    button(message, .red).transition(change)
+                case .failed:
+                    retryButton.transition(change)
+                case .upgradeRequired:
+                    button("upgrade required", .red).transition(change)
                 }
             }
         }
@@ -68,6 +70,18 @@ struct EntryPillView: View {
         .onAppear { isShown = true }
     }
 
+    /// As wide as the hidden text, which would otherwise swallow the taps beside the arrow.
+    private var retryButton: some View {
+        Button(action: onTap) {
+            Text(Self.thinking).hidden()
+                .overlay(alignment: .trailing) { Image(systemName: "arrow.clockwise") }
+                .capsule(.red)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Try again")
+    }
+
     private func button(_ title: String, _ color: some ShapeStyle) -> some View {
         Button(action: onTap) { Text(title).contentTransition(.opacity).capsule(color) }
             .buttonStyle(.plain)
@@ -78,13 +92,13 @@ extension EntryPill.Content {
     var isResolved: Bool {
         switch self {
         case .calories, .water: true
-        case .calculating, .queued, .failed: false
+        case .calculating, .queued, .failed, .upgradeRequired: false
         }
     }
 
     var isTappable: Bool {
         switch self {
-        case .calories, .failed: true
+        case .calories, .failed, .upgradeRequired: true
         case .calculating, .queued, .water: false
         }
     }
@@ -104,6 +118,7 @@ private extension View {
         EntryPillView(model: EntryPillModel(content: .queued)) {}
         EntryPillView(model: EntryPillModel(content: .calories("120 cal"))) {}
         EntryPillView(model: EntryPillModel(content: .water("250ml"))) {}
-        EntryPillView(model: EntryPillModel(content: .failed("upgrade required"))) {}
+        EntryPillView(model: EntryPillModel(content: .failed)) {}
+        EntryPillView(model: EntryPillModel(content: .upgradeRequired)) {}
     }
 }

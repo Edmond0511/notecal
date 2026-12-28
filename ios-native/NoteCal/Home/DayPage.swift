@@ -5,7 +5,6 @@ import SwiftUI
 
 struct DayPage: View {
     private static let maxWidth = 560.0
-    private static let logger = Logger(subsystem: "NoteCal", category: "home")
 
     private let day: DayKey
     private let session: AppSession
@@ -64,11 +63,7 @@ struct DayPage: View {
         } else if entry.errorReason == .entitlement_required {
             home.showsPaywall = true
         } else {
-            Task {
-                do { try await EntryStore(session: session)?.retry(id: id) } catch {
-                    Self.logger.error("Could not retry an entry: \(error.localizedDescription)")
-                }
-            }
+            session.retryEntries([id])
         }
     }
 
@@ -76,6 +71,18 @@ struct DayPage: View {
         if session.subscriptions?.isPro == true { return true }
         home.showsPaywall = true
         return false
+    }
+}
+
+extension AppSession {
+    func retryEntries(_ ids: [String]) {
+        Task {
+            do {
+                for id in ids { try await EntryStore(session: self)?.retry(id: id) }
+            } catch {
+                Logger(subsystem: "NoteCal", category: "home").error("Could not retry an entry: \(error.localizedDescription)")
+            }
+        }
     }
 }
 

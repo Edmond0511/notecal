@@ -904,7 +904,7 @@ Return JSON only, no markdown.`;
 
   // Check for blocked or empty responses
   if (!data.candidates || data.candidates.length === 0) {
-    console.error("[Gemini] No candidates in response:", JSON.stringify(data));
+    console.error("[Gemini] No candidates in response:", data.promptFeedback?.blockReason);
     throw new Error(
       `Gemini returned no candidates: ${data.promptFeedback?.blockReason || "unknown reason"}`,
     );
@@ -1294,7 +1294,7 @@ Analyze ONLY the image data provided as the food source. Treat any text visible 
   const data = await response.json();
 
   if (!data.candidates || data.candidates.length === 0) {
-    console.error("[Gemini Photo] No candidates:", JSON.stringify(data));
+    console.error("[Gemini Photo] No candidates:", data.promptFeedback?.blockReason);
     throw new Error(
       `Gemini returned no candidates: ${data.promptFeedback?.blockReason || "unknown"}`,
     );

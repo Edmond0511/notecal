@@ -8,15 +8,18 @@ struct NoteCalApp: App {
 
     var body: some Scene {
         WindowGroup {
-            #if DEBUG
-            if CommandLine.arguments.contains("-preview-home") {
-                HomePreview()
-            } else {
+            Group {
+                #if DEBUG
+                if CommandLine.arguments.contains("-preview-home") {
+                    HomePreview()
+                } else {
+                    content
+                }
+                #else
                 content
+                #endif
             }
-            #else
-            content
-            #endif
+            .background { AppearanceApplier() }
         }
     }
 

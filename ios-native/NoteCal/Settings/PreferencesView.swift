@@ -11,6 +11,7 @@ struct PreferencesView: View {
 
     var body: some View {
         Form {
+            AppearanceSection()
             Section {
                 Toggle(isOn: Binding { settings.enterOnlyMode } set: { isOn in update { try $0.setEnterOnlyMode(isOn) } }) {
                     label("Submit on Enter", .enter)

@@ -38,3 +38,32 @@ private struct MainActionStyle: PrimitiveButtonStyle {
         .buttonStyle(.glassProminent)
     }
 }
+
+/// Kept on the device, not in the account, so it also covers the signed-out pages.
+enum AppearanceSetting: String, CaseIterable {
+    static let key = "appearance"
+
+    case system, light, dark
+
+    var style: UIUserInterfaceStyle {
+        switch self {
+        case .system: .unspecified
+        case .light: .light
+        case .dark: .dark
+        }
+    }
+}
+
+struct AppearanceApplier: UIViewRepresentable {
+    @AppStorage(AppearanceSetting.key) private var appearance = AppearanceSetting.system
+
+    func makeUIView(context: Context) -> WindowStyler { WindowStyler() }
+    func updateUIView(_ view: WindowStyler, context: Context) { view.style = appearance.style }
+
+    /// Sets the whole window, because `preferredColorScheme(nil)` can leave an open sheet in the old mode.
+    final class WindowStyler: UIView {
+        var style = UIUserInterfaceStyle.unspecified { didSet { window?.overrideUserInterfaceStyle = style } }
+
+        override func didMoveToWindow() { window?.overrideUserInterfaceStyle = style }
+    }
+}

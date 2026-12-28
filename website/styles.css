@@ -735,6 +735,18 @@ a { color: inherit; text-decoration: none; }
 
 .legal__callout strong { color: var(--ink); }
 
+@media (prefers-color-scheme: dark) {
+  .legal-page {
+    color-scheme: dark;
+    --bg: #0B0B0C;
+    --ink: #F5F5F6;
+    --ink-2: #A9A9AF;
+    --ink-3: #8A8A90;
+    --rule: #232326;
+    --rule-strong: #3A3A3E;
+  }
+}
+
 /* ── Reduced motion ─────────────────────────────────────────── */
 
 @media (prefers-reduced-motion: reduce) {

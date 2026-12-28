@@ -60,6 +60,7 @@ struct HomeView: View {
             loadSettings()
             showPendingPaywall()
         }
+        .task { await AppleSpeechListener.warmUp() }
         // Only a sign-out or an emptied store gets here, not a sheet, a cover or the background.
         .onDisappear { home.dictation.cancel() }
         .onChange(of: home.day) {

@@ -62,12 +62,7 @@ struct VoicePill: View {
     @ViewBuilder private var middle: some View {
         switch session.phase {
         case .idle: EmptyView()
-        case .preparing:
-            Text("Getting ready")
-                .font(.callout.weight(.medium))
-                .foregroundStyle(.secondary)
-                .shimmering(reduceMotion ? nil : 1.6)
-        case .listening, .finishing: VoiceWave(session: session)
+        case .preparing, .listening, .finishing: VoiceWave(session: session)
         case .unheard: message("Didn't catch that", "Nothing was added")
         case .denied: message("Microphone is off", "Turn it on in Settings")
         case .failed: message("Dictation isn't available")
@@ -76,8 +71,8 @@ struct VoicePill: View {
 
     @ViewBuilder private var trailing: some View {
         switch session.phase {
-        case .idle, .preparing: Color.clear.frame(width: 52, height: 52)
-        case .listening, .finishing: finishButton
+        case .idle: EmptyView()
+        case .preparing, .listening, .finishing: finishButton
         case .unheard, .failed: textButton("Try again", action: onRetry)
         case .denied:
             textButton("Settings") { if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) } }
@@ -121,8 +116,7 @@ struct VoicePill: View {
 
     private func announcement(for phase: DictationSession.Phase) -> String? {
         switch phase {
-        case .idle: nil
-        case .preparing: "Getting ready"
+        case .idle, .preparing: nil
         case .listening: "Listening"
         case .finishing: "Finishing"
         case .unheard: "Didn't catch that. Nothing was added."

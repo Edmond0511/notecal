@@ -261,7 +261,7 @@ struct SetupView: View {
         } label: {
             Text(flow.step == .results ? finishTitle : "Continue").font(.headline).frame(maxWidth: .infinity, minHeight: 34)
         }
-        .buttonStyle(.glassProminent)
+        .mainActionStyle()
         .buttonBorderShape(.capsule)
         .controlSize(.large)
         .disabled(!flow.canAdvance || isFinishing || flow.step == .loading)

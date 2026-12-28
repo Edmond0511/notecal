@@ -4,19 +4,18 @@
 // redirect instead of the bare Supabase "user already exists" / "invalid
 // credentials" errors.
 //
-// This endpoint is unauthenticated by design — sign-up flows can't carry a
-// user JWT. To mitigate the email-enumeration oracle inherent in Pattern A
-// collision detection, requests are rate-limited per IP (10 req/min) and
-// successful lookups are cached for 5 minutes. Major consumer apps (ChatGPT,
-// Claude, Notion) accept this same tradeoff. See spec §7.
+// This endpoint is unauthenticated by design: sign-up flows can't carry a
+// user JWT. Requests are limited per IP in the database (check_and_record_usage)
+// and successful lookups are cached for 5 minutes. See spec §7.
 //
-// Failure mode is deliberately fail-open: if rate-limiting kicks in or the
+// Failure mode is deliberately fail-open: if the limit is reached or an
 // RPC errors, we return `{ exists: false, providers: [] }` so the client
 // proceeds with the actual signUp/signInWithPassword call. The real Supabase
 // response will catch the genuine collision; precheck is a UX nicety, not
 // the correctness boundary.
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
+import { clientIp, isWithinLimit } from "./usage-limit.ts";
 
 // ── CORS ──────────────────────────────────────────────────────────────────
 // Native React Native calls send no Origin header; the Vercel page may call
@@ -38,27 +37,6 @@ function corsHeaders(origin: string | null): Record<string, string> {
       "authorization, x-client-info, apikey, content-type",
     "Vary": "Origin",
   };
-}
-
-// ── Rate limiting (per-instance, in-memory) ───────────────────────────────
-// In-memory means an attacker on a botnet hitting different edge instances
-// can bypass this; that's why we accept the leakage and rely on the 5-min
-// cache to make repeat queries cheap. Fail-open under load: never block a
-// legitimate user, just empty-result the precheck and let the real auth
-// call enforce.
-const RATE_LIMIT_MAX = 10;
-const RATE_LIMIT_WINDOW_MS = 60_000;
-const rateLimitBucket = new Map<string, { count: number; resetAt: number }>();
-
-function isRateLimited(ip: string): boolean {
-  const now = Date.now();
-  const entry = rateLimitBucket.get(ip);
-  if (!entry || entry.resetAt < now) {
-    rateLimitBucket.set(ip, { count: 1, resetAt: now + RATE_LIMIT_WINDOW_MS });
-    return false;
-  }
-  entry.count += 1;
-  return entry.count > RATE_LIMIT_MAX;
 }
 
 // ── Response cache ────────────────────────────────────────────────────────
@@ -111,21 +89,6 @@ Deno.serve(async (req: Request) => {
     });
   }
 
-  // Best-effort IP extraction. Supabase Edge Runtime forwards client IP via
-  // x-forwarded-for; fall back to a sentinel so the bucket still functions
-  // even when the header is missing (treats all unknown-IP traffic as one).
-  const ip =
-    req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-    req.headers.get("cf-connecting-ip") ||
-    "unknown";
-
-  if (isRateLimited(ip)) {
-    // Fail-open: return empty result so client proceeds with real auth call.
-    // We deliberately do NOT 429 here to avoid leaking rate-limit state to
-    // attackers timing the response.
-    return new Response(JSON.stringify(FAIL_OPEN), { status: 200, headers });
-  }
-
   let body: { email?: unknown };
   try {
     body = await req.json();
@@ -145,7 +108,13 @@ Deno.serve(async (req: Request) => {
     });
   }
 
-  // Cache hit short-circuits the DB roundtrip.
+  // Checked before the cache so cached replies count too. A 200 rather than a
+  // 429 because shipped clients proceed with the real auth call on this reply.
+  if (!(await isWithinLimit(adminClient, clientIp(req.headers)))) {
+    return new Response(JSON.stringify(FAIL_OPEN), { status: 200, headers });
+  }
+
+  // Cache hit skips the lookup.
   const cached = getCached(email);
   if (cached) {
     return new Response(JSON.stringify(cached), { status: 200, headers });

@@ -51,7 +51,7 @@ struct ForgotPasswordView: View {
                 backTaps += 1
                 dismiss()
             }
-            .buttonStyle(.glassProminent)
+            .mainActionStyle()
         }
     }
 

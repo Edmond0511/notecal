@@ -121,7 +121,7 @@ private struct ConfirmEmailView: View {
         } description: {
             Text("We sent a confirmation link to \(AuthValidation.maskEmail(email)). Open it to finish creating your account, then sign in.")
         } actions: {
-            Button("Back to sign in", action: done).buttonStyle(.glassProminent)
+            Button("Back to sign in", action: done).mainActionStyle()
         }
         .presentationDetents([.medium])
     }
@@ -148,9 +148,10 @@ struct SubmitButton: View {
     let title: String
     let isLoading: Bool
     let action: () -> Void
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
-        Button(action: action) { if isLoading { ProgressView() } else { Text(title) } }
+        Button(action: action) { if isLoading { ProgressView().tint(colorScheme == .dark ? Color.onAccent : nil) } else { Text(title) } }
             .buttonStyle(AuthButtonStyle(filled: true))
             .listRowInsets(EdgeInsets())
             .listRowBackground(Color.clear)

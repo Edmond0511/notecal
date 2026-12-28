@@ -23,7 +23,7 @@ struct GetStartedView: View {
     private var actions: some View {
         VStack(spacing: 4) {
             Button(action: getStarted) { Text("Get started").font(.headline).frame(maxWidth: .infinity, minHeight: 34) }
-                .buttonStyle(.glassProminent)
+                .mainActionStyle()
                 .buttonBorderShape(.capsule)
                 .controlSize(.large)
             HStack(spacing: 4) {
@@ -45,6 +45,7 @@ struct LandingPhone: View {
         ("landing-thinking", 2.6), ("landing-answered", 1.8), ("landing-details", 3.8),
     ]
 
+    @Environment(\.colorScheme) private var colorScheme
     @State private var index = 0
 
     var body: some View {
@@ -53,7 +54,7 @@ struct LandingPhone: View {
                 ZStack {
                     ForEach(Self.frames.indices, id: \.self) { frame in
                         // Earlier frames stay behind the current one, so the phone never turns see-through mid-fade.
-                        Image(bundled: Self.frames[frame].image).resizable().scaledToFit().opacity(frame <= index ? 1 : 0)
+                        Image(bundled: Self.frames[frame].image + (colorScheme == .dark ? "-dark" : "")).resizable().scaledToFit().opacity(frame <= index ? 1 : 0)
                     }
                 }
                 .padding(.horizontal, 8)

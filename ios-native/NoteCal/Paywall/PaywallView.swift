@@ -206,7 +206,7 @@ private struct PlanRow: View {
             HStack(alignment: .top, spacing: 14) {
                 Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
                     .font(.title3)
-                    .foregroundStyle(isSelected ? Color.primary : Color(.tertiaryLabel))
+                    .foregroundStyle(isSelected ? Color.primary : Color(light: Color(.tertiaryLabel), dark: Color(.secondaryLabel)))
                 VStack(alignment: .leading, spacing: 4) {
                     Text(title).font(.title3.bold())
                     Text(price).font(.headline)
@@ -248,7 +248,7 @@ private struct PrimaryButton: View {
             }
             .frame(maxWidth: .infinity)
         }
-        .buttonStyle(.glassProminent)
+        .mainActionStyle()
         .buttonBorderShape(.capsule)
         .controlSize(.large)
         .disabled(isBusy)

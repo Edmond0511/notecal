@@ -160,12 +160,6 @@ async function checkRateLimit(
   }
 }
 
-function normalizeCacheKey(query: string): string {
-  // Bump the version suffix to invalidate after changing the nutrient
-  // extraction in _shared/fatsecret.ts.
-  return "fs:search:v4:" + query.toLowerCase().trim().replace(/\s+/g, " ");
-}
-
 function fsSearchResultToResult(food: any): DatabaseSearchResult | null {
   const foodId = String(food.food_id);
   const name = food.food_name || "Unknown";
@@ -269,20 +263,6 @@ serve(async (req) => {
       const rl = await checkRateLimit(supabase, userId, ipHash, "search", 1, corsHeaders);
       if (rl.response) return rl.response;
 
-      const detailCacheKey = `fs:food:v2:${foodId}`;
-      const { data: cachedDetail } = await supabase
-        .from("food_search_cache")
-        .select("results, expires_at")
-        .eq("search_query", detailCacheKey)
-        .maybeSingle();
-
-      if (cachedDetail && new Date(cachedDetail.expires_at) > new Date()) {
-        return new Response(
-          JSON.stringify({ ...cachedDetail.results, cached: true }),
-          { headers: { ...corsHeaders, "Content-Type": "application/json" } },
-        );
-      }
-
       const data = await callFatSecret("food.get.v4", { food_id: foodId });
       const food = data.food;
       if (!food) {
@@ -294,16 +274,6 @@ serve(async (req) => {
 
       const servings = normalizeServings(food);
       const result = { servings, foodId, name: food.food_name };
-
-      // Cache detail (7 days)
-      const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
-      supabase
-        .from("food_search_cache")
-        .upsert(
-          { search_query: detailCacheKey, results: result, result_count: servings.length, hit_count: 0, expires_at: expiresAt },
-          { onConflict: "search_query" },
-        )
-        .then(() => {});
 
       return new Response(
         JSON.stringify({ ...result, cached: false }),
@@ -328,28 +298,6 @@ serve(async (req) => {
 
     const rl = await checkRateLimit(supabase, userId, ipHash, "search", 1, corsHeaders);
     if (rl.response) return rl.response;
-
-    const cacheKey = normalizeCacheKey(query);
-
-    // Check cache
-    const { data: cached } = await supabase
-      .from("food_search_cache")
-      .select("results, expires_at, hit_count")
-      .eq("search_query", cacheKey)
-      .maybeSingle();
-
-    if (cached && new Date(cached.expires_at) > new Date()) {
-      supabase
-        .from("food_search_cache")
-        .update({ hit_count: (cached.hit_count || 0) + 1 })
-        .eq("search_query", cacheKey)
-        .then(() => {});
-
-      return new Response(
-        JSON.stringify({ ...cached.results, query: query.trim(), cached: true }),
-        { headers: { ...corsHeaders, "Content-Type": "application/json" } },
-      );
-    }
 
     // Call FatSecret foods.search.v3
     const data = await callFatSecret("foods.search.v3", {
@@ -390,22 +338,6 @@ serve(async (req) => {
     const kept = new Set([...trimmedCommon, ...trimmedBranded].map((r) => r.foodId));
     const order = foodArray.map((food) => String(food.food_id)).filter((id) => kept.has(id));
     const responseBody = { common: trimmedCommon, branded: trimmedBranded, order };
-
-    // Cache results (7 days)
-    const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
-    supabase
-      .from("food_search_cache")
-      .upsert(
-        {
-          search_query: cacheKey,
-          results: responseBody,
-          result_count: trimmedCommon.length + trimmedBranded.length,
-          hit_count: 0,
-          expires_at: expiresAt,
-        },
-        { onConflict: "search_query" },
-      )
-      .then(() => {});
 
     return new Response(
       JSON.stringify({ ...responseBody, query: query.trim(), cached: false }),

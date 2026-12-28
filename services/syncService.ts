@@ -38,7 +38,7 @@ function loadDirty(): DirtySet {
     const parsed = JSON.parse(raw);
     for (const table of Object.keys(dirty) as SyncTable[]) {
       // Older versions could save the same id many times, or lack a table
-      dirty[table] = [...new Set<string>(parsed[table] ?? [])];
+      if (Array.isArray(parsed[table])) dirty[table] = [...new Set<string>(parsed[table])];
     }
     return dirty;
   } catch {
@@ -297,6 +297,7 @@ class SyncService {
   private userId: string | null = null;
   private debounceTimers = new Map<string, ReturnType<typeof setTimeout>>();
   private syncing = false;
+  private markedSinceFlushStart = new Set<string>();
 
   setUser(userId: string | null) {
     this.userId = userId;
@@ -458,6 +459,7 @@ class SyncService {
   // --------------------------------------------------------
 
   private markDirty(table: SyncTable, id: string) {
+    this.markedSinceFlushStart.add(`${table}:${id}`);
     const dirty = loadDirty();
     if (!dirty[table].includes(id)) {
       dirty[table].push(id);
@@ -483,7 +485,8 @@ class SyncService {
   private async flushDirtyInternal(): Promise<void> {
     const dirty = loadDirty();
     let anyFailed = false;
-    const remaining = emptyDirty();
+    const uploaded = new Set<string>();
+    this.markedSinceFlushStart.clear();
 
     for (const table of Object.keys(dirty) as SyncTable[]) {
       const ids = dirty[table];
@@ -495,15 +498,23 @@ class SyncService {
         for (const id of batch) {
           try {
             await this.pushItem(table, id);
+            uploaded.add(`${table}:${id}`);
           } catch {
             anyFailed = true;
-            remaining[table].push(id);
           }
         }
       }
     }
 
-    saveDirty(remaining);
+    // Reload: a row edited during the flush may have been marked again
+    const latest = loadDirty();
+    for (const table of Object.keys(latest) as SyncTable[]) {
+      latest[table] = latest[table].filter((id) => {
+        const key = `${table}:${id}`;
+        return !uploaded.has(key) || this.markedSinceFlushStart.has(key);
+      });
+    }
+    saveDirty(latest);
     if (anyFailed) {
       console.warn('[sync] Some dirty items failed to flush, will retry next sync');
     }

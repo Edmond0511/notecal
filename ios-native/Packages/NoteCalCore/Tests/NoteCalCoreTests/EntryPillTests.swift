@@ -41,6 +41,8 @@ struct EntryPillTests {
         #expect(content(entry("1", "egg", .pending), isOnline: false) == .queued)
         #expect(content(entry("1", "egg", .error, reason: .rate_limit)) == .failed("limit reached"))
         #expect(content(entry("1", "egg", .error, reason: .entitlement_required)) == .failed("upgrade required"))
+        #expect(content(entry("1", "egg", .error, reason: .connection_lost)) == .failed("error"))
+        #expect(content(entry("1", "egg", .error, reason: .connection_lost), isOnline: false) == .queued)
         #expect(content(entry("1", "egg", .error)) == .failed("error"))
     }
 }

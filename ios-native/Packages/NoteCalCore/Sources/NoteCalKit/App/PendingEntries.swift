@@ -35,9 +35,16 @@ import SwiftData
     /// For when the user becomes Pro.
     func retryBlocked() async throws {
         await queue.clearEntitlementBlock()
+        try await retryAll(.entitlement_required)
+    }
+
+    /// Also covers lookups that were cut off by a lost connection.
+    func resumeAll() async throws { try await retryAll(.connection_lost) }
+
+    private func retryAll(_ reason: Entry.ErrorReason) async throws {
         guard !isStopped else { return }
         let context = ModelContext(container)
-        for record in try entries(in: context) where record.errorReason == .entitlement_required {
+        for record in try entries(in: context) where record.status == .error && record.errorReason == reason {
             (record.status, record.errorReason, record.updatedAt) = (.pending, nil, .now)
         }
         try context.save()
@@ -86,6 +93,7 @@ import SwiftData
         switch error {
         case .rateLimit: .rate_limit
         case .entitlementRequired: .entitlement_required
+        case .connectionLost: .connection_lost
         default: .unknown
         }
     }

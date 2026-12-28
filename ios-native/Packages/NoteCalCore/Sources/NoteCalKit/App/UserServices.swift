@@ -143,7 +143,7 @@ import SwiftData
     }
 
     private func resolvePending() async {
-        await Self.logging("Resolving pending entries") { try await pending.enqueueAll() }
+        await Self.logging("Resolving pending entries") { try await pending.resumeAll() }
     }
 
     /// Weights from Apple Health sync like any other new weight, and `HealthSyncService` does not report them.

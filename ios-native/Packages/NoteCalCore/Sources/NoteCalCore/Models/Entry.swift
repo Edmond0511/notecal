@@ -2,7 +2,7 @@ import Foundation
 
 public struct Entry: Codable, Equatable, Sendable {
     /// Local only: not synced to Supabase.
-    public enum ErrorReason: String, Codable, Sendable { case rate_limit, entitlement_required, unknown }
+    public enum ErrorReason: String, Codable, Sendable { case rate_limit, entitlement_required, connection_lost, unknown }
 
     public var id: String
     public var date: DayKey

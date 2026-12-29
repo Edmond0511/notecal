@@ -44,8 +44,9 @@ export async function correctFood(
   if (answer.change === "unclear") return { data: { ...unchanged, explanation, needsDetail: true }, tokens };
 
   const [food] = parseFoods(json, feedback);
-  // The prompt always asks for a weight, so for a menu item it may just be the old one.
-  if (food.kind === "restaurant" && !mentionsWeight(feedback)) food.amount = null;
+  // The prompt always asks for a weight, so for a new menu item it may just be the old one.
+  const isSameItem = food.name.toLowerCase().includes(label.toLowerCase());
+  if (food.kind === "restaurant" && !isSameItem && !mentionsWeight(feedback)) food.amount = null;
   if (answer.change === "amount" && qty) {
     // The model often writes the unit too.
     const newAmount = parseFloat(String(answer.newAmount));

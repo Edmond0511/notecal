@@ -95,4 +95,9 @@ test("a new restaurant item uses its own serving unless the feedback gives a wei
     const { data } = await run({ change: "food", foods: [stack] }, { feedback }, pages);
     assert.deepEqual([data.item?.source, data.correctedQty, data.correctedMacros.kcal], ["brand", qty, kcal], feedback);
   }
+  const two = { ...stack, amount: "400g", grams: 400, macros: { ...macros, kcal: 800 } };
+  for (const [name, feedback, kcal] of [[stack.name, "try again", 800], [`${stack.name}, no cheese`, "no cheese", 1000]] as const) {
+    const { data } = await run({ change: "food", foods: [{ ...two, name }] }, { label: stack.name, qty: 400, feedback }, pages);
+    assert.deepEqual([data.correctedQty, data.correctedMacros.kcal], [400, kcal], feedback);
+  }
 });

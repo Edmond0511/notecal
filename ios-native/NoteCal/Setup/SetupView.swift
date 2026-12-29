@@ -5,7 +5,7 @@ import SwiftUI
 struct SetupView: View {
     @Binding var flow: SetupFlow
     let finishTitle: String
-    /// Leaves from the first step. Nil when there is nowhere to go back to.
+    /// Leaves without saving. Nil when there is nowhere to go back to.
     let close: (() -> Void)?
     let finish: () async -> Void
 
@@ -14,26 +14,26 @@ struct SetupView: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @AccessibilityFocusState private var focus: SetupStep?
     @AccessibilityFocusState private var explanationFocus: Int?
-    @ScaledMetric(relativeTo: .title2) private var captionHeight = 54
     @State private var loading = SetupLoading.answers
-    @State private var tilt = 0.0
+    @State private var answer = 0
+    @State private var track = RulerTrack()
+    @State private var lastTick = Date.distantPast
     @State private var size = CGSize(width: 402, height: 600)
     @State private var isFinishing = false
     /// The open step of "How we got this".
     @State private var explained: Int?
-    @State private var bottomInset = 0.0
-    @State private var dotsSize = CGSize(width: 402, height: 772)
-    @State private var wordsHeight = 71.0
 
     var body: some View {
         VStack(spacing: 0) {
-            if let title = flow.step.title {
+            if explained == nil {
                 ZStack(alignment: .leading) {
-                    Text(title)
+                    Text(flow.step.title ?? " ")
                         .font(.title.bold())
                         .dynamicTypeSize(...DynamicTypeSize.accessibility2)
                         .accessibilityAddTraits(.isHeader)
                         .accessibilityFocused($focus, equals: flow.step)
+                        .accessibilityHidden(flow.step == .loading)
+                        .dotRoom("title", dim: 0.1)
                         .id(flow.step)
                         .transition(textChange)
                 }
@@ -48,17 +48,20 @@ struct SetupView: View {
             ZStack {
                 ruler
                 VStack(spacing: 0) {
-                    dots.layoutPriority(1)
+                    hero.layoutPriority(1)
+                    if flow.step == .target { Spacer(minLength: 0) }
                     caption.layoutPriority(2)
-                    Spacer(minLength: 0)
+                    if flow.step != .target { Spacer(minLength: 0) }
                     controls
                 }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
-        .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { bottomInset = $0 }
         .safeAreaBar(edge: .bottom) { continueButton }
+        .backgroundPreferenceValue(DotRoomKey.self) { rooms in
+            dots(rooms)
+        }
         .background(Color(.systemGroupedBackground))
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden()
@@ -68,7 +71,11 @@ struct SetupView: View {
                 SetupProgressBar(progress: explained.map { Double($0 + 1) / Double(goalSteps.count) } ?? flow.progress).foregroundStyle(Color(.label)).opacity(flow.step == .loading ? 0 : 1)
             }
             if flow.step != .loading { ToolbarItem(placement: .cancellationAction) { backButton } }
-            if explained != nil { ToolbarItem(placement: .primaryAction) { Button("Close") { explain(nil) } } }
+            if explained != nil {
+                ToolbarItem(placement: .primaryAction) { Button("Close") { explain(nil) } }
+            } else if flow.canGoBack, let close {
+                ToolbarItem(placement: .primaryAction) { Button("Close", systemImage: "xmark", action: close) }
+            }
         }
         .task(id: flow.step) { if flow.step == .loading { await load() } }
         .onChange(of: flow.step) { focus = flow.step }
@@ -79,34 +86,54 @@ struct SetupView: View {
         .sensoryFeedback(.impact(weight: .light), trigger: loading)
     }
 
-    private var dots: some View {
-        DotField(shape: shape, stepIndex: min(flow.step.rawValue, SetupStep.loading.rawValue), tilt: flow.step == .activity ? 0 : tilt,
-                 staggers: flow.step == .loading, waveSpeed: flow.data.waveSpeed(for: flow.step), stage: flow.step == .loading ? stage : nil)
-            .onGeometryChange(for: CGSize.self) { $0.size } action: { dotsSize = $0 }
-            // Draws at full size in the 392 pt between the title and the caption.
-            .padding(.top, -14)
-            // The activity wave swings lower than any other shape.
-            .padding(.bottom, flow.step == .activity ? 24 : flow.step == .loading ? -bottomInset : -14)
-            // The wave runs to both edges of an iPad, and the sheet takes all the space down to the choices.
-            .frame(minHeight: explained == nil ? 110 : explanationHeight, maxHeight: explained != nil ? explanationHeight : flow.step == .goal || flow.step == .loading ? .infinity : min(size.width * 392 / 402, flow.step == .activity ? .infinity : 600))
-            .geometryGroup()
-            .transaction { if reduceMotion { $0.animation = nil } }
-            .overlay {
-                if flow.step == .results, let goals {
-                    let step = explained.map { goalSteps[$0] }
-                    SetupTotal(calories: step?.calories ?? Int(goals.targetKcal), unit: step?.unit ?? "cal a day")
-                        .accessibilityFocused($focus, equals: .results)
-                        .opacity(step?.course == nil ? 1 : 0)
-                        // Waits until the dots have left the middle.
-                        .animation(step?.course == nil && !reduceMotion ? .easeOut(duration: 0.3).delay(0.45) : .easeOut(duration: 0.18), value: step?.course)
-                        .accessibilityHidden(step?.course != nil)
-                    if let course = step?.course {
-                        SetupCourse(course: course).transition(reduceMotion ? .opacity : .asymmetric(
-                            insertion: .opacity.animation(.easeOut(duration: 0.35).delay(0.6)), removal: .opacity.animation(.easeOut(duration: 0.18))))
-                    }
+    private func dots(_ rooms: [DotRoomKey.Item]) -> some View {
+        GeometryReader { proxy in
+            let area = rooms.last { $0.id == Self.ring }.map { proxy[$0.bounds] }
+            DotField(shape: shape, stepIndex: flow.step.rawValue, page: flow.step == .loading ? loading.rawValue : 0, track: track,
+                     level: flow.step == .activity ? Double(flow.data.rulerValue(for: .activity)) : 0,
+                     rooms: rooms.filter { $0.id != Self.ring }.map { .init(id: $0.id, frame: proxy[$0.bounds].insetBy(dx: $0.inset.width, dy: $0.inset.height), dim: $0.dim) },
+                     area: area ?? CGRect(origin: .zero, size: proxy.size), floor: flow.step == .loading ? 0.6 : 0.07)
+        }
+        .ignoresSafeArea()
+    }
+
+    private static let ring = "ring"
+
+    /// The large answer, or the place of the ring.
+    private var hero: some View {
+        ZStack {
+            switch flow.step {
+            case .results: ring
+            case .loading:
+                SetupLoadingWords(number: loadingNumber, title: loadingText, detail: loadingDetail)
+                    .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+                    .id(loading)
+                    .transition(textChange)
+            default: SetupHero(step: flow.step, data: $flow.data).id(flow.step).transition(textChange)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .frame(minHeight: explained == nil ? 150 : explanationHeight, maxHeight: explained != nil ? explanationHeight : min(size.width * (flow.step == .results ? 0.72 : 0.96), 600))
+        .geometryGroup()
+    }
+
+    @ViewBuilder private var ring: some View {
+        if let goals {
+            let step = explained.map { goalSteps[$0] }
+            ZStack {
+                SetupTotal(calories: step?.calories ?? Int(goals.targetKcal), unit: step?.unit ?? "cal a day")
+                    .opacity(step?.course == nil ? 1 : 0)
+                    // Waits until the dots have left the middle.
+                    .animation(step?.course == nil && !reduceMotion ? .easeOut(duration: 0.3).delay(0.45) : .easeOut(duration: 0.18), value: step?.course)
+                    .accessibilityHidden(step?.course != nil)
+                if let course = step?.course {
+                    SetupCourse(course: course).transition(reduceMotion ? .opacity : .asymmetric(
+                        insertion: .opacity.animation(.easeOut(duration: 0.35).delay(0.6)), removal: .opacity.animation(.easeOut(duration: 0.18))))
                 }
             }
-            .overlay(alignment: .top) { loadingWords }
+            .dotRoom(Self.ring, dim: 1)
+            .transition(.opacity)
+        }
     }
 
     private var goals: UserGoals? { flow.data.goalsInput.map { GoalsCalculator.calculateGoals($0, now: .now) } }
@@ -118,11 +145,10 @@ struct SetupView: View {
 
     private var shape: DotShape {
         if let explained { return goalSteps[explained].shape }
-        guard let goals else { return flow.data.dotShape(for: flow.step) }
         return switch flow.step {
-        case .loading: flow.data.dotShape(for: loading, goals: goals)
-        case .results: .ring(protein: goals.targetProtein * 4, fat: goals.targetFat * 9, carbs: goals.targetCarbs * 4)
-        default: flow.data.dotShape(for: flow.step)
+        case .loading: .sea(flow.data.sea(for: loading))
+        case .results: goals.map { .ring(protein: $0.targetProtein * 4, fat: $0.targetFat * 9, carbs: $0.targetCarbs * 4) } ?? .sea(.calm)
+        default: .sea(flow.data.sea(for: flow.step))
         }
     }
 
@@ -154,7 +180,7 @@ struct SetupView: View {
     private var loadingDetail: String? {
         guard let goals else { return nil }
         return switch loading {
-        case .answers: nil
+        case .answers: flow.data.answers[answer]
         case .rest: "From your age, sex, height and weight."
         case .week: "You chose \(flow.data.activityTitle)."
         case .target: goals.targetDetail
@@ -173,26 +199,11 @@ struct SetupView: View {
             guard elapsed < SetupLoading.duration else { break }
             let phase = SetupLoading(elapsed: elapsed)
             if phase != loading { withAnimation(change) { loading = phase } }
+            let next = min(Int(elapsed / SetupLoading.secondsPerAnswer), flow.data.answers.count - 1)
+            if next != answer { withAnimation(change) { answer = next } }
             do { try await Task.sleep(for: .milliseconds(30)) } catch { return }
         }
         move { $0.advance() }
-    }
-
-    private var stage: DotStage {
-        DotStage(width: dotsSize.width, height: dotsSize.height, wordsHeight: wordsHeight, isReading: loading == .answers)
-    }
-
-    private var loadingWords: some View {
-        ZStack(alignment: .top) {
-            if flow.step == .loading {
-                SetupLoadingWords(title: loadingText, detail: loadingDetail)
-                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { wordsHeight = $0 }
-                    .dynamicTypeSize(...DynamicTypeSize.accessibility2)
-                    .offset(y: stage.wordsTop)
-                    .id(loading)
-                    .transition(wordsChange)
-            }
-        }
     }
 
     private var caption: some View {
@@ -203,14 +214,13 @@ struct SetupView: View {
                     SetupExplanation(steps: goalSteps, index: explained, focus: $explanationFocus, textChange: textChange, show: explain)
                         .transition(textChange)
                 } else if let goals {
-                    SetupResults(goals: goals, isTight: size.height < 520) { explain(0) }
+                    SetupResults(goals: goals, path: flow.data.goalPath(for: goals, now: .now), isTight: size.height < 560) { explain(0) }
                         .transition(.asymmetric(insertion: .opacity, removal: textChange))
                 }
-            default:
-                SetupCaption(step: flow.step, data: $flow.data).id(flow.step).transition(textChange)
+            case .target: SetupPace(data: flow.data).transition(textChange)
+            default: EmptyView()
             }
         }
-        .frame(minHeight: [.health, .goal, .loading].contains(flow.step) ? 0 : captionHeight, alignment: .top)
         .frame(maxWidth: .infinity)
         .readableWidth()
     }
@@ -220,9 +230,9 @@ struct SetupView: View {
         if let ruler = flow.data.ruler(for: step), let title = step.rulerTitle {
             let value = Binding { flow.data.rulerValue(for: step) } set: {
                 // A ruler still gliding while its step fades out must not change the answer.
-                if flow.step == step { flow.data.setRulerValue($0, for: step) }
+                if flow.step == step { set($0, for: step) }
             }
-            SetupRulerControl(title: title, value: value, ruler: ruler, valueText: flow.data.spokenValue(for: step), tilt: $tilt)
+            SetupRulerControl(title: title, value: value, ruler: ruler, valueText: flow.data.spokenValue(for: step), moved: { track.move(to: $0, spacing: ruler.spacing, on: step) })
                 .id([step.rawValue, flow.data.heightUnit == .metric ? 0 : 1, flow.data.weightUnit == .metric ? 0 : 1])
                 .transition(.opacity)
         }
@@ -233,8 +243,8 @@ struct SetupView: View {
             SetupMonths(data: $flow.data).padding(.horizontal, 28).padding(.vertical, 8).readableWidth().transition(.opacity)
         } else if flow.step == .health {
             HealthConnectStep()
-                // Leaves room for the globe on a small phone.
                 .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                .dotRoom("health", dim: 0.05)
                 .padding(.horizontal, 28)
                 .padding(.vertical, 12)
                 .readableWidth()
@@ -289,10 +299,11 @@ struct SetupView: View {
                                               removal: AnyTransition(.blurReplace).animation(.easeOut(duration: 0.18)))
     }
 
-    /// The number changes first, so its words follow a little later.
-    private var wordsChange: AnyTransition {
-        reduceMotion ? .opacity : .asymmetric(insertion: AnyTransition(.blurReplace).animation(.smooth(duration: 0.35).delay(loading == .answers ? 0.12 : 0.5)),
-                                              removal: AnyTransition(.blurReplace).animation(.easeOut(duration: 0.18)))
+    /// Digits roll only when there is time to see it. During a fast drag they just count.
+    private func set(_ value: Int, for step: SetupStep) {
+        let isSlow = Date.now.timeIntervalSince(lastTick) > 0.17
+        lastTick = .now
+        withAnimation(step == .activity ? .smooth(duration: 0.3) : isSlow && !reduceMotion ? .easeOut(duration: 0.22) : nil) { flow.data.setRulerValue(value, for: step) }
     }
 
     private func move(_ change: (inout SetupFlow) -> Void) {
@@ -323,7 +334,8 @@ private extension SetupStep {
         case .goal: "What's your goal?"
         case .target: "What's your goal weight?"
         case .health: "Connect Apple Health?"
-        case .loading, .results: nil
+        case .results: "Your daily plan"
+        case .loading: nil
         }
     }
 

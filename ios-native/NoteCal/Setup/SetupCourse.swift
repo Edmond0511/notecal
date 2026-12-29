@@ -7,8 +7,7 @@ struct SetupCourse: View {
 
     var body: some View {
         GeometryReader { proxy in
-            // The same scale as `DotField`, whose frame is 28 pt taller.
-            let scale = min(proxy.size.width / 402, (proxy.size.height + 28) / 420)
+            let scale = DotField.scale(in: proxy.size)
             let reach = DotShape.courseReach, side = proxy.size.width / 2 - (reach.x + 15) * scale
             // The labels stand above the high end and below the low end.
             let high = proxy.size.height / 2 - (reach.y + 24) * scale, low = proxy.size.height / 2 + (reach.y + 24) * scale

@@ -14,6 +14,21 @@ extension OnboardingData {
         }
     }
 
+    var sexTitle: String {
+        switch sex {
+        case .female: "Female"
+        case .male: "Male"
+        case .other, nil: "Other"
+        }
+    }
+
+    /// Shown one after another while the plan is calculated.
+    var answers: [String] {
+        let height = rulerText(for: .height) + (heightUnit == .metric ? " cm" : "")
+        return ["\(sexTitle), \(rulerText(for: .age))", "\(height), \(rulerText(for: .weight)) \(weightUnitLabel)", activityTitle,
+                goal == .maintain ? "Maintain your weight" : weightToGo.replacing(/^(.+) to (gain|lose)$/) { "\($0.2.capitalized) \($0.1)" }]
+    }
+
     var weightToGo: String {
         let amount = abs(targetWeight - rulerValue(for: .weight))
         let unit = amount == 1 && weightUnit == .imperial ? "lb" : weightUnitLabel

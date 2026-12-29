@@ -4,20 +4,21 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>NoteCal · The simplest way to track calories</title>
-    <meta name="description" content="Write what you ate and the calories appear beside it. NoteCal is a calorie tracker for iPhone that works like a note." />
+    <meta name="description" content="NoteCal is a calorie tracker for iPhone. As easy as writing a note." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="icon" type="image/png" href="/favicon.png" />
     <link rel="shortcut icon" href="/favicon.ico" />
     <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />
     <meta name="theme-color" content="#F2F2F7" />
     <meta property="og:title" content="NoteCal · The simplest way to track calories" />
-    <meta property="og:description" content="Write what you ate and the calories appear beside it. NoteCal is a calorie tracker for iPhone that works like a note." />
+    <meta property="og:description" content="NoteCal is a calorie tracker for iPhone. As easy as writing a note." />
     <meta property="og:type" content="website" />
     <meta property="og:image" content="assets/icon.png" />
 
     <link rel="stylesheet" href="styles.css" />
+    <script src="assets/ripples.js" defer></script>
   </head>
-  <body class="home">
+  <body class="site">
     <header class="nav">
       <div class="shell nav__inner">
         <a href="index.html" class="wordmark">
@@ -29,114 +30,62 @@
           <span>NoteCal</span>
         </a>
         <nav class="nav__links" aria-label="Primary">
-          <a href="privacy.html">Privacy Policy</a>
-          <a href="terms.html">Terms of Service</a>
+          <a href="privacy.html">Privacy</a>
+          <a href="terms.html">Terms</a>
           <a class="button button--small" href="https://apps.apple.com/us/app/notecal-calorie-tracker/id6758743307">Download</a>
         </nav>
       </div>
     </header>
 
     <main>
-      <section class="intro">
-        <div class="intro__copy">
+      <section class="hero">
+        <canvas class="ripples" data-ripples="hero" aria-hidden="true"></canvas>
+        <div class="hero__copy" data-clear>
           <h1 class="headline headline--large">The simplest way to track calories.</h1>
-          <p class="lead">Write what you ate. The calories appear beside it.</p>
+          <p class="lead">As easy as writing a note.</p>
           <a class="button" href="https://apps.apple.com/us/app/notecal-calorie-tracker/id6758743307">Download for iPhone</a>
         </div>
-        <div class="crop crop--intro">
-          <img class="phone" src="assets/phone-home.webp" alt="NoteCal home screen: a day of food written as notes, with calories beside each line." width="960" height="1963" />
-        </div>
+        <img class="phone" src="assets/phone-home.webp" alt="NoteCal home screen: a day of food written as notes, with calories beside each line." data-source width="960" height="1963" />
       </section>
 
       <section class="feature feature--reverse">
         <div class="feature__copy">
-          <h2 class="headline">Snap a photo, get the calories.</h2>
-          <p class="lead">One picture of your plate is enough. Check it, then tap Add.</p>
+          <h2 class="headline">Snap a photo.</h2>
+          <p class="lead">Calories and macros from one picture.</p>
         </div>
-        <div class="crop">
-          <img class="phone" src="assets/phone-snap.webp" alt="A photo of a salmon bowl with its calories and macros, ready to add." width="960" height="1963" loading="lazy" />
-        </div>
+        <img class="phone" src="assets/phone-snap.webp" alt="A photo of a salmon bowl with its calories and macros, ready to add." width="960" height="1963" loading="lazy" />
       </section>
 
       <section class="voice">
-        <h2 class="headline headline--large">Hold the button. Say what you ate.</h2>
-        <div class="wave" aria-hidden="true">
-            <span style="height: 18%; animation-delay: -0.0s"></span>
-            <span style="height: 34%; animation-delay: -1.4s"></span>
-            <span style="height: 60%; animation-delay: -0.5s"></span>
-            <span style="height: 42%; animation-delay: -1.9s"></span>
-            <span style="height: 78%; animation-delay: -1.0s"></span>
-            <span style="height: 100%; animation-delay: -0.1s"></span>
-            <span style="height: 66%; animation-delay: -1.5s"></span>
-            <span style="height: 48%; animation-delay: -0.6s"></span>
-            <span style="height: 86%; animation-delay: -2.0s"></span>
-            <span style="height: 58%; animation-delay: -1.1s"></span>
-            <span style="height: 92%; animation-delay: -0.2s"></span>
-            <span style="height: 70%; animation-delay: -1.6s"></span>
-            <span style="height: 38%; animation-delay: -0.7s"></span>
-            <span style="height: 64%; animation-delay: -2.1s"></span>
-            <span style="height: 96%; animation-delay: -1.2s"></span>
-            <span style="height: 74%; animation-delay: -0.3s"></span>
-            <span style="height: 44%; animation-delay: -1.7s"></span>
-            <span style="height: 80%; animation-delay: -0.8s"></span>
-            <span style="height: 54%; animation-delay: -2.2s"></span>
-            <span style="height: 30%; animation-delay: -1.3s"></span>
-            <span style="height: 62%; animation-delay: -0.4s"></span>
-            <span style="height: 40%; animation-delay: -1.8s"></span>
-            <span style="height: 22%; animation-delay: -0.9s"></span>
-        </div>
-        <p class="lead">Your speech becomes text on your iPhone. The audio is never saved or sent.</p>
+        <h2 class="headline">Or just say it.</h2>
+        <canvas class="voice__wave" data-ripples="voice" aria-hidden="true"></canvas>
+        <p class="lead">The audio stays on your iPhone.</p>
       </section>
 
       <section class="feature">
         <div class="feature__copy">
-          <h2 class="headline">See what is behind each number.</h2>
-          <p class="lead">The portion, the source and how sure NoteCal is. Change anything that looks off.</p>
+          <h2 class="headline">Check any number.</h2>
+          <p class="lead">See the portion and the source. Change what looks off.</p>
         </div>
-        <div class="crop">
-          <img class="phone" src="assets/phone-details.webp" alt="Nutrition details for grilled salmon and rice, with the source of each number." width="960" height="1963" loading="lazy" />
-        </div>
+        <img class="phone" src="assets/phone-details.webp" alt="Nutrition details for grilled salmon and rice, with the source of each number." width="960" height="1963" loading="lazy" />
       </section>
 
       <section class="progress">
-        <h2 class="headline headline--large">Your day, your month, your trend.</h2>
+        <h2 class="headline">See how you are doing.</h2>
         <div class="progress__phones">
           <img class="phone" src="assets/phone-progress.webp" alt="Daily progress with calorie and macro rings." width="960" height="1963" loading="lazy" />
           <img class="phone" src="assets/phone-calendar.webp" alt="Month calendar with a goal ring around each day." width="960" height="1963" loading="lazy" />
           <img class="phone" src="assets/phone-weight.webp" alt="Weight trend over the last 30 days." width="960" height="1963" loading="lazy" />
         </div>
-      </section>
-
-      <section class="more" aria-label="More features">
-        <div>
-          <h3 class="more__title">Meals you repeat</h3>
-          <p class="more__text">Save them once and add them again in a tap.</p>
-        </div>
-        <div>
-          <h3 class="more__title">Barcodes</h3>
-          <p class="more__text">Scan the packet and check the label.</p>
-        </div>
-        <div>
-          <h3 class="more__title">Water</h3>
-          <p class="more__text">Type an amount and it counts toward your day.</p>
-        </div>
-        <div>
-          <h3 class="more__title">Apple Health</h3>
-          <p class="more__text">Share nutrition and weight, if you choose to.</p>
-        </div>
-        <div>
-          <h3 class="more__title">Reminders</h3>
-          <p class="more__text">Pick the meal times you want a nudge for.</p>
-        </div>
-        <div>
-          <h3 class="more__title">No signal</h3>
-          <p class="more__text">Keep writing. Lines fill in when you are back online.</p>
-        </div>
+        <p class="progress__more">Barcodes, saved meals, water, reminders and Apple Health are in there too.</p>
       </section>
 
       <section class="closing">
-        <h2 class="headline headline--large">Your next meal is one line away.</h2>
-        <a class="button" href="https://apps.apple.com/us/app/notecal-calorie-tracker/id6758743307">Download for iPhone</a>
+        <canvas class="ripples" data-ripples="closing" aria-hidden="true"></canvas>
+        <div class="closing__copy" data-clear data-source>
+          <h2 class="headline">Start with your next meal.</h2>
+          <a class="button" href="https://apps.apple.com/us/app/notecal-calorie-tracker/id6758743307">Download for iPhone</a>
+        </div>
       </section>
     </main>
 

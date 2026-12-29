@@ -350,9 +350,10 @@ const bar = { ...banana, name: "Bar", kind: "packaged" };
 test("the next best match is tried when the first fails the checks", async () => {
   const best = async (ids: unknown, rows = [richRow]) => (await run([bar], { picks: ranked(ids), rows, hits: [barHit] })).items[0];
   const second = await best(["usda:7", "off:123"]);
-  assert.deepEqual([second.source, second.macros.kcal, second.confidence], ["OFF", 106, 0.85]);
+  assert.deepEqual([second.source, second.macros.kcal, second.confidence], ["OFF", 99, 0.85]);
   assert.match(second.reasoning.dataSource, /^\[Open Food Facts\]\([^ ]+\)$/);
-  assert.equal((await best(["usda:999", null, "off:123"])).source, "OFF");
+  const known = await best(["usda:999", null, "off:123"]);
+  assert.deepEqual([known.source, known.macros.kcal], ["OFF", 99]);
   assert.equal((await best(["usda:7", "usda:7", "off:123"])).source, "OFF");
   assert.equal((await best(["usda:1", "usda:2", "usda:3", "off:123"])).source, "ai-estimate");
   for (const ids of [[], null, undefined, "off:123", {}]) assert.equal((await best(ids)).source, "ai-estimate");
@@ -367,6 +368,19 @@ test("each match in the list gets its own portion", async () => {
   const fatSecret = [{ food_id: "77", food_name: "Bar", servings: { serving } }];
   const [item] = (await run([bar], { picks: ranked(["usda:7", "fs:77"], "same", 150), rows: [richRow], fatSecret })).items;
   assert.deepEqual([item.source, item.qty, item.macros.kcal], ["FatSecret", 110, 100]);
+});
+
+test("picked grams for a rejected first match are not used for the next one", async () => {
+  const branded = (servingSize: number, servingSizeUnit: string, kcal: number) =>
+    ({ ...usdaRow, dataType: "Branded", servingSize, servingSizeUnit, foodNutrients: [{ nutrientId: 1008, value: kcal }] });
+  const weighed = (grams: number) => [{ food_id: "77", food_name: "Bar", servings: { serving: {
+    serving_id: "1", serving_description: "1 serving", metric_serving_amount: String(grams), metric_serving_unit: "g", calories: "220", protein: "20", fat: "8", carbohydrate: "17",
+  } } }];
+  for (const [grams, row, picked] of [[60, branded(90, "g", 20), 90], [100, branded(142, "ml", 15), 142]] as const) {
+    const food = { ...bar, amount: "1 serving", grams, macros: { ...macros, kcal: 220 } };
+    const [item] = (await run([food], { picks: ranked(["usda:7", "fs:77"], "same", picked), rows: [row], fatSecret: weighed(grams) })).items;
+    assert.deepEqual([item.source, item.qty, item.macros.kcal], ["FatSecret", grams, 220]);
+  }
 });
 
 test("a close match has no second choice, and a brand still never uses one", async () => {

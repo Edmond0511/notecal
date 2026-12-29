@@ -150,10 +150,13 @@ export async function resolveFoods(
         const isClose = pick.match === "close";
         if (!food || matches.has(food) || (isClose && food.brand)) continue;
         const rejected: string[] = [];
-        for (const id of new Set(list(pick.ids).slice(0, isClose ? 1 : MAX_PICKS))) {
+        const ids = list(pick.ids).slice(0, isClose ? 1 : MAX_PICKS);
+        for (const id of new Set(ids)) {
           const candidate = candidates?.find((c) => c.id === id);
           if (!candidate) continue;
-          const match = check(candidate, food, eatenGrams(food, candidate, amount(pick.grams, 50_000)), isClose);
+          // The picked grams fit the first id's serving and unit only.
+          const picked = id === ids[0] ? amount(pick.grams, 50_000) : undefined;
+          const match = check(candidate, food, eatenGrams(food, candidate, picked), isClose);
           if (match) {
             matches.set(food, match);
             break;

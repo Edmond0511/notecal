@@ -1,7 +1,7 @@
 import { stripLinks } from "../strip-links.ts";
 import { given, UNSURE_CAP } from "./confidence.ts";
 import { CORRECTION_PROMPT } from "./prompts.ts";
-import { type Item, mentionsWeight, parseFoods, resolveFoods, scaleItem, type Services, SPLIT_MS, TOTAL_MS, withStated } from "./resolve.ts";
+import { type Item, mentionsWeight, parseFoods, resolveFoods, roundMacros, scaleItem, type Services, SPLIT_MS, TOTAL_MS, withStated } from "./resolve.ts";
 import type { Macros, Stated } from "./types.ts";
 
 export interface Correction {
@@ -55,7 +55,7 @@ export async function correctFood(
     return {
       data: {
         ...unchanged,
-        correctedMacros: withStated(scaleItem(macros, newAmount / qty), food.stated),
+        correctedMacros: roundMacros(withStated(scaleItem(macros, newAmount / qty), food.stated)),
         correctedQty: newAmount,
         explanation,
         reasoning: {

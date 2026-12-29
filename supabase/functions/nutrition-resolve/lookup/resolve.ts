@@ -455,7 +455,7 @@ export function scaleItem(macros: ItemMacros, factor: number): ItemMacros {
   return roundMacros(Object.fromEntries(given.map(([key, value]) => [key, value * factor])) as unknown as ItemMacros);
 }
 
-function roundMacros(macros: ItemMacros): ItemMacros {
+export function roundMacros(macros: ItemMacros): ItemMacros {
   const whole = ["kcal", "sodium", "potassium", "water"];
   return Object.fromEntries(
     Object.entries(macros).map(([key, value]) => [key, round(value, whole.includes(key) ? 0 : 1)]),

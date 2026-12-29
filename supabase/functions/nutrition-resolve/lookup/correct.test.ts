@@ -101,3 +101,9 @@ test("a new restaurant item uses its own serving unless the feedback gives a wei
     assert.deepEqual([data.correctedQty, data.correctedMacros.kcal], [400, kcal], feedback);
   }
 });
+
+test("a new amount with typed calories returns rounded numbers", async () => {
+  const answer = { change: "amount", newAmount: 150, foods: [{ ...fried, stated: { kcal: 257 } }] };
+  const { data } = await run(answer, { feedback: "150g, 257 calories" });
+  assert.deepEqual(data.correctedMacros, { kcal: 257, protein: 12.9, fat: 5.1, carbs: 38.6 });
+});

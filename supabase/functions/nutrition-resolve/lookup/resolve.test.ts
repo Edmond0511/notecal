@@ -85,6 +85,8 @@ test("what a source lacks is estimated for the matched amount", async () => {
   assert.deepEqual([partial.kcal, partial.protein, partial.carbs, partial.potassium], [132, 1.6, 29, 528]);
   const diet = await resolve([[1008, 5]], { ...banana, macros: { ...macros, kcal: 1, sodium: 40 } });
   assert.deepEqual([diet.kcal, diet.sodium], [8, 60]);
+  const typed = (await run([{ ...banana, stated: { kcal: 200 } }], { picks: pick("usda:7", 165), entry: "banana 200 calories" })).items[0].macros;
+  assert.deepEqual([typed.kcal, typed.potassium], [200, 800]);
 });
 
 test("a typed weight or volume beats the picked grams", async () => {

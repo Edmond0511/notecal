@@ -31,7 +31,7 @@ test("fills only what the page lacks, scaled to its calories", () => {
 test("a row must be the same item", () => {
   for (const name of ["Big Stack with Cheese", "Stack", "Double Big Stack", ""]) assert.equal(fill([{ name }]).id, undefined, name);
   assert.equal(fill([{ name: "Big Stacks®" }]).id, "fs:1");
-  assert.equal(fill([{}], { brand: null }).id, undefined);
+  assert.equal(fill([{}], { name: "Big Stack", brand: null }).id, undefined);
   assert.equal(fill([{ name: "寿司" }], { name: "拉面" }).id, undefined);
   for (const [kcal, id] of [[494, undefined], [495, "fs:1"], [605, "fs:1"], [606, undefined]] as const) {
     assert.equal(fill([{ macros: { ...row.macros, kcal } }]).id, id, `${kcal} kcal`);

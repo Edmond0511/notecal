@@ -29,6 +29,13 @@ struct EntryPillTests {
         }
     }
 
+    @Test func onlyFinishedEntriesLoseTheirFiller() {
+        for (status, food) in [(EntryStatus.ok, "2 eggs"), (.pending, nil), (.error, nil)] {
+            let typed = entry("1", "- i had 2 eggs", status)
+            #expect(EntryPill.pills(for: typed.rawText, entries: [typed], isOnline: true).first?.withoutFiller == food)
+        }
+    }
+
     @Test func resolvedText() {
         #expect(content(entry("1", "egg", kcal: 70.4)) == .calories("70 cal"))
         #expect(content(entry("1", "water", kcal: 0, water: 250)) == .water("250ml"))

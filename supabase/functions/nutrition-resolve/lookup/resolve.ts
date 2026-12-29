@@ -274,6 +274,7 @@ function check(found: Candidate, food: LookupFood, grams: number, isClose = fals
 
 function agrees(row: Candidate, { candidate, grams, scaled, agreeing = [] }: Match, food: LookupFood): boolean {
   if (isGeneralMatch(food, candidate) || !fitsBrand(row, food.brand)) return false;
+  if (candidate.basis === "item" && hasWeight(food)) return false;
   if ([candidate, ...agreeing].some(({ tier }) => tier === row.tier)) return false;
   // Items and weights are compared through the serving size, since the grams may be a guess.
   const items = candidate.basis === "item" ? food.count : grams / (candidate.servingGrams || Infinity);

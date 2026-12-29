@@ -718,3 +718,11 @@ test("an agreeing source never pushes out another food's own source", async () =
   assert.equal(hosts.length, 4);
   for (const host of ["fdc.nal.usda.gov", "www.one.com", "www.two.com"]) assert.ok(hosts.includes(host), host);
 });
+
+test("a typed weight is not compared with an item of unknown weight", async () => {
+  const typed = { amount: "75g", grams: 75, macros: { ...acmeBar.macros, kcal: 300 } };
+  const item = await agreeing({ ids: ["fs:77", "usda:7", "off:123"], grams: 75 }, typed);
+  assert.equal(item.links, fsLink);
+  assert.doesNotMatch(item.why, /about the same calories/);
+  assert.equal((await agreeing({ ids: ["usda:7", "off:123"], grams: 75 }, typed)).links, `${usdaLink} ${offLink}`);
+});

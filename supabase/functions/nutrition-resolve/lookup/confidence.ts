@@ -28,6 +28,7 @@ export function confidenceAnalysis(reasons: Reasons): string {
 
 function numbers({ food, isWater, match }: Reasons): string {
   if (isWater) return "Plain water has no calories.";
+  if (!match && Object.keys(food.stated ?? {}).length === 4) return "";
   if (!match) return "No database match was used, so the AI estimated these numbers.";
   const { candidate, source, isGeneral, isClose } = match;
   const row = `“${candidate.name.replace(/\s+/g, " ").trim().slice(0, 80)}” in ${source}`;

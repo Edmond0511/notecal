@@ -426,3 +426,10 @@ test("a weight does not confirm calories", async () => {
   for (const entry of ["100 calories", "100cal", "100 large wrap", "100g wrap, 100 kcal", "wrap 100"]) assert.equal(await kcal(entry, { kcal: 100 }), 100, entry);
   assert.equal((await run([{ ...wrap, stated: { protein: 30 } }], { rows: [], entry: "wrap 30g protein" })).items[0].macros.protein, 30);
 });
+
+test("the AI is not credited when every number was typed", async () => {
+  const why = async (stated: object) =>
+    (await run([{ ...wrap, stated }], { rows: [], entry: "wrap 450 cal 30p 10f 40c" })).items[0].reasoning.confidenceAnalysis;
+  assert.match(await why({ kcal: 450, protein: 30, fat: 10, carbs: 40 }), /^You gave the calories, protein, fat and carbs\. You gave no amount/);
+  assert.match(await why({ kcal: 450, protein: 30, fat: 10 }), /^No database match was used.* You gave the calories, protein and fat\./);
+});

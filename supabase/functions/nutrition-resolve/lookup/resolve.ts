@@ -84,11 +84,12 @@ interface Food extends LookupFood {
   item: Item;
 }
 
-interface Match {
+export interface Match {
   candidate: Candidate;
   grams: number;
   scaled: Macros;
   isClose?: boolean;
+  filled?: { candidate: Candidate; keys: (keyof Macros)[] };
 }
 
 export async function resolveFood(

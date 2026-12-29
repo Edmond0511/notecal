@@ -190,8 +190,9 @@ export async function resolveFoods(
     console.warn(`[Lookup] AI estimate used: ${reason}, kind=${food.kind}, site=${food.brandDomain}, candidates=${found}`);
   }
 
-  const hosts = [...new Set([...matches.values()].flatMap(({ candidate, filled }) =>
-    [candidate, ...(filled ? [filled.candidate] : [])].map(({ url }) => new URL(url).host)))].slice(0, MAX_SOURCES);
+  const found = [...matches.values()];
+  const sources = [...found.map(({ candidate }) => candidate), ...found.flatMap(({ filled }) => filled?.candidate ?? [])];
+  const hosts = [...new Set(sources.map(({ url }) => new URL(url).host))].slice(0, MAX_SOURCES);
   if (hosts.length > 0) {
     services.onSources(await Promise.all(hosts.map(async (host) => ({
       host,
@@ -358,11 +359,14 @@ function link(name: string, { url }: Candidate): string {
   return `[${name}](${url.replaceAll("(", "%28").replaceAll(")", "%29")})`;
 }
 
-function estimateFactor({ estimate, stated, grams }: Food, { macros }: Candidate, eaten: number, kcal: number): number {
+function estimateFactor({ estimate, stated, grams }: Food, { basis, macros }: Candidate, eaten: number, kcal: number): number {
   if (stated?.kcal !== undefined) return 1;
   const isPartial = [macros.protein, macros.fat, macros.carbs].includes(undefined);
   // Near zero, a calorie ratio would multiply the sodium of a diet drink.
-  return isPartial && Math.min(kcal, estimate.kcal) >= 15 ? kcal / estimate.kcal : eaten / grams;
+  const byCalories = Math.min(kcal, estimate.kcal) >= 15 ? kcal / estimate.kcal : null;
+  // An item's grams come from the page and the estimate's from a guess, so their ratio means nothing.
+  if (basis === "item") return byCalories ?? 1;
+  return (isPartial ? byCalories : null) ?? eaten / grams;
 }
 
 function letters(text: string): string {

@@ -89,6 +89,22 @@ test("what a source lacks is estimated for the matched amount", async () => {
   assert.deepEqual([typed.kcal, typed.potassium], [200, 800]);
 });
 
+test("a wrong weight guess does not change what a per-item page lacks", async () => {
+  const resolve = async (guess: object, panel: string) => {
+    const pages = { ...burgerSite, "https://www.burgerhut.com/menu/big-stack": `<p>${panel}</p>` };
+    return (await run([{ ...burger, count: 1, ...guess }], { pages })).items[0];
+  };
+  const estimate = { ...burger.macros, kcal: 500, sodium: 1000 };
+  const table = (grams: number, kcal: number) =>
+    `Per portion (${grams}g) Per 100g Energy ${kcal}kcal 1kcal Protein 26g 1g Fat 28g 1g Carbohydrate 44g 1g`;
+  const light = await resolve({ grams: 150, macros: estimate }, table(300, 550));
+  assert.deepEqual([light.qty, light.macros.kcal, light.macros.sodium], [300, 550, 1100]);
+  const heavy = await resolve({ grams: 300, macros: estimate }, table(210, 510));
+  assert.deepEqual([heavy.qty, heavy.macros.sodium], [210, 1020]);
+  const drink = await resolve({ grams: 300, macros: { ...macros, kcal: 2, sodium: 40 } }, "Per portion (500g) Per 100g Energy 5kcal 1kcal");
+  assert.deepEqual([drink.source, drink.qty, drink.macros.kcal, drink.macros.sodium], ["brand", 500, 5, 40]);
+});
+
 test("a typed weight or volume beats the picked grams", async () => {
   const written = ["110g", "110 grams", "0.11 kg", "3.9 oz", "3,9 ounces", "1/4 lb", "½ pound", "110ml", "110 mL", "0.11 l", "3.7 fl oz", "3.7 fl. oz", "x2 55g", "2 x 55g", "2x55 g",
     "about 110g", "around 110 g", "approx. 110g", "~110g", "3.9-oz", "11 cl", "1.1 dl", "⅓ lb", "⅔ lb", "110g cooked", "4 oz raw", "110 g dry", "110g uncooked", "55g x2", "~55g cooked x 2"];
@@ -367,6 +383,18 @@ test("FatSecret fills what the page leaves out, without another AI call", async 
     "https://www.burgerhut.com/menu/big-stack": "<p>Big Stack has 550 calories and 26 g of protein</p>" }, fatSecret: [stackRow], entry: "2 big stacks 1000 calories 50g fat" })).items[0];
   assert.deepEqual([typed.macros.kcal, typed.macros.protein, typed.macros.fat, typed.macros.carbs, typed.macros.sodium], [1000, 47.3, 50, 80, 1800]);
   assert.match(typed.reasoning.confidenceAnalysis, /The carbs and sodium came from .* You gave the calories and fat\./);
+});
+
+test("FatSecret never pushes out another food's source", async () => {
+  const names = ["one", "two", "three", "four"];
+  const foods = names.map((name) => ({ ...burger, name: "Big Stack", brand: name, brandDomain: `${name}.com` }));
+  const pages = Object.fromEntries(names.flatMap((name) => {
+    const page = `https://www.${name}.com/menu/big-stack`;
+    return [[`https://www.${name}.com/sitemap.xml`, `<loc>${page}</loc>`], [page, "<p>Big Stack has 550 calories</p>"]];
+  }));
+  const { items, events } = await run(foods, { pages, fatSecret: [{ ...stackRow, brand_name: "One" }] });
+  assert.match(items[0].reasoning.dataSource, /FatSecret/);
+  assert.deepEqual(events[0].map(({ host }) => host).sort(), names.map((name) => `www.${name}.com`).sort());
 });
 
 test("a failed, useless or late FatSecret answer keeps the page match and does not hold up the pick", async (t) => {

@@ -82,26 +82,19 @@ private struct PaywallContent: View {
         GeometryReader { page in
             ScrollView {
                 VStack(spacing: 0) {
-                    Text("A healthier you\nstarts today.")
-                        .font(.largeTitle.bold())
-                        .fixedSize(horizontal: false, vertical: true)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal, 24)
-                        .padding(.top, 12)
-                        .readableWidth()
-                        .accessibilityAddTraits(.isHeader)
                     Color.clear
                         .frame(minHeight: 64, maxHeight: .infinity)
                         .background {
-                            StillWater(isRippling: plans.phase != .unavailable, overhang: 240).padding(.top, -240)
+                            // Runs up behind the navigation bar and off the top of the screen.
+                            StillWater().padding(.top, -240).padding(.bottom, -24)
                         }
                         .zIndex(-1)
-                    VStack(spacing: 24) {
+                    VStack(alignment: .leading, spacing: 20) {
+                        brand
                         features
-                        planSection
+                        planSection.padding(.top, 12)
                     }
                     .padding(.horizontal, 24)
-                    .padding(.top, 12)
                     .padding(.bottom, 12)
                     .readableWidth()
                     if typeSize.isAccessibilitySize { bottomBar }
@@ -117,19 +110,28 @@ private struct PaywallContent: View {
         .sensoryFeedback(.selection, trigger: selection)
     }
 
+    private var brand: some View {
+        HStack(spacing: 10) {
+            Text("NoteCal").font(.largeTitle.bold()).lineLimit(1).minimumScaleFactor(0.5)
+            ProBadge(height: 32, relativeTo: .largeTitle)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
+    }
+
     private var features: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            feature("Type, talk or snap a photo") { Image(systemName: "pencil") }
-            feature("Save the meals you repeat") { Image(systemName: "bookmark") }
-            feature("In sync on every device") { SettingsIcon.cloud }
+        VStack(alignment: .leading, spacing: 14) {
+            feature("Type, talk or snap a photo", icon: "pencil")
+            feature("Search thousands of foods and brands", icon: "magnifyingglass")
+            feature("Save the meals you repeat", icon: "bookmark")
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private func feature(_ title: String, @ViewBuilder icon: () -> some View) -> some View {
+    private func feature(_ title: String, icon: String) -> some View {
         HStack(spacing: 12) {
-            icon().font(.title3).frame(width: iconWidth).accessibilityHidden(true)
-            Text(title)
+            Image(systemName: icon).font(.title3).foregroundStyle(.secondary).frame(width: iconWidth).accessibilityHidden(true)
+            Text(title).fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -164,20 +166,19 @@ private struct PaywallContent: View {
     }
 
     private var bottomBar: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: 0) {
             if plans.phase == .unavailable {
                 PrimaryButton(title: "Try Again", isBusy: isRetrying, action: retry)
             } else {
-                VStack(spacing: 2) {
-                    Text(plans.summary(for: plan)).fontWeight(.semibold)
-                    Text(PaywallPlans.terms).foregroundStyle(.secondary)
-                }
-                .font(.footnote)
-                .multilineTextAlignment(.center)
-                .opacity(plans.phase == .ready ? 1 : 0)
-                .accessibilityHidden(plans.phase != .ready)
                 PrimaryButton(title: plans.callToAction(for: plan), isBusy: isPurchasing, action: purchase)
                     .disabled(plans.package(for: plan) == nil)
+                Text(plans.summary(for: plan))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .padding(.top, 12)
+                    .opacity(plans.phase == .ready ? 1 : 0)
+                    .accessibilityHidden(plans.phase != .ready)
             }
             let links = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 0)) : AnyLayout(HStackLayout(spacing: 0))
             links {

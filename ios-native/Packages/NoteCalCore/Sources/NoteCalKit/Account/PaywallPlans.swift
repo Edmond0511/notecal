@@ -44,11 +44,9 @@ public struct PaywallPlans: Equatable, Sendable {
     }
 
     /// App Review guideline 3.1.2(a) requires price, period, renewal and cancellation next to the button.
-    public static let terms = "NoteCal Pro auto-renews. Cancel anytime."
-
     public func summary(for plan: Plan) -> String {
-        guard plan == .yearly else { return "\(monthlyPrice)/month" }
-        return trialLabel.map { "\($0), then \(yearlyPrice)/year" } ?? "\(yearlyPrice)/year"
+        guard plan == .yearly else { return "Renews at \(monthlyPrice)/month until canceled" }
+        return (trialLabel.map { "\($0), then renews" } ?? "Renews") + " at \(yearlyPrice)/year until canceled"
     }
 
     public func callToAction(for plan: Plan) -> String {

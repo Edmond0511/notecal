@@ -1,81 +1,84 @@
 import SwiftUI
 
-/// The water of the goal setup's "Reading your answers", held still. Flat when `isRippling` is false.
+/// One frame of the goal setup's endless dot sea: rings rolling in from the left edge, fading toward the horizon.
 struct StillWater: View {
-    let isRippling: Bool
-    /// How far the canvas reaches above the gap it fills, where only a trace of the rings shows.
-    let overhang: Double
+    private static let phase = 2.04, amplitude = 28.0, strength = 0.56
+    private static let turn = (cos: cos(0.12), sin: sin(0.12))
+    private static let pitch = (cos: cos(0.72), sin: sin(0.72))
 
-    private static let shades = 12, fades = 8
-    private static let pitch = (cos: cos(1.02), sin: sin(1.02))
-    private static let turn = (cos: cos(0.42), sin: sin(0.42))
-    private static let center = SIMD2(30.0, -10.0)
-    /// Rings from one spot, oldest and widest last. Older ones are made stronger so they still show.
-    private static let rings: [(age: Double, strength: Double)] = [(0.8, 0.8), (1.8, 1.7), (2.8, 3), (3.8, 5), (4.8, 8)]
-    private static let far = Color(light: Color(.systemGray2), dark: Color(.systemGray4))
+    private struct Dot {
+        let frame: CGRect
+        let depth: Double
+        let opacity: Double
+    }
 
     var body: some View {
         Canvas { context, size in
-            for (index, path) in paths(in: size).enumerated() where !path.isEmpty {
-                let depth = Double(index / Self.fades) / Double(Self.shades - 1)
-                context.opacity = Double(index % Self.fades + 1) / Double(Self.fades)
-                context.fill(path, with: .color(Self.far.mix(with: .primary, by: depth, in: .device)))
+            for dot in dots(in: size) {
+                context.opacity = dot.opacity
+                context.fill(Path(ellipseIn: dot.frame), with: .color(Color(.systemGray2).mix(with: .primary, by: dot.depth, in: .device)))
             }
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
 
-    private func paths(in size: CGSize) -> [Path] {
-        var paths = Array(repeating: Path(), count: Self.shades * Self.fades)
-        let scale = min(max(size.width / 402, 1), 2), spacing = 17.0, reach = Int(1300 / spacing)
-        let middle = SIMD2(size.width / 2, overhang + (size.height - overhang) * 0.42)
-        for column in -reach...reach {
-            for row in -reach...reach {
-                let a = Double(column) * spacing, b = Double(row) * spacing
-                let spot = SIMD2(a * Self.turn.cos - b * Self.turn.sin, a * Self.turn.sin + b * Self.turn.cos)
-                // Nearer than this, the dots would pass behind the eye.
-                guard spot.y > -560 else { continue }
-                let height = isRippling ? Self.height(at: spot) : 0
-                let z = spot.y * Self.pitch.cos - height * Self.pitch.sin, near = 640 / (640 + z)
-                let x = middle.x + spot.x * near * scale
-                let y = middle.y - (height * Self.pitch.cos + spot.y * Self.pitch.sin) * near * scale
-                guard x > -6, x < size.width + 6, y > -6, y < size.height + 6 else { continue }
-                let fade = fade(at: y, bottom: size.height)
-                guard fade > 0.04 else { continue }
-                // Crests are dark and large, hollows pale and small.
-                let depth = min(max(0.36 - z / 900 + height / 23 * 0.62, 0), 1)
-                let diameter = 7.2 * (0.58 + 0.46 * depth) * scale * (0.55 + 0.45 * fade) * min(max(near, 0.6), 1.15)
-                let shade = Int((depth * Double(Self.shades - 1)).rounded()), step = max(Int((fade * Double(Self.fades)).rounded()), 1) - 1
-                paths[shade * Self.fades + step].addEllipse(in: CGRect(x: x - diameter / 2, y: y - diameter / 2, width: diameter, height: diameter))
+    private func dots(in size: CGSize) -> [Dot] {
+        var dots: [Dot] = []
+        let scale: Double = min(max(size.width / 402, 1), 2), halfWidth: Double = size.width / scale / 2
+        var z = -470.0
+        while z < 1500 {
+            let spread: Double = 1 + (z < 0 ? 0.7 : 1) * z / 640
+            let reach: Double = halfWidth * spread + abs(z) * 0.24 + 95
+            let columns = Int(reach / 21) + 1
+            for column in -columns...columns {
+                let thinning = Self.thinning(column: column, z: z)
+                guard thinning > 0.02 else { continue }
+                if let dot = Self.dot(x: Double(column) * 21, z: z, thinning: thinning, scale: scale, in: size) { dots.append(dot) }
             }
+            z += 17 * (1 + max(z, 0) / 380)
         }
-        return paths
+        return dots
     }
 
-    private func fade(at y: Double, bottom: Double) -> Double {
-        (0.1 + 0.9 * Self.ease(y, from: overhang, to: overhang + 40)) * (1 - Self.ease(y, from: bottom - 68, to: bottom))
+    /// Far away, most columns melt out so the horizon never gets crowded.
+    private static func thinning(column: Int, z: Double) -> Double {
+        if !column.isMultiple(of: 2) { return 1 - ease(z, from: 200, to: 460) }
+        return column.isMultiple(of: 4) ? 1 : 1 - ease(z, from: 760, to: 1100)
+    }
+
+    private static func dot(x: Double, z: Double, thinning: Double, scale: Double, in size: CGSize) -> Dot? {
+        let distance = hypot(x + 330, z * 1.15)
+        let wave = sin(distance * 0.036 - phase * 1.25) * min(max(1.15 - distance / 1300, 0.5), 1)
+        let crest = ease(wave, from: -0.55, to: 0.95)
+        let sweep = (x + z * 0.35 - 3.8) / 150, light = 0.8 * exp(-sweep * sweep)
+
+        let across = x * turn.cos + z * turn.sin, away = z * turn.cos - x * turn.sin, height = wave * amplitude
+        let depth: Double = away * pitch.cos - height * pitch.sin, rise: Double = height * pitch.cos + away * pitch.sin
+        guard depth > -600 else { return nil }
+        let near: Double = 640 / (640 + depth), above: Double = 120 + rise * near
+        let spot = CGPoint(x: size.width / 2 + across * near * scale, y: size.height - above * scale)
+        guard CGRect(origin: .zero, size: size).insetBy(dx: -6, dy: -6).contains(spot) else { return nil }
+
+        let fade: Double = (1 - 0.38 * ease(above, from: 180, to: 440)) * ease(above, from: 0, to: 150)
+        let far: Double = exp(-pow(max(z, 0) / 1700, 1.6))
+        let glow: Double = 0.1 + (0.6 + light * 0.34) * crest
+        let opacity: Double = glow * far * thinning * fade * strength
+        guard opacity > 0.015 else { return nil }
+
+        let closeness = min(max((260 - depth) / 420, 0), 1)
+        let nearness: Double = min(max(640 / (640 + z * 0.85), 0.3), 1.55)
+        let growth: Double = pow(nearness, 0.8) * (1 + light * 0.2)
+        let radius: Double = 2.5 * (0.58 + 0.46 * closeness) * growth * scale
+        return Dot(frame: CGRect(origin: spot, size: .zero).insetBy(dx: -radius, dy: -radius), depth: closeness, opacity: opacity)
     }
 
     private static func ease(_ value: Double, from start: Double, to end: Double) -> Double {
         let progress = min(max((value - start) / (end - start), 0), 1)
         return progress * progress * (3 - 2 * progress)
     }
-
-    /// The same wave as `DotScene.height`, with ages that never change.
-    private static func height(at spot: SIMD2<Double>) -> Double {
-        let distance = hypot(spot.x - center.x, spot.y - center.y)
-        var height = 0.0
-        for drop in rings {
-            let behind = 125 * drop.age - distance, ring = (behind - 61.6) / 106.4
-            let wave = cos((behind / 112 - 0.55) * 2 * .pi)
-            let decay = exp(-ring * ring - drop.age * 0.85)
-            height += drop.strength * 52 * wave * decay
-        }
-        return height
-    }
 }
 
 #Preview {
-    StillWater(isRippling: true, overhang: 200).frame(height: 450)
+    StillWater().frame(height: 420)
 }

@@ -3,6 +3,7 @@ import { stripLinks } from "../strip-links.ts";
 import { accept, scale } from "./checks.ts";
 import { COMMUNITY_SCORE, confidenceAnalysis, MATCH_FLOOR, type Reasons, UNRATED, UNSURE_CAP } from "./confidence.ts";
 import { type FatSecretSearch, searchFatSecret } from "./fatsecret.ts";
+import { fillGaps, hasGaps } from "./fill-gaps.ts";
 import type { Photo } from "./gemini.ts";
 import { findOfficialPage } from "./official-page.ts";
 import { searchOpenFoodFacts } from "./open-food-facts.ts";
@@ -84,11 +85,12 @@ interface Food extends LookupFood {
   item: Item;
 }
 
-interface Match {
+export interface Match {
   candidate: Candidate;
   grams: number;
   scaled: Macros;
   isClose?: boolean;
+  filled?: { candidate: Candidate; keys: (keyof Macros)[] };
 }
 
 export async function resolveFood(
@@ -118,7 +120,7 @@ export async function resolveFoods(
   services: Services,
   deadline: number,
 ): Promise<{ items: Item[]; tokens: number }> {
-  const { ask, cache, fetchPage } = services;
+  const { ask, cache, fatSecret, fetchPage } = services;
   let tokens = 0;
 
   // Started before the lookups, so a cached icon is ready without holding up the result.
@@ -131,12 +133,21 @@ export async function resolveFoods(
   const matches = new Map<Food, Match>();
   const undecided: { food: Food; candidates: Candidate[] }[] = [];
   const misses = new Map<Food, string>();
+  const fills: Promise<void>[] = [];
+  const fill = async (food: Food, match: Match, search: FatSecretSearch) => {
+    startIcon(FATSECRET_URL);
+    const rows = await before(deadline, searchFatSecret(food, search));
+    if (rows) matches.set(food, fillGaps(match, food, rows));
+  };
   const wanted = foods.filter((food) => food.canLookUp);
   wanted.slice(MAX_LOOKUPS).forEach((food) => misses.set(food, "too many foods"));
   await Promise.all(wanted.slice(0, MAX_LOOKUPS).map(async (food) => {
     const found = await before(deadline, lookUp(food, services, startIcon));
-    if (found?.match) matches.set(food, found.match);
-    else if (found?.candidates.length) undecided.push({ food, candidates: found.candidates });
+    if (found?.match) {
+      matches.set(food, found.match);
+      // Awaited after the pick, so a slow search takes no time from the other foods.
+      if (fatSecret && food.brand && hasGaps(found.match, food)) fills.push(fill(food, found.match, fatSecret));
+    } else if (found?.candidates.length) undecided.push({ food, candidates: found.candidates });
     else misses.set(food, found ? "no candidates" : "timed out");
   }));
 
@@ -171,13 +182,17 @@ export async function resolveFoods(
     }
   }
 
+  await Promise.all(fills);
+
   for (const [food, reason] of misses) {
     if (matches.has(food)) continue;
     const found = undecided.find((entry) => entry.food === food)?.candidates.length ?? 0;
     console.warn(`[Lookup] AI estimate used: ${reason}, kind=${food.kind}, site=${food.brandDomain}, candidates=${found}`);
   }
 
-  const hosts = [...new Set([...matches.values()].map(({ candidate }) => new URL(candidate.url).host))].slice(0, MAX_SOURCES);
+  const found = [...matches.values()];
+  const sources = [...found.map(({ candidate }) => candidate), ...found.flatMap(({ filled }) => filled?.candidate ?? [])];
+  const hosts = [...new Set(sources.map(({ url }) => new URL(url).host))].slice(0, MAX_SOURCES);
   if (hosts.length > 0) {
     services.onSources(await Promise.all(hosts.map(async (host) => ({
       host,
@@ -297,21 +312,21 @@ function explained(food: Food, item: Item, entry: string | null, match: Reasons[
   return { ...item, reasoning: { ...item.reasoning, confidenceAnalysis: confidenceAnalysis({ ...food, entry, food, qty: item.qty, match }) } };
 }
 
-function withSource(food: Food, { candidate, grams, scaled: found, isClose = false }: Match, entry: string | null): Item {
+function withSource(food: Food, { candidate, grams, scaled: found, isClose = false, filled }: Match, entry: string | null): Item {
   const { item } = food;
   const isPhoto = entry === null;
-  const macros = { ...item.macros };
   const scaled = withStated(found, food.stated);
+  const macros = { ...scaleItem(food.estimate, estimateFactor(food, candidate, grams, scaled.kcal)), ...food.stated };
   for (const key of Object.keys(candidate.macros) as (keyof Macros)[]) {
     if (candidate.macros[key] !== undefined) macros[key] = scaled[key]!;
   }
+  for (const key of filled?.keys ?? []) macros[key] = scaled[key]!;
   const { source, name } = {
     official: { source: "brand", name: new URL(candidate.url).host.replace(/^www\./, "") },
     government: { source: "USDA", name: "USDA FoodData Central" },
     fatsecret: { source: "FatSecret", name: "FatSecret" },
     community: { source: "OFF", name: "Open Food Facts" },
   }[candidate.tier] as { source: Item["source"]; name: string };
-  const url = candidate.url.replaceAll("(", "%28").replaceAll(")", "%29");
   const qty = round(grams, 1);
   const isGeneral = !!food.brand && !candidate.brand && !letters(candidate.name).includes(letters(food.brand));
   const isCommunity = candidate.tier === "community" || candidate.tier === "fatsecret";
@@ -330,14 +345,28 @@ function withSource(food: Food, { candidate, grams, scaled: found, isClose = fal
     reasoning: {
       ...item.reasoning,
       portionNotes: isGeneral ? `${portionNotes} Uses a general match, not numbers from ${food.brand}.`.trim() : portionNotes,
-      dataSource: `[${name}](${url})`,
+      dataSource: [link(name, candidate), ...(filled ? [link("FatSecret", filled.candidate)] : [])].join(" "),
       confidenceExplanation: isGeneral
         ? `General match in ${name}, not numbers from ${food.brand}`
         : isClose
         ? `Closest match in ${name}`
         : `${isPhoto ? "Portion judged from the photo" : "High confidence"}, matched in ${name}`,
     },
-  }, entry, { candidate, source: name, isGeneral, isClose });
+  }, entry, { candidate, source: name, isGeneral, isClose, filled });
+}
+
+function link(name: string, { url }: Candidate): string {
+  return `[${name}](${url.replaceAll("(", "%28").replaceAll(")", "%29")})`;
+}
+
+function estimateFactor({ estimate, stated, grams }: Food, { basis, macros }: Candidate, eaten: number, kcal: number): number {
+  if (stated?.kcal !== undefined) return 1;
+  const isPartial = [macros.protein, macros.fat, macros.carbs].includes(undefined);
+  // Near zero, a calorie ratio would multiply the sodium of a diet drink.
+  const byCalories = Math.min(kcal, estimate.kcal) >= 15 ? kcal / estimate.kcal : null;
+  // An item's grams come from the page and the estimate's from a guess, so their ratio means nothing.
+  if (basis === "item") return byCalories ?? 1;
+  return (isPartial ? byCalories : null) ?? eaten / grams;
 }
 
 function letters(text: string): string {

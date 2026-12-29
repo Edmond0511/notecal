@@ -163,7 +163,7 @@ function isUsEnglish(url: string): boolean {
   return segments(url).every((s) => !LOCALE_SEGMENT.test(s) || US_ENGLISH.test(s));
 }
 
-function wordKey(text: string, brand: string | null): string {
+export function wordKey(text: string, brand: string | null): string {
   const plain = (value: string) =>
     ` ${value.normalize("NFD").toLowerCase().replace(/[\u0300-\u036f'’®™]/g, "").replace(/[^a-z0-9]+/g, " ").trim()} `;
   const brandWords = plain(brand ?? "");

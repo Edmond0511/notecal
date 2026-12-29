@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { askGemini, type Photo } from "./gemini.ts";
-import { mentionsWeight, resolveFood, type Source } from "./resolve.ts";
+import { mentionsWeight, parseFoods, resolveFood, resolveFoods, type Source } from "./resolve.ts";
 import { USDA_ICON } from "./usda-icon.ts";
 
 const macros = { kcal: 100, protein: 1, fat: 1, carbs: 22, fiber: 3, sugar: 14, sodium: 1, potassium: 400 };
@@ -67,11 +67,42 @@ test("uses a picked USDA row and fills its gaps from the estimate", async () => 
   assert.equal(item.source, "USDA");
   assert.equal(item.qty, 118);
   assert.equal(item.confidence, 0.9);
-  assert.deepEqual(item.macros, { ...macros, kcal: 105, protein: 1.3, fat: 0.4, carbs: 26.9 });
+  assert.deepEqual(item.macros, { kcal: 105, protein: 1.3, fat: 0.4, carbs: 26.9, fiber: 3.2, sugar: 15, sodium: 1, potassium: 429 });
   assert.equal(item.reasoning.dataSource, "[USDA FoodData Central](https://fdc.nal.usda.gov/food-details/7/nutrients)");
   assert.deepEqual(totals, item.macros);
   assert.deepEqual(events, [[{ host: "fdc.nal.usda.gov", icon: USDA_ICON }]]);
   assert.equal(tokens, 20);
+});
+
+test("what a source lacks is estimated for the matched amount", async () => {
+  const resolve = async (nutrients: number[][], food = banana) => {
+    const rows = [{ ...usdaRow, foodNutrients: nutrients.map(([nutrientId, value]) => ({ nutrientId, value })) }];
+    return (await run([food], { picks: pick("usda:7", 165), rows })).items[0].macros;
+  };
+  const full = await resolve([[1008, 89], [1003, 1.1], [1004, 0.3], [1005, 22.8]]);
+  assert.deepEqual([full.kcal, full.fiber, full.potassium], [147, 4.5, 600]);
+  const partial = await resolve([[1008, 80], [1003, 1]]);
+  assert.deepEqual([partial.kcal, partial.protein, partial.carbs, partial.potassium], [132, 1.6, 29, 528]);
+  const diet = await resolve([[1008, 5]], { ...banana, macros: { ...macros, kcal: 1, sodium: 40 } });
+  assert.deepEqual([diet.kcal, diet.sodium], [8, 60]);
+  const typed = (await run([{ ...banana, stated: { kcal: 200 } }], { picks: pick("usda:7", 165), entry: "banana 200 calories" })).items[0].macros;
+  assert.deepEqual([typed.kcal, typed.potassium], [200, 800]);
+});
+
+test("a wrong weight guess does not change what a per-item page lacks", async () => {
+  const resolve = async (guess: object, panel: string) => {
+    const pages = { ...burgerSite, "https://www.burgerhut.com/menu/big-stack": `<p>${panel}</p>` };
+    return (await run([{ ...burger, count: 1, ...guess }], { pages })).items[0];
+  };
+  const estimate = { ...burger.macros, kcal: 500, sodium: 1000 };
+  const table = (grams: number, kcal: number) =>
+    `Per portion (${grams}g) Per 100g Energy ${kcal}kcal 1kcal Protein 26g 1g Fat 28g 1g Carbohydrate 44g 1g`;
+  const light = await resolve({ grams: 150, macros: estimate }, table(300, 550));
+  assert.deepEqual([light.qty, light.macros.kcal, light.macros.sodium], [300, 550, 1100]);
+  const heavy = await resolve({ grams: 300, macros: estimate }, table(210, 510));
+  assert.deepEqual([heavy.qty, heavy.macros.sodium], [210, 1020]);
+  const drink = await resolve({ grams: 300, macros: { ...macros, kcal: 2, sodium: 40 } }, "Per portion (500g) Per 100g Energy 5kcal 1kcal");
+  assert.deepEqual([drink.source, drink.qty, drink.macros.kcal, drink.macros.sodium], ["brand", 500, 5, 40]);
 });
 
 test("a typed weight or volume beats the picked grams", async () => {
@@ -326,9 +357,70 @@ test("a restaurant without item pages falls back to FatSecret", async () => {
   assert.ok(searches.includes("fatsecret"));
 });
 
-test("FatSecret is not asked when the restaurant's page answers, or for a plain food", async () => {
-  assert.ok(!(await run([burger], { pages: burgerSite, fatSecret: [steakBowl] })).searches.includes("fatsecret"));
+test("FatSecret is not asked when the restaurant's page has every macro, or for a plain food", async () => {
+  const page = "<p>Big Stack 550 calories Protein 26 g Fat 30 g Carbs 44 g</p>";
+  const whole = { ...burgerSite, "https://www.burgerhut.com/menu/big-stack": page };
+  assert.ok(!(await run([burger], { pages: whole, fatSecret: [steakBowl] })).searches.includes("fatsecret"));
   assert.ok(!(await run([banana], { picks: pick("usda:7"), fatSecret: [steakBowl] })).searches.includes("fatsecret"));
+});
+
+const stackRow = {
+  food_id: "78", food_name: "Big Stack", brand_name: "Burger Hut", food_url: "https://foods.fatsecret.com/big-(stack)",
+  servings: { serving: { serving_id: "1", serving_description: "1 burger", calories: "500", protein: "25", fat: "28", carbohydrate: "40", sodium: "900" } },
+};
+
+test("FatSecret fills what the page leaves out, without another AI call", async () => {
+  const { items: [item], events, prompts } = await run([burger], { pages: burgerSite, fatSecret: [steakBowl, stackRow] });
+  assert.deepEqual([item.source, item.confidence, prompts.length], ["brand", 0.9, 1]);
+  assert.deepEqual(item.macros, { kcal: 1100, protein: 55, fat: 61.6, carbs: 88, fiber: 2.9, sugar: 13.4, sodium: 1980, potassium: 383 });
+  assert.equal(item.reasoning.dataSource,
+    "[burgerhut.com](https://www.burgerhut.com/menu/big-stack) [FatSecret](https://foods.fatsecret.com/big-%28stack%29)");
+  assert.deepEqual(events[0].map(({ host }) => host), ["www.burgerhut.com", "foods.fatsecret.com"]);
+  assert.match(item.reasoning.confidenceAnalysis,
+    /^The numbers come from the official page on burgerhut\.com\. The protein, fat, carbs and sodium came from “Big Stack” in FatSecret\. The AI estimated the fiber, sugar and potassium\. Counted/);
+
+  const typed = (await run([{ ...burger, stated: { kcal: 1000, fat: 50 } }], { pages: { ...burgerSite,
+    "https://www.burgerhut.com/menu/big-stack": "<p>Big Stack has 550 calories and 26 g of protein</p>" }, fatSecret: [stackRow], entry: "2 big stacks 1000 calories 50g fat" })).items[0];
+  assert.deepEqual([typed.macros.kcal, typed.macros.protein, typed.macros.fat, typed.macros.carbs, typed.macros.sodium], [1000, 47.3, 50, 80, 1800]);
+  assert.match(typed.reasoning.confidenceAnalysis, /The carbs and sodium came from .* You gave the calories and fat\./);
+});
+
+test("FatSecret never pushes out another food's source", async () => {
+  const names = ["one", "two", "three", "four"];
+  const foods = names.map((name) => ({ ...burger, name: "Big Stack", brand: name, brandDomain: `${name}.com` }));
+  const pages = Object.fromEntries(names.flatMap((name) => {
+    const page = `https://www.${name}.com/menu/big-stack`;
+    return [[`https://www.${name}.com/sitemap.xml`, `<loc>${page}</loc>`], [page, "<p>Big Stack has 550 calories</p>"]];
+  }));
+  const { items, events } = await run(foods, { pages, fatSecret: [{ ...stackRow, brand_name: "One" }] });
+  assert.match(items[0].reasoning.dataSource, /FatSecret/);
+  assert.deepEqual(events[0].map(({ host }) => host).sort(), names.map((name) => `www.${name}.com`).sort());
+});
+
+test("a failed, useless or late FatSecret answer keeps the page match and does not hold up the pick", async (t) => {
+  t.mock.method(console, "error", () => {});
+  const plain = await run([burger], { pages: burgerSite });
+  for (const fatSecret of [[], [steakBowl], [null]]) {
+    const { items, events } = await run([burger], { pages: burgerSite, fatSecret });
+    assert.deepEqual([items, events], [plain.items, plain.events]);
+  }
+  for (const [answerMs, sources] of [[60, 2], [600, 1]]) {
+    const order: string[] = [];
+    const { items } = await resolveFoods(parseFoods([burger, banana], ""), "", {
+      ask: async () => (order.push("pick"), { json: pick("usda:7"), tokens: 1 }),
+      cache: { get: async () => null, set: async () => {} },
+      usdaKey: "key",
+      fatSecret: () => new Promise((resolve) => setTimeout(() => (order.push("fatsecret"), resolve({ foods_search: { results: { food: stackRow } } })), answerMs)),
+      onSources: () => {},
+      fetchFn: async () => Response.json({ foods: [usdaRow] }),
+      fetchPage: async (url) => {
+        const text = (burgerSite as Record<string, string>)[url];
+        return text === undefined ? null : { url, contentType: "text/html", body: new TextEncoder().encode(text) };
+      },
+    }, Date.now() + 300);
+    assert.deepEqual([order[0], items[1].source], ["pick", "USDA"]);
+    assert.deepEqual([items[0].macros.kcal, items[0].reasoning.dataSource.split(" ").length], [1100, sources]);
+  }
 });
 
 test("a close match is used for a plain dish, says so and is capped", async () => {

@@ -75,7 +75,8 @@ test("uses a picked USDA row and fills its gaps from the estimate", async () => 
 });
 
 test("a typed weight or volume beats the picked grams", async () => {
-  const written = ["110g", "110 grams", "0.11 kg", "3.9 oz", "3,9 ounces", "1/4 lb", "½ pound", "110ml", "110 mL", "0.11 l", "3.7 fl oz", "3.7 fl. oz", "x2 55g", "2 x 55g", "2x55 g"];
+  const written = ["110g", "110 grams", "0.11 kg", "3.9 oz", "3,9 ounces", "1/4 lb", "½ pound", "110ml", "110 mL", "0.11 l", "3.7 fl oz", "3.7 fl. oz", "x2 55g", "2 x 55g", "2x55 g",
+    "about 110g", "around 110 g", "approx. 110g", "~110g", "3.9-oz", "11 cl", "1.1 dl", "⅓ lb", "⅔ lb", "110g cooked", "4 oz raw", "110 g dry", "110g uncooked", "55g x2", "~55g cooked x 2"];
   for (const amount of written) {
     for (const grams of [75, 118, 170]) {
       const { items } = await run([{ ...banana, amount }], { picks: pick("usda:7", grams) });
@@ -83,7 +84,7 @@ test("a typed weight or volume beats the picked grams", async () => {
       assert.equal(items[0].macros.kcal, 98, amount);
     }
   }
-  for (const amount of ["30g protein", "1 cup", "2 large", "1 glass", "x2", "2 lbs burger", "g"]) {
+  for (const amount of ["30g protein", "1 cup", "2 large", "1 glass", "x2", "2 lbs burger", "1-2 oz", "about 2", "110g cooked rice", "g"]) {
     assert.equal((await run([{ ...banana, amount }], { picks: pick("usda:7") })).items[0].qty, 118, amount);
   }
 });
@@ -122,7 +123,19 @@ test("a typed weight takes its share of an item with a known weight", async () =
   assert.match(counted.reasoning.confidenceAnalysis, /Counted as 1 item\./);
   const photo = { base64: "AAAA", mimeType: "image/jpeg" };
   const [seen] = (await run([{ ...part, amount: null }], { pages, entry: photo })).items;
-  assert.deepEqual([seen.qty, seen.macros.kcal], [130, 260]);
+  assert.deepEqual([seen.qty, seen.macros.kcal], [200, 400]);
+});
+
+test("label rounding on a small weighed item is judged per item", async () => {
+  const pages = {
+    ...burgerSite,
+    "https://www.burgerhut.com/menu/big-stack": "<p>Per portion (20g) Per 100g Energy 40kcal 200kcal Protein 1g 5g Fat 2g 10g Carbohydrate 7.5g 37.5g</p>",
+  };
+  for (const [grams, kcal] of [[20, 40], [30, 60]]) {
+    const food = { ...burger, amount: `${grams}g`, count: 1, grams, macros: { ...macros, kcal } };
+    const [item] = (await run([food], { pages })).items;
+    assert.deepEqual([item.source, item.qty, item.macros.kcal], ["brand", grams, kcal]);
+  }
 });
 
 test("an official page wins without a second AI call", async () => {

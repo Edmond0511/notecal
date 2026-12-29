@@ -1,7 +1,11 @@
 import SwiftUI
 
 struct ProBadge: View {
-    @ScaledMetric(relativeTo: .headline) private var height = 25.0
+    @ScaledMetric private var height: Double
+
+    init(height: Double = 25, relativeTo style: Font.TextStyle = .headline) {
+        _height = ScaledMetric(wrappedValue: height, relativeTo: style)
+    }
 
     var body: some View {
         Canvas { context, size in

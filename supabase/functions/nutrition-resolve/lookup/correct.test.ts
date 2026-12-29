@@ -11,7 +11,7 @@ const row = {
 };
 
 async function run(answer: unknown, correction: Partial<Parameters<typeof correctFood>[0]> = {}, pages: Record<string, string> = {}) {
-  const answers = [answer, { picks: [{ item: 0, id: "usda:7", grams: 100 }] }];
+  const answers = [answer, { picks: [{ item: 0, ids: ["usda:7"], grams: 100 }] }];
   const prompts: string[] = [];
   let searches = 0;
   const { data, tokens } = await correctFood({ ...chicken, feedback: "it was off", ...correction }, {

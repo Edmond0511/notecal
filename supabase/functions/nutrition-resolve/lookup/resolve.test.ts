@@ -15,7 +15,7 @@ const usdaRow = {
   foodNutrients: [[1008, 89], [1003, 1.1], [1004, 0.3], [1005, 22.8]].map(([nutrientId, value]) => ({ nutrientId, value })),
 };
 const richRow = { ...usdaRow, foodNutrients: [{ nutrientId: 1008, value: 300 }] };
-const pick = (id: string | null, grams = 118) => ({ picks: [{ item: 0, id, grams }] });
+const pick = (id: string | null, grams = 118) => ({ picks: [{ item: 0, ids: id ? [id] : [], grams }] });
 const burgerSite = {
   "https://www.burgerhut.com/sitemap.xml": "<loc>https://www.burgerhut.com/menu/big-stack</loc>",
   "https://www.burgerhut.com/menu/big-stack": "<p>Big Stack has 550 calories</p>",
@@ -332,7 +332,7 @@ test("FatSecret is not asked when the restaurant's page answers, or for a plain 
 });
 
 test("a close match is used for a plain dish, says so and is capped", async () => {
-  const close = (grams: number) => ({ picks: [{ item: 0, id: "usda:7", match: "close", grams }] });
+  const close = (grams: number) => ({ picks: [{ item: 0, ids: ["usda:7"], match: "close", grams }] });
   const dish = { ...banana, kind: "dish", confidence: 0.95 };
   const { items } = await run([dish], { picks: close(118) });
   assert.equal(items[0].source, "USDA");
@@ -341,6 +341,57 @@ test("a close match is used for a plain dish, says so and is capped", async () =
   assert.match(items[0].reasoning.confidenceAnalysis, /come from the closest match, “Bananas, raw”.*A close match never scores above 80%/s);
   assert.equal((await run([dish], { picks: close(160) })).items[0].source, "ai-estimate");
   assert.equal((await run([{ ...burger, count: 1, grams: 118, macros }], { picks: close(118) })).items[0].source, "ai-estimate");
+});
+
+const ranked = (ids: unknown, match = "same", grams = 118) => ({ picks: [{ item: 0, ids, match, grams }] });
+const barHit = { code: "123", product_name: "Secret bar", nutriments: { "energy-kcal_100g": 90 } };
+const bar = { ...banana, name: "Bar", kind: "packaged" };
+
+test("the next best match is tried when the first fails the checks", async () => {
+  const best = async (ids: unknown, rows = [richRow]) => (await run([bar], { picks: ranked(ids), rows, hits: [barHit] })).items[0];
+  const second = await best(["usda:7", "off:123"]);
+  assert.deepEqual([second.source, second.macros.kcal, second.confidence], ["OFF", 106, 0.85]);
+  assert.match(second.reasoning.dataSource, /^\[Open Food Facts\]\([^ ]+\)$/);
+  assert.equal((await best(["usda:999", null, "off:123"])).source, "OFF");
+  assert.equal((await best(["usda:7", "usda:7", "off:123"])).source, "OFF");
+  assert.equal((await best(["usda:1", "usda:2", "usda:3", "off:123"])).source, "ai-estimate");
+  for (const ids of [[], null, undefined, "off:123", {}]) assert.equal((await best(ids)).source, "ai-estimate");
+
+  const first = await best(["usda:7", "off:123"], [usdaRow]);
+  assert.deepEqual([first.source, first.macros.kcal], ["USDA", 105]);
+  assert.equal((await best(["off:123", "usda:7"], [usdaRow])).source, "OFF");
+});
+
+test("each match in the list gets its own portion", async () => {
+  const serving = { serving_id: "1", serving_description: "1 bar", calories: "100", protein: "1", fat: "1", carbohydrate: "22" };
+  const fatSecret = [{ food_id: "77", food_name: "Bar", servings: { serving } }];
+  const [item] = (await run([bar], { picks: ranked(["usda:7", "fs:77"], "same", 150), rows: [richRow], fatSecret })).items;
+  assert.deepEqual([item.source, item.qty, item.macros.kcal], ["FatSecret", 110, 100]);
+});
+
+test("a close match has no second choice, and a brand still never uses one", async () => {
+  const source = async (food: unknown, ids: string[], rows: unknown[]) =>
+    (await run([food], { picks: ranked(ids, "close"), rows, hits: [barHit] })).items[0].source;
+  assert.equal(await source(bar, ["usda:7", "off:123"], [richRow]), "ai-estimate");
+  assert.equal(await source(bar, ["usda:999", "off:123"], [richRow]), "ai-estimate");
+  assert.equal(await source(bar, ["usda:7", "off:123"], [usdaRow]), "USDA");
+  assert.equal(await source({ ...bar, brand: "Acme" }, ["usda:7", "off:123"], [usdaRow]), "ai-estimate");
+});
+
+test("a second answer for the same food does not replace the first match", async () => {
+  const picks = { picks: [["usda:7"], ["off:123"]].map((ids) => ({ item: 0, ids, grams: 118 })) };
+  assert.equal((await run([bar], { picks, hits: [barHit] })).items[0].source, "USDA");
+  assert.equal((await run([bar], { picks, rows: [richRow], hits: [barHit] })).items[0].source, "OFF");
+});
+
+test("a miss names every rejected match once, without food text", async (t) => {
+  const warn = t.mock.method(console, "warn", () => {});
+  const hits = [{ ...barHit, nutriments: { "energy-kcal_100g": 400 } }];
+  await run([bar], { picks: ranked(["usda:7", "usda:7", "off:123"]), rows: [richRow], hits });
+  await run([bar], { picks: ranked(["Secret bar", "usda:7"]), rows: [richRow], hits });
+  await run([bar], { picks: ranked(["usda:7", "off:123"]), rows: [richRow], hits: [barHit] });
+  assert.deepEqual(warn.mock.calls.map(({ arguments: [text] }) => text), ["usda:7 off:123", "usda:7"].map((ids) =>
+    `[Lookup] AI estimate used: rejected ${ids}, kind=packaged, site=null, candidates=2`));
 });
 
 test("logs why the estimate was used, without the food's name", async (t) => {
@@ -455,6 +506,6 @@ test("one typed total for several foods is shared, not repeated", async () => {
 
   const { items, totals } = await run([named(600, { protein: 40 }), named(300, { protein: 40 })], { rows: [], entry: "burger and fries, 40g protein" });
   assert.deepEqual([...items.map(({ macros }) => macros.protein), totals.protein], [26.7, 13.3, 40]);
-  const matched = await run(pair(1100), { entry: "burger and fries, 1100 calories", rows: [wrapRow], picks: { picks: [0, 1].map((item) => ({ item, id: "usda:7", grams: 200 })) } });
+  const matched = await run(pair(1100), { entry: "burger and fries, 1100 calories", rows: [wrapRow], picks: { picks: [0, 1].map((item) => ({ item, ids: ["usda:7"], grams: 200 })) } });
   assert.deepEqual([matched.items[0].source, matched.totals.kcal], ["USDA", 1100]);
 });

@@ -419,3 +419,10 @@ test("a typed number is read next to commas and dots", async () => {
     assert.deepEqual({ ...item.macros, ...stated }, item.macros, entry);
   }
 });
+
+test("a weight does not confirm calories", async () => {
+  const kcal = async (entry: string, stated: object) => (await run([{ ...wrap, stated }], { rows: [], entry })).items[0].macros.kcal;
+  for (const entry of ["100g rice", "100 g rice", "100-gram wrap", "100ml soup", "100 fl oz soup"]) assert.equal(await kcal(entry, { kcal: 100 }), 500, entry);
+  for (const entry of ["100 calories", "100cal", "100 large wrap", "100g wrap, 100 kcal", "wrap 100"]) assert.equal(await kcal(entry, { kcal: 100 }), 100, entry);
+  assert.equal((await run([{ ...wrap, stated: { protein: 30 } }], { rows: [], entry: "wrap 30g protein" })).items[0].macros.protein, 30);
+});

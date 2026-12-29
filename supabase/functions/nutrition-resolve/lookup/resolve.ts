@@ -34,6 +34,7 @@ const WEIGHT_IN_TEXT = new RegExp(
   String.raw`(?<![\d.,/]|\b${NUTRIENT}[\s:]*((is|was|are|were|of)\s*)?)${NUMBER}[\s-]*${UNIT}(?![\p{L}\d]|\s*(of\s+)?((net|total|saturated)\s+)?${NUTRIENT}\b)`,
   "iu",
 );
+const WRITTEN = new RegExp(String.raw`(\d[\d.,]*|\.\d+)(?:[\s-]*(${UNIT})(?![\p{L}\d]))?`, "giu");
 // The model keeps writing these despite the prompt. Only a line that is all filler may match.
 const FILLER = /^(standard( \S+){0,3} (preparation|portions?|servings?|sizes?|recipe)( slice)?( and portion(s|ing))?( (was |were )?(used|applied))?|no (modifications|changes)( made( to \S+)?)?)\.?$/i;
 
@@ -351,12 +352,16 @@ function fromPhoto(food: Food): Food[] {
 
 // The model may invent a number, so it counts only if the person wrote it, in total or for each item.
 function confirmed(raw: unknown, text: string | null, count: number): Stated | undefined {
-  const written = (text?.match(/\d[\d.,]*|\.\d+/g) ?? [])
-    .flatMap((number) => [number.replace(",", "."), number.replace(/[.,](?=\d{3}(\D|$))/g, "")]).map(parseFloat);
+  const written = [...(text ?? "").matchAll(WRITTEN)].map(([, number, unit]) => ({
+    unit,
+    forms: [number.replace(",", "."), number.replace(/[.,](?=\d{3}(\D|$))/g, "")].map(parseFloat),
+  }));
   const stated: Stated = {};
   for (const key of ["kcal", "protein", "fat", "carbs"] as const) {
     const value = amount(record(raw)[key], key === "kcal" ? 20_000 : 2000);
-    if (value !== undefined && written.some((n) => [value, value / count].some((v) => Math.abs(v - n) < 0.05))) stated[key] = value;
+    const isWritten = value !== undefined && written.some(({ unit, forms }) =>
+      !(key === "kcal" && unit) && forms.some((n) => [value, value / count].some((v) => Math.abs(v - n) < 0.05)));
+    if (isWritten) stated[key] = value;
   }
   return Object.keys(stated).length > 0 ? stated : undefined;
 }

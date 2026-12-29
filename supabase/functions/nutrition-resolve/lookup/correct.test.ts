@@ -10,7 +10,7 @@ const row = {
   foodNutrients: [[1008, 250], [1003, 12], [1004, 14], [1005, 20]].map(([nutrientId, value]) => ({ nutrientId, value })),
 };
 
-async function run(answer: unknown, correction: Partial<Parameters<typeof correctFood>[0]> = {}) {
+async function run(answer: unknown, correction: Partial<Parameters<typeof correctFood>[0]> = {}, pages: Record<string, string> = {}) {
   const answers = [answer, { picks: [{ item: 0, id: "usda:7", grams: 100 }] }];
   const prompts: string[] = [];
   let searches = 0;
@@ -26,7 +26,8 @@ async function run(answer: unknown, correction: Partial<Parameters<typeof correc
       searches++;
       return Response.json({ foods: [row] });
     },
-    fetchPage: async () => null,
+    fetchPage: async (url) =>
+      pages[url] === undefined ? null : { url, contentType: "text/html", body: new TextEncoder().encode(pages[url]) },
   });
   return { data, tokens, prompts, searches };
 }
@@ -68,4 +69,30 @@ test("unclear feedback changes nothing and asks for more", async () => {
   assert.equal(data.needsDetail, true);
   assert.deepEqual(data.correctedMacros, macros);
   assert.doesNotMatch(data.explanation, /https/);
+});
+
+test("calories given in the feedback are kept, whatever changed", async () => {
+  const foods = [{ ...fried, stated: { kcal: 230 } }];
+  const feedback = "it was fried, label says 230 calories";
+  const { data } = await run({ change: "food", foods }, { feedback });
+  assert.deepEqual([data.item?.source, data.correctedMacros.kcal, data.correctedMacros.protein], ["USDA", 230, 11]);
+  assert.match(data.reasoning?.confidenceAnalysis ?? "", /You gave the calories\./);
+  for (const answer of [{ change: "numbers" }, { change: "amount", newAmount: 150 }]) {
+    const { data } = await run({ ...answer, foods }, { feedback });
+    assert.equal(data.correctedMacros.kcal, 230, answer.change);
+    assert.match(data.reasoning?.confidenceAnalysis ?? "", /You gave the calories\./);
+  }
+  assert.equal((await run({ change: "food", foods }, { feedback: "it was fried" })).data.correctedMacros.kcal, 250);
+});
+
+test("a new restaurant item uses its own serving unless the feedback gives a weight", async () => {
+  const pages = {
+    "https://www.burgerhut.com/sitemap.xml": "<loc>https://www.burgerhut.com/menu/big-stack</loc>",
+    "https://www.burgerhut.com/menu/big-stack": "<p>Per portion (200g) Per 100g Energy 400kcal 200kcal Fat 20g 10g</p>",
+  };
+  const stack = { ...fried, name: "Burger Hut Big Stack", brand: "Burger Hut", kind: "restaurant", brandDomain: "burgerhut.com", amount: "260g", grams: 260, macros: { ...macros, kcal: 450 } };
+  for (const [feedback, qty, kcal] of [["it was a Big Stack", 200, 400], ["it was a Big Stack, 30g protein", 200, 400], ["it was a Big Stack, 260 g", 260, 520]] as const) {
+    const { data } = await run({ change: "food", foods: [stack] }, { feedback }, pages);
+    assert.deepEqual([data.item?.source, data.correctedQty, data.correctedMacros.kcal], ["brand", qty, kcal], feedback);
+  }
 });

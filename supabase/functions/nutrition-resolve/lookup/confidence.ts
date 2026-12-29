@@ -1,4 +1,4 @@
-import type { Candidate, LookupFood } from "./types.ts";
+import type { Candidate, LookupFood, Stated } from "./types.ts";
 
 export const MATCH_FLOOR = 0.9;
 export const COMMUNITY_SCORE = 0.85;
@@ -21,7 +21,7 @@ export interface Reasons {
 /** What the score rests on, a blank line, then how it was set. The app shows the second part in grey. */
 export function confidenceAnalysis(reasons: Reasons): string {
   if (!reasons.isFood) return "This was not recognized as a food, so nothing was counted.\n\nWrite the name of a food to get its numbers.";
-  const facts = [numbers(reasons), portion(reasons)];
+  const facts = [numbers(reasons), given(reasons.food.stated), portion(reasons)];
   const score = [scoring(reasons), improvement(reasons)];
   return [facts, score].map((sentences) => sentences.filter(Boolean).join(" ")).join("\n\n");
 }
@@ -31,13 +31,22 @@ function numbers({ food, isWater, match }: Reasons): string {
   if (!match) return "No database match was used, so the AI estimated these numbers.";
   const { candidate, source, isGeneral, isClose } = match;
   const row = `“${candidate.name.replace(/\s+/g, " ").trim().slice(0, 80)}” in ${source}`;
-  const missing = (["protein", "fat", "carbs"] as const).filter((key) => candidate.macros[key] === undefined);
+  const missing = (["protein", "fat", "carbs"] as const).filter((key) => candidate.macros[key] === undefined && food.stated?.[key] === undefined);
   const origin = candidate.tier === "official"
     ? `The numbers come from the official page on ${source}.`
     : isGeneral
     ? `These are not numbers from ${food.brand}. They were matched to ${row}.`
     : `The numbers ${isClose ? "come from the closest match," : "were matched to"} ${row}${candidate.tier === "community" ? ", which anyone can edit" : ""}.`;
-  return missing.length > 0 ? `${origin} The AI estimated the ${missing.join(", ").replace(/, (\w+)$/, " and $1")}.` : origin;
+  return missing.length > 0 ? `${origin} The AI estimated the ${joined(missing)}.` : origin;
+}
+
+export function given(stated: Stated = {}): string {
+  const names = Object.keys(stated).map((key) => key === "kcal" ? "calories" : key);
+  return names.length > 0 ? `You gave the ${joined(names)}.` : "";
+}
+
+function joined(names: string[]): string {
+  return names.join(", ").replace(/, (\w+)$/, " and $1");
 }
 
 function portion({ entry, food, qty, isWater, match }: Reasons): string {

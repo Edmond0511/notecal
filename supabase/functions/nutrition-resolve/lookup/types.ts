@@ -11,6 +11,8 @@ export interface Macros {
   potassium?: number;
 }
 
+export type Stated = Partial<Pick<Macros, "kcal" | "protein" | "fat" | "carbs">>;
+
 /** One food from the entry, with the AI's own estimate for the whole amount eaten. */
 export interface LookupFood {
   name: string;
@@ -22,6 +24,8 @@ export interface LookupFood {
   grams: number;
   estimate: Macros;
   brandDomain: string | null;
+  /** Totals the person gave in their own text. */
+  stated?: Stated;
 }
 
 export type SourceTier = "official" | "government" | "fatsecret" | "community";

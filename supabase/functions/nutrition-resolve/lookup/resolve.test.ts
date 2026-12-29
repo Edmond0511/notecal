@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { askGemini, type Photo } from "./gemini.ts";
-import { resolveFood, type Source } from "./resolve.ts";
+import { mentionsWeight, resolveFood, type Source } from "./resolve.ts";
 import { USDA_ICON } from "./usda-icon.ts";
 
 const macros = { kcal: 100, protein: 1, fat: 1, carbs: 22, fiber: 3, sugar: 14, sodium: 1, potassium: 400 };
@@ -351,4 +351,61 @@ test("logs why the estimate was used, without the food's name", async (t) => {
   await run([banana], { picks: pick("usda:7") });
   assert.deepEqual(warn.mock.calls.map(({ arguments: [text] }) => text), ["no candidates", "nothing picked", "rejected usda:7"].map((reason, i) =>
     `[Lookup] AI estimate used: ${reason}, kind=generic, site=null, candidates=${i ? 1 : 0}`));
+});
+
+const wrap = { ...banana, name: "Chicken wrap", kind: "dish", grams: 200, macros: { ...macros, kcal: 500, protein: 25, fat: 20, carbs: 50 } };
+const wrapRow = { ...usdaRow, foodNutrients: [[1008, 306], [1003, 15], [1005, 30]].map(([nutrientId, value]) => ({ nutrientId, value })) };
+
+test("typed calories and macros win over a matched row, which stays linked", async () => {
+  const resolve = async (stated: unknown, entry: string | Photo, count = 1) =>
+    (await run([{ ...wrap, stated, count }], { picks: pick("usda:7", 200), rows: [wrapRow], entry })).items[0];
+
+  const item = await resolve({ kcal: 450, protein: null }, "chicken wrap, 450 calories");
+  assert.deepEqual([item.source, item.confidence, item.qty], ["USDA", 0.9, 200]);
+  assert.deepEqual(item.macros, { kcal: 450, protein: 22.1, fat: 18, carbs: 44.1, fiber: 2.7, sugar: 12.6, sodium: 1, potassium: 360 });
+  assert.match(item.reasoning.dataSource, /food-details\/7/);
+  assert.match(item.reasoning.confidenceAnalysis, /estimated the fat\. You gave the calories\. You gave no amount/);
+
+  const macrosOnly = await resolve({ protein: 40, fat: 12.5 }, "chicken wrap 40g protein 12,5g fat");
+  assert.deepEqual([macrosOnly.macros.kcal, macrosOnly.macros.protein, macrosOnly.macros.fat, macrosOnly.macros.carbs], [612, 40, 12.5, 60]);
+  assert.match(macrosOnly.reasoning.confidenceAnalysis, /in USDA FoodData Central\. You gave the protein and fat\./);
+
+  const both = await resolve({ kcal: 450, protein: 40 }, "chicken wrap 450 cal 40g protein");
+  assert.deepEqual([both.macros.kcal, both.macros.protein, both.macros.carbs], [450, 40, 44.1]);
+
+  for (const [kcal, entry, count] of [[1000, "1,000 calories", 1], [900, "2 wraps, 450 calories each", 2], [200, "2 100 calorie packs", 2]] as const) {
+    assert.equal((await resolve({ kcal }, entry, count)).macros.kcal, kcal, entry);
+  }
+  const photo = { base64: "AAAA", mimeType: "image/jpeg" };
+  for (const [kcal, entry] of [[450, "chicken wrap"], [45, "wrap, 450 calories"], [450, photo], ["450", "450"], [30_000, "30000 calories"], [-450, "450"]] as const) {
+    const dropped = await resolve({ kcal }, entry);
+    assert.equal(dropped.macros.kcal, 612);
+    assert.doesNotMatch(dropped.reasoning.confidenceAnalysis, /You gave the/);
+  }
+});
+
+test("typed calories fix the estimate, with or without a match", async () => {
+  const typed = { ...wrap, stated: { kcal: 1200 } };
+  const options = { rows: [wrapRow], entry: "wrap 1200 calories", picks: pick("usda:7", 200) };
+  assert.equal((await run([wrap], options)).items[0].source, "USDA");
+  assert.equal((await run([{ ...typed, macros: { ...wrap.macros, kcal: 300 } }], options)).items[0].source, "USDA");
+  const [item] = (await run([typed], { ...options, rows: [] })).items;
+  assert.deepEqual([item.source, item.macros.kcal, item.macros.protein], ["ai-estimate", 1200, 60]);
+  const [zero] = (await run([{ ...wrap, macros: { ...macros, kcal: 0 }, stated: { kcal: 5 } }], { rows: [], entry: "5 calories" })).items;
+  assert.deepEqual([zero.macros.kcal, zero.macros.carbs], [5, 22]);
+  const [water] = (await run([{ name: "Water", kind: "water", macros: { water: 250 }, stated: { kcal: 5 } }], { entry: "water 5" })).items;
+  assert.equal(water.macros.kcal, 0);
+});
+
+test("a weight in a sentence is told apart from grams of a nutrient", () => {
+  for (const text of ["it was 200g", "a 6-oz burger", "Whopper, 0.5 lb.", "30g protein, 200 g total", "low fat, 200g"]) assert.ok(mentionsWeight(text), text);
+  for (const text of ["it was a Whopper", "30g protein", "10 g of fat", "protein: 30g", "carbs were 20 g", "5g net carbs", "3 large", "450 calories"]) assert.ok(!mentionsWeight(text), text);
+});
+
+test("a source that adds nothing to the typed numbers is not linked", async () => {
+  const food = { ...burger, stated: { kcal: 1000 } };
+  const { items, events } = await run([food], { pages: burgerSite, rows: [], entry: "2 big stacks, 1000 calories" });
+  assert.deepEqual([items[0].source, items[0].macros.kcal, events.length], ["ai-estimate", 1000, 0]);
+  const other = await run([food], { pages: burgerSite, rows: [], entry: "2 big stacks, 1000 calories", fatSecret: [steakBowl], picks: pick("fs:77", 1) });
+  assert.deepEqual([other.items[0].source, other.items[0].macros.kcal, other.items[0].macros.protein], ["FatSecret", 1000, 55]);
 });

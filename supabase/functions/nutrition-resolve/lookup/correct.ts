@@ -1,8 +1,8 @@
 import { stripLinks } from "../strip-links.ts";
-import { UNSURE_CAP } from "./confidence.ts";
+import { given, UNSURE_CAP } from "./confidence.ts";
 import { CORRECTION_PROMPT } from "./prompts.ts";
-import { type Item, parseFoods, resolveFoods, scaleItem, type Services, SPLIT_MS, TOTAL_MS } from "./resolve.ts";
-import type { Macros } from "./types.ts";
+import { type Item, mentionsWeight, parseFoods, resolveFoods, scaleItem, type Services, SPLIT_MS, TOTAL_MS, withStated } from "./resolve.ts";
+import type { Macros, Stated } from "./types.ts";
 
 export interface Correction {
   label: string;
@@ -43,7 +43,9 @@ export async function correctFood(
 
   if (answer.change === "unclear") return { data: { ...unchanged, explanation, needsDetail: true }, tokens };
 
-  const [food] = parseFoods(json);
+  const [food] = parseFoods(json, feedback);
+  // The prompt always asks for a weight, so for a menu item it may just be the old one.
+  if (food.kind === "restaurant" && !mentionsWeight(feedback)) food.amount = null;
   if (answer.change === "amount" && qty) {
     // The model often writes the unit too.
     const newAmount = parseFloat(String(answer.newAmount));
@@ -52,14 +54,14 @@ export async function correctFood(
     return {
       data: {
         ...unchanged,
-        correctedMacros: scaleItem(macros, newAmount / qty),
+        correctedMacros: withStated(scaleItem(macros, newAmount / qty), food.stated),
         correctedQty: newAmount,
         explanation,
         reasoning: {
           interpretation,
           assumptions,
           portionNotes,
-          confidenceAnalysis: `You corrected the amount, so the same numbers were scaled to ${newAmount} ${unit ?? "g"}.`,
+          confidenceAnalysis: `You corrected the amount, so the same numbers were scaled to ${newAmount} ${unit ?? "g"}. ${given(food.stated)}`.trim(),
         },
       },
       tokens,
@@ -68,7 +70,7 @@ export async function correctFood(
 
   const isNewFood = answer.change === "food";
   const result = await resolveFoods([{ ...food, canLookUp: food.canLookUp && isNewFood }], feedback, services, deadline);
-  const item = isNewFood ? result.items[0] : adjusted(result.items[0], label);
+  const item = isNewFood ? result.items[0] : adjusted(result.items[0], label, food.stated);
   return {
     data: {
       correctedMacros: item.macros,
@@ -84,14 +86,15 @@ export async function correctFood(
   };
 }
 
-function adjusted(item: Item, label: string): Item {
+function adjusted(item: Item, label: string, stated: Stated | undefined): Item {
+  const origin = `These numbers were changed to fit your feedback, not matched to a source. ${given(stated)}`.trim();
   return {
     ...item,
     label,
     confidence: Math.min(UNSURE_CAP, item.confidence),
     reasoning: {
       ...item.reasoning,
-      confidenceAnalysis: `These numbers were changed to fit your feedback, not matched to a source.\n\nChanges like this never score above ${UNSURE_CAP * 100}%.`,
+      confidenceAnalysis: `${origin}\n\nChanges like this never score above ${UNSURE_CAP * 100}%.`,
     },
   };
 }

@@ -13,6 +13,7 @@ Return JSON only:
   "portionNotes": "one short sentence on how the amount was read, naming the size used, e.g. \\"Assumed one 8 oz steak, weighed cooked.\\"",
   "grams": total grams eaten, or ml for a drink,
   "macros": {"kcal", "protein", "fat", "carbs", "fiber", "sugar" in g, "sodium", "potassium" in mg} for the whole amount eaten, all required, or for water only {"water": ml},
+  "stated": {"kcal", "protein", "fat", "carbs"} the entry itself gives, as totals eaten of this food, else null. Never a limit, goal or name ("30g protein shake"), but "100 calorie pack" counts,
   "brandDomain": official US website of a restaurant or brand, or its home site if not sold in the US, e.g. "mcdonalds.com", else null,
   "confidence": 0.95 for an exact product or a given weight, 0.8 to 0.9 for a common food, 0.6 to 0.7 for a dish without a recipe or an assumed portion,
   "commonPortions": [{"label": "1 cup", "grams": 240}] with 3 to 5 portions that suit the food, one of them "100g"
@@ -69,6 +70,7 @@ CORRECTION
 - "amount" is the new total in grams, or the current one if the portion was not disputed, e.g. "180g". "count" is 1 unless the feedback gives a number of items.
 - "Wrong portion" without a size is unclear. "Too many calories" or "Too few calories" without a reason is "numbers": lower or raise the calories by 15 to 25% and move the macros with them.
 - If the feedback gives a number, such as "the label says 250 calories", use exactly that number.
+- "stated" is only what the feedback gives, never a difference ("50 more").
 - For "recalculate" or "try again", use "food" with the same food.
 - If the feedback asks for something impossible, use unclear and say why in explanation.`;
 

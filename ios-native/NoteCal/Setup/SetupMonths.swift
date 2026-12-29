@@ -12,6 +12,7 @@ struct SetupMonths: View {
                 .monospacedDigit()
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
+                .dotRoom("months", dim: 0)
                 .frame(maxWidth: .infinity)
                 .allowsHitTesting(false)
             button("More months", "plus", by: 1)

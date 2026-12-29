@@ -17,18 +17,14 @@ struct HealthConnectStep: View {
         Toggle(isOn: Binding { settings.healthEnabled || isAuthorizing } set: { isOn in
             if isOn { Task { await connect() } } else { confirmsDisconnect = true }
         }) {
-            Label {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Connect to Apple Health").font(.headline)
-                    Text(settings.healthEnabled ? "Connected. Your meals and weight will sync with the Health app."
-                        : "Sync your meals, water, and weight with the Health app. You can change this anytime in Settings.")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                }
-                .fixedSize(horizontal: false, vertical: true)
-            } icon: {
-                Image(systemName: "heart").foregroundStyle(.primary)
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Connect to Apple Health").font(.headline)
+                Text(settings.healthEnabled ? "Connected. Your meals and weight will sync with the Health app."
+                    : "Sync your meals, water, and weight with the Health app. You can change this anytime in Settings.")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
             }
+            .fixedSize(horizontal: false, vertical: true)
         }
         .disabled(isAuthorizing)
         .sensoryFeedback(.impact(weight: .light), trigger: settings)

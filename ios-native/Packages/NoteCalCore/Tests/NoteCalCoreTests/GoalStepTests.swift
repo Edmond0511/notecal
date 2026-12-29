@@ -17,6 +17,27 @@ private func steps(_ data: OnboardingData) -> [GoalStep] {
 }
 
 @Suite struct GoalStepTests {
+    private static func path(_ data: OnboardingData) -> GoalPath? {
+        data.goalPath(for: GoalsCalculator.calculateGoals(data.goalsInput!, now: christmas), now: christmas)
+    }
+
+    @Test func pathLeadsToTheGoalOnTheChosenDay() {
+        #expect(Self.path(person()) == GoalPath(start: "70 kg", end: "65 kg", date: person().targetDate(from: christmas), isGain: false))
+        #expect(Self.path(person(.gain, to: 75))?.isGain == true)
+        #expect(Self.path(person(.maintain)) == GoalPath(start: "70 kg", end: "70 kg", date: nil, isGain: false))
+    }
+
+    @Test func pathTakesLongerWhenTheTargetIsRaised() throws {
+        let fast = person(age: 40, kg: 60, to: 50, weeks: 8, activity: .light)
+        let goals = GoalsCalculator.calculateGoals(fast.goalsInput!, now: christmas)
+        #expect(goals.targetKcal < goals.tdee)
+        let days = 10 * 7700 / Double(Int(goals.tdee) - Int(goals.targetKcal))
+        #expect(days > 8 * 7 + 7)
+        let expected = Calendar.current.date(byAdding: .day, value: Int(days.rounded()), to: christmas)!
+        let date = try #require(Self.path(fast)?.date)
+        #expect(date.hasPrefix(expected.formatted(.dateTime.month(.abbreviated))))
+    }
+
     @Test func losingInKilograms() {
         let steps = steps(person())
         #expect(steps.map(\.title) == ["Burned at rest", "Burned in a day", "423 less than you burn", "65 kg by \(person().targetDate(from: christmas))"])
@@ -135,7 +156,7 @@ private func steps(_ data: OnboardingData) -> [GoalStep] {
     @Test func theRingKeepsItsPlaceAndTheBallsStayApart() {
         let ring = DotShape.meter(parts: [1477, 812], isOpen: true).layout()
         #expect(abs(Double(ring.isPale!.count(where: { $0 })) / 900 - 812.0 / 2289) < 0.007)
-        #expect(ring.points.allSatisfy { abs(hypot($0.x, $0.y) - 142) < 23.01 })
+        #expect(ring.points.allSatisfy { abs(hypot($0.x, $0.y) - DotShape.ringRadius) < DotShape.tubeRadius + 0.01 })
         for count in [1, 4, 13, 26] {
             let points = DotShape.balls(count: count, slope: 1).layout().points
             #expect(points.count == DotShape.count && points.allSatisfy { $0.x.isFinite && $0.y.isFinite })

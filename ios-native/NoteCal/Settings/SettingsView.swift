@@ -67,7 +67,7 @@ struct SettingsView: View {
         }
         .interactiveDismissDisabled(isBusy)
         .onChange(of: session.firstSyncDone) { load() }
-        .sheet(isPresented: $showsGoalsSetup, onDismiss: load) { GoalsSetupView(goals: goals, units: settings.preferredUnits) }
+        .fullScreenCover(isPresented: $showsGoalsSetup, onDismiss: load) { GoalsSetupView(goals: goals, units: settings.preferredUnits) }
         .sheet(isPresented: $showsWeight, onDismiss: load) { WeightView() }
         .fullScreenCover(isPresented: $showsPaywall) { PaywallView { showsPaywall = false } }
         .manageSubscriptionsSheet(isPresented: $managesSubscriptions)

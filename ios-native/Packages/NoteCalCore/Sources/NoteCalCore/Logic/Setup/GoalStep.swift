@@ -68,11 +68,34 @@ extension OnboardingData {
         return steps
     }
 
-    public func targetDate(from now: Date) -> String {
-        let days = Int(NumberFormat.jsRound((timelineWeeks ?? 0) * 7))
-        let date = Calendar.current.date(byAdding: .day, value: days, to: now)!.formatted(.dateTime.month(.abbreviated).day())
+    public func targetDate(from now: Date) -> String { Self.date(days: (timelineWeeks ?? 0) * 7, from: now, showsYear: false) }
+
+    private static func date(days: Double, from now: Date, showsYear: Bool) -> String {
+        let date = Calendar.current.date(byAdding: .day, value: Int(NumberFormat.jsRound(days)), to: now)!
+        let style = Date.FormatStyle.dateTime.month(.abbreviated).day()
         // Never breaks between the month and the day.
-        return date.replacing(" ", with: "\u{a0}")
+        return date.formatted(showsYear ? style.year() : style).replacing(" ", with: "\u{a0}")
+    }
+}
+
+/// Where the plan leads, for the results page.
+public struct GoalPath: Equatable, Sendable {
+    public let start: String, end: String
+    /// Nil when the weight stays the same.
+    public let date: String?
+    public let isGain: Bool
+}
+
+extension OnboardingData {
+    /// Nil when the daily target does not lead to the goal.
+    public func goalPath(for goals: UserGoals, now: Date) -> GoalPath? {
+        guard let plan = GoalPlan(data: self, now: now) else { return nil }
+        let day = Int(goals.tdee), change = Int(goals.targetKcal) - day
+        guard plan.change != 0 else { return change == 0 ? GoalPath(start: plan.start, end: plan.start, date: nil, isGain: false) : nil }
+        guard change != 0, (change > 0) == plan.isGain else { return nil }
+        // A target raised to our minimum takes longer than the chosen time.
+        let days = (timelineWeeks ?? 0) * 7 * Double(plan.change) / Double(change)
+        return GoalPath(start: plan.start, end: plan.end, date: Self.date(days: days, from: now, showsYear: days > 360), isGain: plan.isGain)
     }
 }
 

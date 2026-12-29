@@ -7,10 +7,10 @@ struct SetupRulerControl: View {
     @Binding var value: Int
     @State var ruler: SetupRuler
     let valueText: String
-    @Binding var tilt: Double
+    let moved: (Double) -> Void
 
     var body: some View {
-        RulerPicker(label: title, value: $value, ruler: ruler, valueText: valueText, tilt: $tilt)
+        RulerPicker(label: title, value: $value, ruler: ruler, valueText: valueText, moved: moved)
             .padding(.bottom, 5)
     }
 }

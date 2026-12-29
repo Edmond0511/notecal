@@ -108,7 +108,7 @@ struct WeightForm: View {
                     .accessibilityLabel("Weight unit")
                     .accessibilityValue(WeightFormat.unit(units))
             }
-            RulerPicker(label: "Weight", value: tenths, ruler: ruler, valueText: "\(weight) \(WeightFormat.unit(units))", tilt: .constant(0))
+            RulerPicker(label: "Weight", value: tenths, ruler: ruler, valueText: "\(weight) \(WeightFormat.unit(units))")
                 .frame(height: 64)
                 .mask {
                     LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.2),

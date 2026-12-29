@@ -1,25 +1,35 @@
 import NoteCalKit
 import SwiftUI
 
+/// Where the ruler is right now, between ticks too. The water reads it every frame, so the views need no update.
+final class RulerTrack {
+    private(set) var step: SetupStep?
+    private(set) var offset = 0.0
+    private(set) var level = 0.0
+
+    func move(to offset: Double, spacing: Double, on step: SetupStep) {
+        (self.step, self.offset, level) = (step, offset, offset / spacing)
+    }
+}
+
 /// Fills the height it is given, so the drag area can be taller than the ticks at its bottom edge.
 struct RulerPicker: View {
     let label: String
     @Binding var value: Int
     let ruler: SetupRuler
     let valueText: String
-    @Binding var tilt: Double
+    let moved: (Double) -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var position: ScrollPosition
     @State private var offset: Double?
     @State private var phase = ScrollPhase.idle
-    @State private var lastMove = ContinuousClock.now
     /// The last value set from here, so only changes from outside make the ticks glide.
     @State private var ownValue: Int?
 
-    init(label: String, value: Binding<Int>, ruler: SetupRuler, valueText: String, tilt: Binding<Double>) {
-        (self.label, self.ruler, self.valueText) = (label, ruler, valueText)
-        (_value, _tilt) = (value, tilt)
+    init(label: String, value: Binding<Int>, ruler: SetupRuler, valueText: String, moved: @escaping (Double) -> Void = { _ in }) {
+        (self.label, self.ruler, self.valueText, self.moved) = (label, ruler, valueText, moved)
+        _value = value
         _position = State(initialValue: ScrollPosition(x: Self.offset(of: value.wrappedValue, on: ruler)))
     }
 
@@ -31,22 +41,15 @@ struct RulerPicker: View {
         .scrollBounceBehavior(.always, axes: .horizontal)
         .scrollPosition($position)
         .scrollTargetBehavior(TickSnapping(spacing: ruler.spacing))
-        .onScrollGeometryChange(for: Double.self) { $0.contentOffset.x } action: { old, new in moved(from: old, to: new) }
+        .onScrollGeometryChange(for: Double.self) { $0.contentOffset.x } action: { _, new in move(to: new) }
         .onScrollPhaseChange { _, new in
             phase = new
             if new == .idle { settle() }
         }
         .overlay(alignment: .bottom) { ticks }
         .frame(minHeight: 50)
-        // Leaving mid-move cancels the task below, which would leave the dots tilted.
-        .onDisappear { (tilt, phase) = (0, .idle) }
         .onChange(of: value) { if value != ownValue { glide() } }
         .onChange(of: ruler) { glide() }
-        // A finger holding still sends no scroll events, so the tilt runs out on its own.
-        .task(id: offset) {
-            try? await Task.sleep(for: .milliseconds(60))
-            if !Task.isCancelled { tilt = 0 }
-        }
         .sensoryFeedback(trigger: value) { isDragged ? .selection : nil }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)
@@ -82,13 +85,10 @@ struct RulerPicker: View {
         .allowsHitTesting(false)
     }
 
-    private func moved(from old: Double, to new: Double) {
-        let now = ContinuousClock.now, seconds = (now - lastMove) / .seconds(1)
-        (offset, lastMove) = (new, now)
-        guard phase != .idle, seconds > 0 else { return }
-        // The bounce past either end moves the ticks but not the value.
-        let distance = min(max(new, 0), travel) - min(max(old, 0), travel)
-        tilt = min(max(distance / ruler.spacing / seconds * 0.01, -0.5), 0.5)
+    private func move(to new: Double) {
+        offset = new
+        // The bounce past either end moves the ticks but not the water.
+        moved(min(max(new, 0), travel))
         guard isDragged else { return }
         let tick = clamped(ruler.range.lowerBound + Int((new / ruler.spacing).rounded()))
         if tick != value { (ownValue, value) = (tick, tick) }
@@ -103,7 +103,6 @@ struct RulerPicker: View {
 
     /// A touch can stop a glide between two ticks.
     private func settle() {
-        tilt = 0
         if let offset, abs(offset - restingOffset) > 0.5 { glide() }
     }
 
@@ -131,11 +130,10 @@ private extension Path {
 
 #Preview {
     @Previewable @State var age = 28
-    @Previewable @State var tilt = 0.0
     if let ruler = OnboardingData().ruler(for: .age) {
         VStack {
-            Text("\(age)").font(.largeTitle.bold()).monospacedDigit().rotationEffect(.radians(tilt))
-            RulerPicker(label: "Age", value: $age, ruler: ruler, valueText: "\(age) years old", tilt: $tilt).frame(height: 200)
+            Text("\(age)").font(.largeTitle.bold()).monospacedDigit()
+            RulerPicker(label: "Age", value: $age, ruler: ruler, valueText: "\(age) years old").frame(height: 200)
             Button("40") { age = 40 }
         }
     }

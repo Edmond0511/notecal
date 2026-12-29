@@ -17,6 +17,7 @@ export const SPLIT_MS = 8000;
 export const TOTAL_MS = 10_000;
 const MAX_LOOKUPS = 6;
 const MAX_SOURCES = 4;
+const MAX_PICKS = 3;
 const MAX_MEAL_NAME = 60;
 const USDA_URL = "https://fdc.nal.usda.gov/";
 const OFF_URL = "https://world.openfoodfacts.org/";
@@ -146,14 +147,23 @@ export async function resolveFoods(
       tokens += picked.tokens;
       for (const pick of list(record(picked.json).picks).map(record)) {
         const { food, candidates } = undecided[Number(pick.item)] ?? {};
-        const candidate = candidates?.find((c) => c.id === pick.id);
-        if (!food || !candidate) continue;
         const isClose = pick.match === "close";
-        if (isClose && food.brand) continue;
-        const grams = eatenGrams(food, candidate, amount(pick.grams, 50_000));
-        const match = check(candidate, food, grams, isClose);
-        if (match) matches.set(food, match);
-        else misses.set(food, `rejected ${candidate.id}`);
+        if (!food || matches.has(food) || (isClose && food.brand)) continue;
+        const rejected: string[] = [];
+        const ids = list(pick.ids).slice(0, isClose ? 1 : MAX_PICKS);
+        for (const id of new Set(ids)) {
+          const candidate = candidates?.find((c) => c.id === id);
+          if (!candidate) continue;
+          // The picked grams fit the first id's serving and unit only.
+          const picked = id === ids[0] ? amount(pick.grams, 50_000) : undefined;
+          const match = check(candidate, food, eatenGrams(food, candidate, picked), isClose);
+          if (match) {
+            matches.set(food, match);
+            break;
+          }
+          rejected.push(candidate.id);
+        }
+        if (rejected.length > 0) misses.set(food, `rejected ${rejected.join(" ")}`);
       }
     } catch (error) {
       undecided.forEach(({ food }) => misses.set(food, "pick failed"));

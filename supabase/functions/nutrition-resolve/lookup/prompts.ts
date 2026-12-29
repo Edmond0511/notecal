@@ -85,8 +85,8 @@ export const PICK_PROMPT = `For each item choose the database candidate that is 
 - A plain food must never match a branded or flavoured product.
 - A branded item may match an unbranded candidate only if it is the same kind of food.
 - Reject a candidate that includes a calorie-heavy part the item leaves out, such as cheese for "no cheese".
-- If no candidate truly matches, use null.
+- "ids": up to 3 candidate ids that are the same food, best first, at most one from each source (see "type"), or [] if none truly match. Never add an id only to fill the list. A "close" match gives exactly one id.
 
-"grams" is the total the person ate, or ml if the candidate is per 100ml. For a candidate per serving, always use the item's grams. If the item's amount gives a weight or volume, use it. Otherwise, if the candidate lists the size of that amount (its serving or portions), use that size times the count. Otherwise use the item's grams.
+"grams" is the total the person ate, or ml if the first candidate is per 100ml. For a candidate per serving, always use the item's grams. If the item's amount gives a weight or volume, use it. Otherwise, if the candidate lists the size of that amount (its serving or portions), use that size times the count. Otherwise use the item's grams.
 
-Return JSON only: {"picks":[{"item": item number, "id": candidate id or null, "match": "same" or "close", "grams": number}]}`;
+Return JSON only: {"picks":[{"item": item number, "ids": [candidate ids], "match": "same" or "close", "grams": number}]}`;

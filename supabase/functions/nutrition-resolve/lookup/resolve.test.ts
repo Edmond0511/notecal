@@ -433,3 +433,28 @@ test("the AI is not credited when every number was typed", async () => {
   assert.match(await why({ kcal: 450, protein: 30, fat: 10, carbs: 40 }), /^You gave the calories, protein, fat and carbs\. You gave no amount/);
   assert.match(await why({ kcal: 450, protein: 30, fat: 10 }), /^No database match was used.* You gave the calories, protein and fat\./);
 });
+
+test("one typed total for several foods is shared, not repeated", async () => {
+  const named = (kcal: number, stated: object, rest = {}) => ({ ...wrap, macros: { ...wrap.macros, kcal, protein: kcal / 20 }, stated, ...rest });
+  const kcals = async (entry: string, foods: unknown[]) => {
+    const { items, totals } = await run(foods, { rows: [], entry });
+    return [...items.map(({ macros }) => macros.kcal), totals.kcal];
+  };
+  const pair = (kcal: number) => [named(600, { kcal }), named(400, { kcal })];
+  assert.deepEqual(await kcals("burger and fries, 1100 calories", pair(1100)), [660, 440, 1100]);
+  assert.deepEqual(await kcals("burger and fries, both 1100 calories", pair(1100)), [660, 440, 1100]);
+  assert.deepEqual(await kcals("a, b and c, 1000 calories", Array(3).fill(named(500, { kcal: 1000 }))), [333, 334, 333, 1000]);
+  assert.deepEqual(await kcals("a and b, 100 calories", Array(2).fill(named(0, { kcal: 100 }))), [50, 50, 100]);
+  assert.deepEqual(await kcals("burger 500 cal and wrap 500 cal", pair(500)), [500, 500, 1000]);
+  assert.deepEqual(await kcals("burger and wrap, 500 cal each", pair(500)), [500, 500, 1000]);
+  assert.deepEqual(await kcals("2 wraps 450 cal, burger 900 cal", [named(900, { kcal: 900 }, { count: 2 }), named(900, { kcal: 900 })]), [900, 900, 1800]);
+  assert.deepEqual(await kcals("burger and fries, 1100 calories", [named(600, { kcal: 700 }), named(400, { kcal: 400 })]), [700, 400, 1100]);
+  assert.deepEqual(await kcals("burger and fries, 1100 calories", [named(600, { kcal: 700 }), named(400, { kcal: 300 })]), [600, 400, 1000]);
+  const water = { name: "Water", kind: "water", macros: { water: 250 }, stated: { kcal: 500 } };
+  assert.deepEqual(await kcals("wrap and water, 500 calories", [named(600, { kcal: 500 }), water]), [500, 0, 500]);
+
+  const { items, totals } = await run([named(600, { protein: 40 }), named(300, { protein: 40 })], { rows: [], entry: "burger and fries, 40g protein" });
+  assert.deepEqual([...items.map(({ macros }) => macros.protein), totals.protein], [26.7, 13.3, 40]);
+  const matched = await run(pair(1100), { entry: "burger and fries, 1100 calories", rows: [wrapRow], picks: { picks: [0, 1].map((item) => ({ item, id: "usda:7", grams: 200 })) } });
+  assert.deepEqual([matched.items[0].source, matched.totals.kcal], ["USDA", 1100]);
+});

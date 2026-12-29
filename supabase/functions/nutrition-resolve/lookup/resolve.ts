@@ -35,6 +35,7 @@ const WEIGHT_IN_TEXT = new RegExp(
   "iu",
 );
 const WRITTEN = new RegExp(String.raw`(\d[\d.,]*|\.\d+)(?:[\s-]*(${UNIT})(?![\p{L}\d]))?`, "giu");
+const EACH = /\b(each|apiece)\b/i;
 // The model keeps writing these despite the prompt. Only a line that is all filler may match.
 const FILLER = /^(standard( \S+){0,3} (preparation|portions?|servings?|sizes?|recipe)( slice)?( and portion(s|ing))?( (was |were )?(used|applied))?|no (modifications|changes)( made( to \S+)?)?)\.?$/i;
 
@@ -334,9 +335,10 @@ function letters(text: string): string {
 }
 
 export function parseFoods(json: unknown, text: string | null): Food[] {
-  const foods = list(Array.isArray(json) ? json : record(json).foods);
+  const foods = list(Array.isArray(json) ? json : record(json).foods).slice(0, 50).map(record);
   if (foods.length === 0) throw new Error("Gemini returned no foods");
-  return foods.slice(0, 50).map((food) => parseFood(record(food), text));
+  const stated = confirmed(foods, text);
+  return foods.map((food, index) => parseFood(food, stated[index]));
 }
 
 // The stated weight stops the pick from replacing what is visible with a standard serving.
@@ -351,19 +353,43 @@ function fromPhoto(food: Food): Food[] {
 }
 
 // The model may invent a number, so it counts only if the person wrote it, in total or for each item.
-function confirmed(raw: unknown, text: string | null, count: number): Stated | undefined {
+function confirmed(foods: Record<string, unknown>[], text: string | null): Stated[] {
   const written = [...(text ?? "").matchAll(WRITTEN)].map(([, number, unit]) => ({
     unit,
     forms: [number.replace(",", "."), number.replace(/[.,](?=\d{3}(\D|$))/g, "")].map(parseFloat),
   }));
-  const stated: Stated = {};
+  const result: Stated[] = foods.map(() => ({}));
   for (const key of ["kcal", "protein", "fat", "carbs"] as const) {
-    const value = amount(record(raw)[key], key === "kcal" ? 20_000 : 2000);
-    const isWritten = value !== undefined && written.some(({ unit, forms }) =>
+    const max = key === "kcal" ? 20_000 : 2000;
+    const places = (value: number, count: number) => written.filter(({ unit, forms }) =>
       !(key === "kcal" && unit) && forms.some((n) => [value, value / count].some((v) => Math.abs(v - n) < 0.05)));
-    if (isWritten) stated[key] = value;
+    const claims = foods.flatMap((food, index) => {
+      const value = food.kind === "none" || food.kind === "water" ? undefined : amount(record(food.stated)[key], max);
+      if (value === undefined) return [];
+      return [{ value, stated: result[index], estimate: amount(record(food.macros)[key], max) ?? 0, places: places(value, amount(food.count, 1000) || 1) }];
+    });
+    const isDivided = claims.length > 1 && places(claims.reduce((sum, { value }) => sum + value, 0), 1).length > 0;
+    for (const { value, stated, places } of claims) if (isDivided || places.length > 0) stated[key] = value;
+    if (isDivided || EACH.test(text ?? "")) continue;
+    for (const value of new Set(claims.map((claim) => claim.value))) {
+      const sharing = claims.filter((claim) => claim.value === value && claim.places.length > 0);
+      if (sharing.length > new Set(sharing.flatMap(({ places }) => places)).size) share(value, key, sharing);
+    }
   }
-  return Object.keys(stated).length > 0 ? stated : undefined;
+  return result;
+}
+
+// Rounds the running sum, so the shares add up to exactly what was typed.
+function share(value: number, key: keyof Stated, foods: { stated: Stated; estimate: number }[]): void {
+  const digits = key === "kcal" ? 0 : 1;
+  const total = foods.reduce((sum, { estimate }) => sum + estimate, 0);
+  let sum = 0;
+  let given = 0;
+  for (const { stated, estimate } of foods) {
+    sum += total > 0 ? value * estimate / total : value / foods.length;
+    stated[key] = round(round(sum, digits) - given, digits);
+    given = round(sum, digits);
+  }
 }
 
 export function withStated(macros: ItemMacros, stated: Stated | undefined): ItemMacros {
@@ -372,7 +398,7 @@ export function withStated(macros: ItemMacros, stated: Stated | undefined): Item
   return { ...Object.fromEntries(scaled), ...stated };
 }
 
-function parseFood(raw: Record<string, unknown>, text: string | null): Food {
+function parseFood(raw: Record<string, unknown>, stated: Stated): Food {
   const name = words(raw.name, 500);
   const brand = words(raw.brand, 200) || null;
   const isFood = raw.kind !== "none";
@@ -380,8 +406,6 @@ function parseFood(raw: Record<string, unknown>, text: string | null): Food {
   const kind = (["generic", "packaged", "restaurant"] as const).find((k) => k === raw.kind) ?? "dish";
   const given = record(raw.macros);
   const water = isWater ? amount(given.water, 20_000) : undefined;
-  const count = amount(raw.count, 1000) || 1;
-  const stated = isFood && !isWater ? confirmed(raw.stated, text, count) : undefined;
   const macros: ItemMacros = isWater || !isFood
     ? { kcal: 0, protein: 0, fat: 0, carbs: 0, fiber: 0, sugar: 0, sodium: 0, potassium: 0 }
     : withStated({
@@ -407,7 +431,7 @@ function parseFood(raw: Record<string, unknown>, text: string | null): Food {
     kind,
     query: words(raw.query, 200) || name,
     amount: words(raw.amount, 100) || null,
-    count,
+    count: amount(raw.count, 1000) || 1,
     grams,
     estimate: macros,
     stated,

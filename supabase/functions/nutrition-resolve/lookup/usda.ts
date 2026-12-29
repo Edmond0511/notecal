@@ -67,9 +67,13 @@ function toCandidate(food: UsdaFood): Candidate | null {
 }
 
 // USDA answers HTTP 400 to symbols such as "/" and reads others, like a leading "-", as operators.
+// It also finds nothing for accented Latin words: "jalapeño" gives no rows.
 function cleanQuery(query: string): string {
   return query
     .toLowerCase()
+    .normalize("NFD")
+    .replace(/(\p{Script=Latin})\p{M}+/gu, "$1")
+    .normalize("NFC")
     .replace(/’/g, "'")
     .replace(/(?<![\p{L}\p{M}\p{N}])['&-]|['&-](?![\p{L}\p{N}])/gu, " ")
     .replace(/(?<!\p{N})\.|\.(?!\p{N})|(?<!\p{N} ?)%/gu, " ")

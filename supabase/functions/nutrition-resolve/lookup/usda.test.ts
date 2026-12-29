@@ -152,9 +152,19 @@ test("turns symbols USDA rejects or reads as operators into spaces", async () =>
 });
 
 test("keeps the symbols that are part of a food name", async () => {
-  const kept = ["2% milk", "2 % milk", "2.5% milk", "m&m's", "7-up", "crème brûlée", "cre\u0300me", "味噌汁", "दही"];
+  const kept = ["2% milk", "2 % milk", "2.5% milk", "m&m's", "7-up", "味噌汁", "दही", "ガパオ", "김치"];
   for (const query of kept) assert.equal(await sentQuery(query), query);
   assert.equal(await sentQuery("reese’s"), "reese's");
+});
+
+test("strips accents from Latin letters, which USDA cannot match", async () => {
+  const cases = [
+    ["crème brûlée", "creme brulee"],
+    ["cre\u0300me", "creme"],
+    ["Jalapeño", "jalapeno"],
+    ["phở bò", "pho bo"],
+  ];
+  for (const [query, sent] of cases) assert.equal(await sentQuery(query), sent);
 });
 
 test("sends no request when only symbols are left", async () => {

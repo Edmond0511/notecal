@@ -67,15 +67,59 @@ test("accepts alcohol only when kcal is above the macro sum", () => {
   const macros = { kcal: 85, protein: 0.1, fat: 0, carbs: 2.6 };
   assert.equal(check(candidate({ name: "Wine, table, red", macros }), 125, 150), true);
   assert.equal(check(candidate({ name: "Merlot", macros }), 125, 150, 1, "red wine"), true);
-  assert.equal(check(candidate({ name: "Grape juice", macros }), 125, 150), false);
-  assert.equal(check(candidate({ name: "Beer", macros: { ...macros, carbs: 40 } }), 85), false);
+  assert.equal(check(candidate({ tier: "official", name: "Grape juice", macros }), 125, 150), false);
+  assert.equal(check(candidate({ tier: "official", name: "Beer", macros: { ...macros, carbs: 40 } }), 85), false);
 });
 
-test("rejects kJ read as kcal", () => {
-  const chocolate = { kcal: 2240, protein: 7.7, fat: 30, carbs: 59 };
-  assert.equal(check(candidate({ macros: chocolate }), 2240), false);
-  const bigMac = { kcal: 2430, protein: 25, fat: 34, carbs: 45 };
-  assert.equal(check(candidate({ basis: "item", macros: bigMac }), 2430), false);
+const checkedSources: Partial<Candidate>[] = [
+  { tier: "government", brand: "Acme" },
+  { tier: "official" },
+  { tier: "fatsecret" },
+  { tier: "community" },
+];
+
+test("rejects kJ read as kcal from every source but unbranded USDA rows", () => {
+  const yogurt = { kcal: 406, protein: 9, fat: 5, carbs: 4 };
+  const bigMac = { kcal: 2430, protein: 25, fat: 34, carbs: 45, fiber: 3 };
+  for (const source of checkedSources) {
+    assert.equal(check(candidate({ ...source, macros: yogurt }), 406), false);
+    assert.equal(check(candidate({ ...source, basis: "item", macros: bigMac }), 2430), false);
+  }
+});
+
+test("skips only the macro check for unbranded USDA rows", () => {
+  const bran = { kcal: 216, protein: 15.6, fat: 4.25, carbs: 64.5 };
+  assert.equal(check(candidate({ name: "Wheat bran, crude", macros: bran }), 216), true);
+  assert.equal(check(candidate({ name: "Martini", macros: { kcal: 201, protein: 0, fat: 0, carbs: 0.2 } }), 201), true);
+  assert.equal(check(candidate({ macros: bran }), 100), false);
+  assert.equal(check(candidate({ macros: { ...bran, kcal: 901 } }), 901), false);
+  for (const source of checkedSources) {
+    assert.equal(check(candidate({ ...source, macros: bran }), 216), false);
+  }
+});
+
+test("counts fibre as 0 to 4 kcal per gram", () => {
+  const questBar = { kcal: 190, protein: 21, fat: 8, carbs: 22, fiber: 14 };
+  const ketoBread = { kcal: 143, protein: 14, fat: 5, carbs: 32, fiber: 29 };
+  for (const source of checkedSources) {
+    assert.equal(check(candidate({ ...source, basis: "item", macros: questBar }), 190, 60), true);
+    assert.equal(check(candidate({ ...source, macros: ketoBread }), 143), true);
+    assert.equal(check(candidate({ ...source, macros: { ...ketoBread, fiber: 2 } }), 143), false);
+    assert.equal(check(candidate({ ...source, macros: { ...ketoBread, kcal: 60 } }), 60), false);
+    assert.equal(check(candidate({ ...source, macros: { ...ketoBread, kcal: 300 } }), 300), false);
+  }
+});
+
+test("knows cocktails, but not soft drinks and foods that share their words", () => {
+  const macros = { kcal: 200, protein: 0, fat: 0, carbs: 5 };
+  const passes = (name: string) => check(candidate({ tier: "official", name, macros }), 200, 100, 1, name);
+  const drinks = ["Margarita", "Martinis", "Mojito", "Scotch", "Bourbon", "Cognac", "Sangria", "Mimosa", "Mango Hard Seltzer",
+    "Bloody Mary", "Pina Colada", "Piña Colada", "Pin\u0303a Colada", "Daiquiri", "Moscow Mule", "Old Fashioned",
+    "Old-Fashioned Cocktail", "Gin and Ginger Ale", "Hard Root Beer"];
+  for (const name of drinks) assert.equal(passes(name), true, name);
+  const others = ["Seltzer", "Ginger Tea", "Ginger Ale", "Root Beer", "Ginger Beer", "Butterscotch", "Scotch Eggs",
+    "Margarita Pizza", "Bourbon Chicken", "Old Fashioned Oats", "Old Fashioned Donut"];
+  for (const name of others) assert.equal(passes(name), false, name);
 });
 
 test("ignores gaps of 15 kcal or less", () => {

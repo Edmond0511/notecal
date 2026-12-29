@@ -66,19 +66,32 @@ function toCandidate(food: UsdaFood): Candidate | null {
   };
 }
 
+// USDA answers HTTP 400 to symbols such as "/" and reads others, like a leading "-", as operators.
+function cleanQuery(query: string): string {
+  return query
+    .toLowerCase()
+    .replace(/’/g, "'")
+    .replace(/(?<![\p{L}\p{M}\p{N}])['&-]|['&-](?![\p{L}\p{N}])/gu, " ")
+    .replace(/(?<!\p{N})\.|\.(?!\p{N})|(?<!\p{N} ?)%/gu, " ")
+    .replace(/[^\p{L}\p{M}\p{N}%'&.-]+/gu, " ")
+    .trim();
+}
+
 export async function searchUsda(
   query: string,
   kind: FoodKind,
   apiKey: string,
   fetchFn: typeof fetch = fetch,
 ): Promise<Candidate[]> {
+  const cleaned = cleanQuery(query);
+  if (!cleaned) return [];
   try {
     const response = await fetchFn(SEARCH_URL, {
       method: "POST",
       signal: AbortSignal.timeout(4000),
       headers: { "Content-Type": "application/json", "X-Api-Key": apiKey },
       body: JSON.stringify({
-        query,
+        query: cleaned,
         dataType: kind === "packaged" ? ["Branded"] : GENERIC_TYPES,
         pageSize: 12,
       }),

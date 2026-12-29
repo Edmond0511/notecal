@@ -126,6 +126,41 @@ test("sends the key in a header and picks data types by kind", async () => {
   }
 });
 
+const sentQuery = async (query: string) => {
+  let sent: string | null = null;
+  await searchUsda(query, "generic", "k", async (_url, init) => {
+    sent = JSON.parse(String(init?.body)).query;
+    return Response.json({ foods: [] });
+  });
+  return sent;
+};
+
+test("turns symbols USDA rejects or reads as operators into spaces", async () => {
+  const cases = [
+    ["ground beef 80/20 cooked", "ground beef 80 20 cooked"],
+    ["half/half", "half half"],
+    ["egg: boiled!", "egg boiled"],
+    ["egg [boiled", "egg boiled"],
+    ["rice (white, cooked)", "rice white cooked"],
+    ["+milk -skim \"whole milk\" 'raw'", "milk skim whole milk raw"],
+    ["mac & cheese - baked", "mac cheese baked"],
+    ["st. louis ribs 2.", "st louis ribs 2"],
+    ["chicken NOT fried", "chicken not fried"],
+    ["egg\\boiled\n*large*", "egg boiled large"],
+  ];
+  for (const [query, sent] of cases) assert.equal(await sentQuery(query), sent);
+});
+
+test("keeps the symbols that are part of a food name", async () => {
+  const kept = ["2% milk", "2 % milk", "2.5% milk", "m&m's", "7-up", "crème brûlée", "cre\u0300me", "味噌汁", "दही"];
+  for (const query of kept) assert.equal(await sentQuery(query), query);
+  assert.equal(await sentQuery("reese’s"), "reese's");
+});
+
+test("sends no request when only symbols are left", async () => {
+  for (const query of ["", "  ", "?!/", "%", "- & ' ."]) assert.equal(await sentQuery(query), null);
+});
+
 test("returns nothing and logs one line without the food when a search fails", async (t) => {
   const log = t.mock.method(console, "error", () => {});
   const failures: (typeof fetch)[] = [

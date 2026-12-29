@@ -22,6 +22,8 @@ const USDA_URL = "https://fdc.nal.usda.gov/";
 const OFF_URL = "https://world.openfoodfacts.org/";
 const FATSECRET_URL = "https://foods.fatsecret.com/";
 const CLOSE_TOLERANCE = 0.35;
+// Matches the whole amount, so "30g protein" is not a weight.
+const WEIGHT = /^\s*(x\s*\d+\s+|\d+\s*[x×]\s*)?[\d.,/¼½¾\s]*[\d¼½¾]\s*(g|gr|gms?|grams?|kgs?|kilos?|kilograms?|oz|ounces?|lbs?|pounds?|mls?|millilit(er|re)s?|l|lit(er|re)s?|fl\.?\s*oz|fluid\s+ounces?)\.?\s*$/i;
 // The model keeps writing these despite the prompt. Only a line that is all filler may match.
 const FILLER = /^(standard( \S+){0,3} (preparation|portions?|servings?|sizes?|recipe)( slice)?( and portion(s|ing))?( (was |were )?(used|applied))?|no (modifications|changes)( made( to \S+)?)?)\.?$/i;
 
@@ -136,7 +138,7 @@ export async function resolveFoods(
         if (!food || !candidate) continue;
         const isClose = pick.match === "close";
         if (isClose && food.brand) continue;
-        const grams = candidate.basis === "item" ? food.grams : amount(pick.grams, 50_000) || food.grams;
+        const grams = eatenGrams(food, candidate, amount(pick.grams, 50_000));
         const match = check(candidate, food, grams, isClose);
         if (match) matches.set(food, match);
         else misses.set(food, `rejected ${candidate.id}`);
@@ -185,7 +187,7 @@ async function lookUp(
   if (food.kind === "restaurant" && food.brandDomain) {
     startIcon(`https://www.${food.brandDomain}/`);
     const page = await findOfficialPage(food, cache, fetchPage);
-    const grams = (page?.candidate.servingGrams ?? 0) * food.count || food.grams;
+    const grams = hasWeight(food) ? food.grams : (page?.candidate.servingGrams ?? 0) * food.count || food.grams;
     const match = page && check(page.candidate, food, grams);
     if (match) {
       startIcon(page.candidate.url, page.html);
@@ -199,7 +201,24 @@ async function lookUp(
   return { candidates: (await Promise.all(searches)).flat() };
 }
 
-function check(candidate: Candidate, food: LookupFood, grams: number, isClose = false): Match | null {
+function hasWeight(food: LookupFood): boolean {
+  return WEIGHT.test(food.amount ?? "");
+}
+
+export function eatenGrams(food: Food, candidate: Candidate, picked: number | undefined): number {
+  if (!picked || candidate.basis === "item" || hasWeight(food)) return food.grams;
+  const ratio = picked / food.grams;
+  return ratio >= 0.6 && ratio <= 1.6 ? picked : food.grams;
+}
+
+function per100g(item: Candidate, servingGrams: number): Candidate {
+  const macros = Object.entries(item.macros).map(([key, value]) => [key, value * 100 / servingGrams]);
+  return { ...item, basis: "100g", macros: Object.fromEntries(macros) };
+}
+
+function check(found: Candidate, food: LookupFood, grams: number, isClose = false): Match | null {
+  const isWeighedItem = found.basis === "item" && found.servingGrams && hasWeight(food);
+  const candidate = isWeighedItem ? per100g(found, found.servingGrams!) : found;
   const scaled = scale(candidate, grams, food.count);
   return accept(candidate, food, scaled, isClose ? CLOSE_TOLERANCE : undefined) ? { candidate, grams, scaled, isClose } : null;
 }

@@ -14,6 +14,7 @@ const usdaRow = {
   fdcId: 7, description: "Bananas, raw", dataType: "SR Legacy",
   foodNutrients: [[1008, 89], [1003, 1.1], [1004, 0.3], [1005, 22.8]].map(([nutrientId, value]) => ({ nutrientId, value })),
 };
+const richRow = { ...usdaRow, foodNutrients: [{ nutrientId: 1008, value: 300 }] };
 const pick = (id: string | null, grams = 118) => ({ picks: [{ item: 0, id, grams }] });
 const burgerSite = {
   "https://www.burgerhut.com/sitemap.xml": "<loc>https://www.burgerhut.com/menu/big-stack</loc>",
@@ -73,6 +74,70 @@ test("uses a picked USDA row and fills its gaps from the estimate", async () => 
   assert.equal(tokens, 20);
 });
 
+test("a typed weight or volume beats the picked grams", async () => {
+  const written = ["110g", "110 grams", "0.11 kg", "3.9 oz", "3,9 ounces", "1/4 lb", "½ pound", "110ml", "110 mL", "0.11 l", "3.7 fl oz", "3.7 fl. oz", "x2 55g", "2 x 55g", "2x55 g",
+    "about 110g", "around 110 g", "approx. 110g", "~110g", "3.9-oz", "11 cl", "1.1 dl", "⅓ lb", "⅔ lb", "110g cooked", "4 oz raw", "110 g dry", "110g uncooked", "55g x2", "~55g cooked x 2"];
+  for (const amount of written) {
+    for (const grams of [75, 118, 170]) {
+      const { items } = await run([{ ...banana, amount }], { picks: pick("usda:7", grams) });
+      assert.equal(items[0].qty, 110, `${amount} picked as ${grams}`);
+      assert.equal(items[0].macros.kcal, 98, amount);
+    }
+  }
+  for (const amount of ["30g protein", "1 cup", "2 large", "1 glass", "x2", "2 lbs burger", "1-2 oz", "about 2", "110g cooked rice", "g"]) {
+    assert.equal((await run([{ ...banana, amount }], { picks: pick("usda:7") })).items[0].qty, 118, amount);
+  }
+});
+
+test("salmon 180g stays 180 g", async () => {
+  const salmon = { ...banana, name: "Grilled salmon", amount: "180g", grams: 180, macros: { ...macros, kcal: 371 } };
+  const rows = [{ ...usdaRow, foodNutrients: [{ nutrientId: 1008, value: 206 }] }];
+  for (const grams of [85, 280]) {
+    const { items } = await run([salmon], { picks: pick("usda:7", grams), rows });
+    assert.deepEqual([items[0].source, items[0].qty, items[0].macros.kcal], ["USDA", 180, 371]);
+  }
+});
+
+test("picked grams far from the split's are not used", async () => {
+  const eggs = { ...banana, name: "Eggs", amount: "2", count: 2, grams: 100 };
+  for (const [picked, qty] of [[50, 100], [59, 100], [60, 60], [92, 92], [160, 160], [161, 100], [0, 100], [900, 100]]) {
+    assert.equal((await run([eggs], { picks: pick("usda:7", picked) })).items[0].qty, qty, `picked ${picked}`);
+  }
+});
+
+test("a typed weight takes its share of an item with a known weight", async () => {
+  const pages = {
+    ...burgerSite,
+    "https://www.burgerhut.com/menu/big-stack": "<p>Per portion (200g) Per 100g Energy 400kcal 200kcal Fat 20g 10g</p>",
+  };
+  const part = { ...burger, amount: "130g", count: 1, grams: 130, macros: { ...macros, kcal: 270 } };
+  const [item] = (await run([part], { pages, entry: "Big Stack 130g" })).items;
+  assert.deepEqual([item.source, item.qty, item.macros.kcal, item.macros.fat], ["brand", 130, 260, 13]);
+  assert.equal(item.macros.protein, macros.protein);
+  assert.match(item.reasoning.confidenceAnalysis, /estimated the protein and carbs\. The amount you wrote was counted as 130 g\./);
+
+  const two = { ...part, amount: "2 x 130g", count: 2, grams: 260, macros: { ...macros, kcal: 540 } };
+  assert.equal((await run([two], { pages })).items[0].macros.kcal, 520);
+  const [counted] = (await run([{ ...part, amount: "x1" }], { pages })).items;
+  assert.deepEqual([counted.qty, counted.macros.kcal], [200, 400]);
+  assert.match(counted.reasoning.confidenceAnalysis, /Counted as 1 item\./);
+  const photo = { base64: "AAAA", mimeType: "image/jpeg" };
+  const [seen] = (await run([{ ...part, amount: null }], { pages, entry: photo })).items;
+  assert.deepEqual([seen.qty, seen.macros.kcal], [200, 400]);
+});
+
+test("label rounding on a small weighed item is judged per item", async () => {
+  const pages = {
+    ...burgerSite,
+    "https://www.burgerhut.com/menu/big-stack": "<p>Per portion (20g) Per 100g Energy 40kcal 200kcal Protein 1g 5g Fat 2g 10g Carbohydrate 7.5g 37.5g</p>",
+  };
+  for (const [grams, kcal] of [[20, 40], [30, 60]]) {
+    const food = { ...burger, amount: `${grams}g`, count: 1, grams, macros: { ...macros, kcal } };
+    const [item] = (await run([food], { pages })).items;
+    assert.deepEqual([item.source, item.qty, item.macros.kcal], ["brand", grams, kcal]);
+  }
+});
+
 test("an official page wins without a second AI call", async () => {
   const { items, prompts, events } = await run([burger], { pages: burgerSite });
   assert.equal(items[0].source, "brand");
@@ -117,7 +182,7 @@ test("keeps the estimate and names no source when nothing fits", async () => {
   const cases = {
     "no match": { picks: pick(null) },
     "unknown id": { picks: pick("usda:999") },
-    "far from the estimate": { picks: pick("usda:7", 900) },
+    "far from the estimate": { picks: pick("usda:7"), rows: [richRow] },
     "pick failed": {},
     "nothing found": { rows: [] },
     "no USDA key": { usdaKey: "", picks: pick("usda:7") },
@@ -186,10 +251,11 @@ test("askGemini retries broken JSON and rate limits on the backup model", async 
 
 test("a photo is sent to the AI, keeps its visible portion and never sounds certain", async () => {
   const photo = { base64: "AAAA", mimeType: "image/jpeg" };
-  const { items, asks } = await run([{ ...banana, confidence: 0.95 }], { picks: pick("usda:7", 110), entry: photo });
+  const { items, asks } = await run([{ ...banana, confidence: 0.95 }], { picks: pick("usda:7", 150), entry: photo });
   assert.equal(asks[0].photo, photo);
   assert.equal(asks[1].photo, undefined);
   assert.match(asks[1].user, /"amount":"110g"/);
+  assert.equal(items[0].qty, 110);
   assert.equal(items[0].source, "USDA");
   assert.equal(items[0].confidence, 0.8);
   assert.match(items[0].reasoning.confidenceExplanation, /photo/);
@@ -281,7 +347,7 @@ test("logs why the estimate was used, without the food's name", async (t) => {
   const warn = t.mock.method(console, "warn", () => {});
   await run([banana], { rows: [] });
   await run([banana], { picks: pick(null) });
-  await run([banana], { picks: pick("usda:7", 900) });
+  await run([banana], { picks: pick("usda:7"), rows: [richRow] });
   await run([banana], { picks: pick("usda:7") });
   assert.deepEqual(warn.mock.calls.map(({ arguments: [text] }) => text), ["no candidates", "nothing picked", "rejected usda:7"].map((reason, i) =>
     `[Lookup] AI estimate used: ${reason}, kind=generic, site=null, candidates=${i ? 1 : 0}`));

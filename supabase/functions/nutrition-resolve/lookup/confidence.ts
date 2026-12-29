@@ -1,9 +1,11 @@
-import type { Candidate, LookupFood, Stated } from "./types.ts";
+import type { Candidate, LookupFood, Macros, Stated } from "./types.ts";
 
 export const MATCH_FLOOR = 0.9;
 export const COMMUNITY_SCORE = 0.85;
 export const UNSURE_CAP = 0.8;
 export const UNRATED = 0.6;
+const MAIN = ["protein", "fat", "carbs"] as const;
+const MINOR = ["fiber", "sugar", "sodium", "potassium"] as const;
 
 export interface Reasons {
   /** Null when the entry was a photo. */
@@ -15,7 +17,13 @@ export interface Reasons {
   qty: number;
   isWater: boolean;
   isFood: boolean;
-  match: { candidate: Candidate; source: string; isGeneral: boolean; isClose: boolean } | null;
+  match: {
+    candidate: Candidate;
+    source: string;
+    isGeneral: boolean;
+    isClose: boolean;
+    filled?: { candidate: Candidate; keys: (keyof Macros)[] };
+  } | null;
 }
 
 /** What the score rests on, a blank line, then how it was set. The app shows the second part in grey. */
@@ -30,15 +38,24 @@ function numbers({ food, isWater, match }: Reasons): string {
   if (isWater) return "Plain water has no calories.";
   if (!match && Object.keys(food.stated ?? {}).length === 4) return "";
   if (!match) return "No database match was used, so the AI estimated these numbers.";
-  const { candidate, source, isGeneral, isClose } = match;
-  const row = `“${candidate.name.replace(/\s+/g, " ").trim().slice(0, 80)}” in ${source}`;
-  const missing = (["protein", "fat", "carbs"] as const).filter((key) => candidate.macros[key] === undefined && food.stated?.[key] === undefined);
+  const { candidate, source, isGeneral, isClose, filled } = match;
+  const row = `${quoted(candidate)} in ${source}`;
+  const isMissing = (key: keyof Macros) => candidate.macros[key] === undefined && !(key in (food.stated ?? {})) && !filled?.keys.includes(key);
+  const missing = [...MAIN, ...(filled ? MINOR : [])].filter(isMissing);
   const origin = candidate.tier === "official"
     ? `The numbers come from the official page on ${source}.`
     : isGeneral
     ? `These are not numbers from ${food.brand}. They were matched to ${row}.`
     : `The numbers ${isClose ? "come from the closest match," : "were matched to"} ${row}${candidate.tier === "community" ? ", which anyone can edit" : ""}.`;
-  return missing.length > 0 ? `${origin} The AI estimated the ${joined(missing)}.` : origin;
+  return [
+    origin,
+    filled && `The ${joined([...MAIN, ...MINOR].filter((key) => filled.keys.includes(key)))} came from ${quoted(filled.candidate)} in FatSecret.`,
+    missing.length > 0 && `The AI estimated the ${joined(missing)}.`,
+  ].filter(Boolean).join(" ");
+}
+
+function quoted({ name }: Candidate): string {
+  return `“${name.replace(/\s+/g, " ").trim().slice(0, 80)}”`;
 }
 
 export function given(stated: Stated = {}): string {

@@ -24,6 +24,8 @@ const USDA_URL = "https://fdc.nal.usda.gov/";
 const OFF_URL = "https://world.openfoodfacts.org/";
 const FATSECRET_URL = "https://foods.fatsecret.com/";
 const CLOSE_TOLERANCE = 0.35;
+const AGREE_GAP = 0.1;
+const AGREE_GAP_KCAL = 15;
 const NUMBER = String.raw`[\d.,/¼½¾⅓⅔\s]*[\d¼½¾⅓⅔]`;
 const UNIT = String.raw`(g|gr|gms?|grams?|kgs?|kilos?|kilograms?|oz|ounces?|lbs?|pounds?|(m|c|d)?ls?|(milli|centi|deci)?lit(er|re)s?|fl\.?\s*oz|fluid\s+ounces?)\.?`;
 // Matches the whole amount, so "30g protein" is not a weight.
@@ -91,6 +93,8 @@ export interface Match {
   scaled: Macros;
   isClose?: boolean;
   filled?: { candidate: Candidate; keys: (keyof Macros)[] };
+  /** Rows from other providers with about the same calories. */
+  agreeing?: Candidate[];
 }
 
 export async function resolveFood(
@@ -165,14 +169,16 @@ export async function resolveFoods(
         for (const id of new Set(ids)) {
           const candidate = candidates?.find((c) => c.id === id);
           if (!candidate) continue;
+          const winner = matches.get(food);
+          if (winner) {
+            if (agrees(candidate, winner, food)) winner.agreeing = [...winner.agreeing ?? [], candidate];
+            continue;
+          }
           // The picked grams fit the first id's serving and unit only.
           const picked = id === ids[0] ? amount(pick.grams, 50_000) : undefined;
           const match = check(candidate, food, eatenGrams(food, candidate, picked), isClose);
-          if (match) {
-            matches.set(food, match);
-            break;
-          }
-          rejected.push(candidate.id);
+          if (match) matches.set(food, match);
+          else rejected.push(candidate.id);
         }
         if (rejected.length > 0) misses.set(food, `rejected ${rejected.join(" ")}`);
       }
@@ -191,7 +197,7 @@ export async function resolveFoods(
   }
 
   const found = [...matches.values()];
-  const sources = [...found.map(({ candidate }) => candidate), ...found.flatMap(({ filled }) => filled?.candidate ?? [])];
+  const sources = [...found.map(({ candidate }) => candidate), ...found.flatMap(({ filled, agreeing = [] }) => [...(filled ? [filled.candidate] : []), ...agreeing])];
   const hosts = [...new Set(sources.map(({ url }) => new URL(url).host))].slice(0, MAX_SOURCES);
   if (hosts.length > 0) {
     services.onSources(await Promise.all(hosts.map(async (host) => ({
@@ -266,6 +272,28 @@ function check(found: Candidate, food: LookupFood, grams: number, isClose = fals
   return accept(found, food, scaled, isClose ? CLOSE_TOLERANCE : undefined) ? { candidate, grams, scaled, isClose } : null;
 }
 
+function agrees(row: Candidate, { candidate, grams, scaled, agreeing = [] }: Match, food: LookupFood): boolean {
+  if (isGeneralMatch(food, candidate) || !fitsBrand(row, food.brand)) return false;
+  if ([candidate, ...agreeing].some(({ tier }) => tier === row.tier)) return false;
+  // Items and weights are compared through the serving size, since the grams may be a guess.
+  const items = candidate.basis === "item" ? food.count : grams / (candidate.servingGrams || Infinity);
+  const eaten = candidate.basis === "item" ? (row.servingGrams ?? 0) * food.count : grams;
+  if ((row.basis === "item" ? items : eaten) === 0) return false;
+  const match = check(row, { ...food, count: items }, eaten);
+  return !!match && Math.abs(match.scaled.kcal - scaled.kcal) <= Math.max(AGREE_GAP_KCAL, scaled.kcal * AGREE_GAP);
+}
+
+// The same rule as in fatsecret.ts. Open Food Facts lists several brands in one text.
+function fitsBrand({ brand, tier }: Candidate, wanted: string | null): boolean {
+  const ours = letters(wanted ?? "");
+  const brands = (tier === "community" ? brand?.split(", ") : null) ?? [brand ?? ""];
+  return brands.map(letters).some((theirs) => theirs && ours ? theirs.startsWith(ours) || ours.startsWith(theirs) : theirs === ours);
+}
+
+function isGeneralMatch({ brand }: LookupFood, candidate: Candidate): boolean {
+  return !!brand && !candidate.brand && !letters(candidate.name).includes(letters(brand));
+}
+
 async function before<T>(deadline: number, work: Promise<T>): Promise<T | null> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const late = new Promise<null>((resolve) => {
@@ -312,7 +340,7 @@ function explained(food: Food, item: Item, entry: string | null, match: Reasons[
   return { ...item, reasoning: { ...item.reasoning, confidenceAnalysis: confidenceAnalysis({ ...food, entry, food, qty: item.qty, match }) } };
 }
 
-function withSource(food: Food, { candidate, grams, scaled: found, isClose = false, filled }: Match, entry: string | null): Item {
+function withSource(food: Food, { candidate, grams, scaled: found, isClose = false, filled, agreeing = [] }: Match, entry: string | null): Item {
   const { item } = food;
   const isPhoto = entry === null;
   const scaled = withStated(found, food.stated);
@@ -321,14 +349,9 @@ function withSource(food: Food, { candidate, grams, scaled: found, isClose = fal
     if (candidate.macros[key] !== undefined) macros[key] = scaled[key]!;
   }
   for (const key of filled?.keys ?? []) macros[key] = scaled[key]!;
-  const { source, name } = {
-    official: { source: "brand", name: new URL(candidate.url).host.replace(/^www\./, "") },
-    government: { source: "USDA", name: "USDA FoodData Central" },
-    fatsecret: { source: "FatSecret", name: "FatSecret" },
-    community: { source: "OFF", name: "Open Food Facts" },
-  }[candidate.tier] as { source: Item["source"]; name: string };
+  const { source, name } = provider(candidate);
   const qty = round(grams, 1);
-  const isGeneral = !!food.brand && !candidate.brand && !letters(candidate.name).includes(letters(food.brand));
+  const isGeneral = isGeneralMatch(food, candidate);
   const isCommunity = candidate.tier === "community" || candidate.tier === "fatsecret";
   const portionNotes = qty === item.qty ? item.reasoning.portionNotes : `Counted as ${qty} g in total.`;
 
@@ -345,14 +368,23 @@ function withSource(food: Food, { candidate, grams, scaled: found, isClose = fal
     reasoning: {
       ...item.reasoning,
       portionNotes: isGeneral ? `${portionNotes} Uses a general match, not numbers from ${food.brand}.`.trim() : portionNotes,
-      dataSource: [link(name, candidate), ...(filled ? [link("FatSecret", filled.candidate)] : [])].join(" "),
+      dataSource: [candidate, ...(filled ? [filled.candidate] : []), ...agreeing].map((c) => link(provider(c).name, c)).join(" "),
       confidenceExplanation: isGeneral
         ? `General match in ${name}, not numbers from ${food.brand}`
         : isClose
         ? `Closest match in ${name}`
         : `${isPhoto ? "Portion judged from the photo" : "High confidence"}, matched in ${name}`,
     },
-  }, entry, { candidate, source: name, isGeneral, isClose, filled });
+  }, entry, { candidate, source: name, isGeneral, isClose, filled, agreeing: agreeing.map((c) => provider(c).name) });
+}
+
+function provider({ tier, url }: Candidate): { source: Item["source"]; name: string } {
+  return {
+    official: { source: "brand" as const, name: new URL(url).host.replace(/^www\./, "") },
+    government: { source: "USDA" as const, name: "USDA FoodData Central" },
+    fatsecret: { source: "FatSecret" as const, name: "FatSecret" },
+    community: { source: "OFF" as const, name: "Open Food Facts" },
+  }[tier];
 }
 
 function link(name: string, { url }: Candidate): string {

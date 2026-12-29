@@ -351,7 +351,7 @@ function fromPhoto(food: Food): Food[] {
 
 // The model may invent a number, so it counts only if the person wrote it, in total or for each item.
 function confirmed(raw: unknown, text: string | null, count: number): Stated | undefined {
-  const written = (text?.match(/[\d.,]*\d/g) ?? [])
+  const written = (text?.match(/\d[\d.,]*|\.\d+/g) ?? [])
     .flatMap((number) => [number.replace(",", "."), number.replace(/[.,](?=\d{3}(\D|$))/g, "")]).map(parseFloat);
   const stated: Stated = {};
   for (const key of ["kcal", "protein", "fat", "carbs"] as const) {

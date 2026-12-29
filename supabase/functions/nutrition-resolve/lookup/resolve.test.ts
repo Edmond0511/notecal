@@ -409,3 +409,13 @@ test("a source that adds nothing to the typed numbers is not linked", async () =
   const other = await run([food], { pages: burgerSite, rows: [], entry: "2 big stacks, 1000 calories", fatSecret: [steakBowl], picks: pick("fs:77", 1) });
   assert.deepEqual([other.items[0].source, other.items[0].macros.kcal, other.items[0].macros.protein], ["FatSecret", 1000, 55]);
 });
+
+test("a typed number is read next to commas and dots", async () => {
+  for (const [entry, stated] of [
+    ["wrap,1100 calories", { kcal: 1100 }], ["wrap 450 cal,30g protein", { kcal: 450, protein: 30 }], ["wrap 1,100 cal", { kcal: 1100 }],
+    ["wrap 1.100 cal", { kcal: 1100 }], ["wrap 12,5g fat", { fat: 12.5 }], ["wrap .5g fat", { fat: 0.5 }],
+  ] as const) {
+    const [item] = (await run([{ ...wrap, stated }], { rows: [], entry })).items;
+    assert.deepEqual({ ...item.macros, ...stated }, item.macros, entry);
+  }
+});

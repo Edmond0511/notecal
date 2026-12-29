@@ -1,8 +1,8 @@
 import NoteCalKit
 import SwiftUI
 
-/// Shows a short name over a line that needs more than one row. The line's own text stays in the note, hidden,
-/// so saving, copying and matching entries never see the name.
+/// Shows a short name over a line that needs more than one row, or only the food over a row that starts with filler words.
+/// The line's own text stays in the note, hidden, so saving, copying and matching entries never see the name.
 @MainActor final class LineFolder {
     private final class Fold {
         let model: FoldedLineModel
@@ -50,14 +50,14 @@ import SwiftUI
     func show(_ newPills: [EntryPill], isFirst: (EntryPill.ID) -> Bool) {
         pills = newPills
         for (id, fold) in folds {
-            let name = newPills.first { $0.id == id }?.name
-            if range(of: id) == nil || name != fold.model.name {
+            let pill = newPills.first { $0.id == id }
+            if range(of: id) == nil || ![pill?.name, pill?.withoutFiller].contains(fold.model.name) {
                 remove(id)
-                if name != nil { foldAtOnce.insert(id) }
+                if pill?.canFold == true { foldAtOnce.insert(id) }
             }
         }
-        foldAtOnce.formUnion(newPills.filter { $0.name != nil && isFirst($0.id) }.map(\.id))
-        if newPills.contains(where: { $0.name != nil && folds[$0.id] == nil }) { foldSoon() }
+        foldAtOnce.formUnion(newPills.filter { $0.canFold && isFirst($0.id) }.map(\.id))
+        if newPills.contains(where: { $0.canFold && folds[$0.id] == nil }) { foldSoon() }
     }
 
     func textEdited() {
@@ -118,13 +118,13 @@ import SwiftUI
     }
 
     private func fold(_ pill: EntryPill, animated: Bool) {
-        guard let name = pill.name, folds[pill.id] == nil, width > 0, pill.offset <= storage.length else { return }
+        guard pill.canFold, folds[pill.id] == nil, width > 0, pill.offset <= storage.length else { return }
         let range = textRange(ofLineAt: pill.offset)
         guard !(isEditing && isAtCursor(range)) else { return }
         let line = NSAttributedString(string: storage.attributedSubstring(from: range).string, attributes: NoteTextView.attributes)
         let size = line.boundingRect(with: CGSize(width: width, height: .infinity), options: .usesLineFragmentOrigin, context: nil)
         let rows = Int((size.height / rowHeight).rounded())
-        guard rows > 1, Self.width(of: name) <= width else { return }
+        guard let name = rows > 1 ? pill.name : pill.withoutFiller, Self.width(of: name) <= width else { return }
 
         let model = FoldedLineModel(name: name, rowHeight: rowHeight, motion: animated ? .folding(0) : .folding(FoldMotion.foldTime))
         model.rows = animated ? images(of: line, rows: rows) : []
@@ -227,6 +227,10 @@ import SwiftUI
     private static func width(of name: String) -> Double {
         NSAttributedString(string: name, attributes: NoteTextView.attributes).size().width.rounded(.up)
     }
+}
+
+private extension EntryPill {
+    var canFold: Bool { name != nil || withoutFiller != nil }
 }
 
 /// A display link keeps its target alive.

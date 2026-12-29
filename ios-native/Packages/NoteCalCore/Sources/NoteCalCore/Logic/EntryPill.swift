@@ -17,9 +17,11 @@ public struct EntryPill: Equatable, Identifiable, Sendable {
     public let content: Content
     /// A short name that can stand in for the line.
     public let name: String?
+    /// The line without opening words such as "i had", or nil if it has none.
+    public let withoutFiller: String?
 
-    public init(id: String, offset: Int, content: Content, name: String? = nil) {
-        (self.id, self.offset, self.content, self.name) = (id, offset, content, name)
+    public init(id: String, offset: Int, content: Content, name: String? = nil, withoutFiller: String? = nil) {
+        (self.id, self.offset, self.content, self.name, self.withoutFiller) = (id, offset, content, name, withoutFiller)
     }
 
     /// Repeated lines take entries in order. A line that is still being typed has no entry yet.
@@ -29,7 +31,9 @@ public struct EntryPill: Equatable, Identifiable, Sendable {
         for line in document.components(separatedBy: "\n") {
             if let text = EntryParsing.entryLines(in: line).first, unmatched[text]?.isEmpty == false,
                let entry = unmatched[text]?.removeFirst(), let content = content(of: entry, isOnline: isOnline) {
-                pills.append(EntryPill(id: entry.id, offset: offset, content: content, name: entry.status == .ok ? entry.mealName : nil))
+                let isDone = entry.status == .ok
+                pills.append(EntryPill(id: entry.id, offset: offset, content: content, name: isDone ? entry.mealName : nil,
+                                       withoutFiller: isDone ? FillerWords.removed(from: EntryParsing.withoutDash(text)) : nil))
             }
             offset += line.utf16.count + 1
         }

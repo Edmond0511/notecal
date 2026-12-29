@@ -300,8 +300,8 @@ function explained(food: Food, item: Item, entry: string | null, match: Reasons[
 function withSource(food: Food, { candidate, grams, scaled: found, isClose = false }: Match, entry: string | null): Item {
   const { item } = food;
   const isPhoto = entry === null;
-  const macros = { ...item.macros };
   const scaled = withStated(found, food.stated);
+  const macros = { ...scaleItem(food.estimate, estimateFactor(food, candidate, grams, scaled.kcal)), ...food.stated };
   for (const key of Object.keys(candidate.macros) as (keyof Macros)[]) {
     if (candidate.macros[key] !== undefined) macros[key] = scaled[key]!;
   }
@@ -338,6 +338,13 @@ function withSource(food: Food, { candidate, grams, scaled: found, isClose = fal
         : `${isPhoto ? "Portion judged from the photo" : "High confidence"}, matched in ${name}`,
     },
   }, entry, { candidate, source: name, isGeneral, isClose });
+}
+
+function estimateFactor({ estimate, stated, grams }: Food, { macros }: Candidate, eaten: number, kcal: number): number {
+  if (stated?.kcal !== undefined) return 1;
+  const isPartial = [macros.protein, macros.fat, macros.carbs].includes(undefined);
+  // Near zero, a calorie ratio would multiply the sodium of a diet drink.
+  return isPartial && Math.min(kcal, estimate.kcal) >= 15 ? kcal / estimate.kcal : eaten / grams;
 }
 
 function letters(text: string): string {

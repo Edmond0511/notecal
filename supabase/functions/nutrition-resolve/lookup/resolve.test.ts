@@ -67,11 +67,24 @@ test("uses a picked USDA row and fills its gaps from the estimate", async () => 
   assert.equal(item.source, "USDA");
   assert.equal(item.qty, 118);
   assert.equal(item.confidence, 0.9);
-  assert.deepEqual(item.macros, { ...macros, kcal: 105, protein: 1.3, fat: 0.4, carbs: 26.9 });
+  assert.deepEqual(item.macros, { kcal: 105, protein: 1.3, fat: 0.4, carbs: 26.9, fiber: 3.2, sugar: 15, sodium: 1, potassium: 429 });
   assert.equal(item.reasoning.dataSource, "[USDA FoodData Central](https://fdc.nal.usda.gov/food-details/7/nutrients)");
   assert.deepEqual(totals, item.macros);
   assert.deepEqual(events, [[{ host: "fdc.nal.usda.gov", icon: USDA_ICON }]]);
   assert.equal(tokens, 20);
+});
+
+test("what a source lacks is estimated for the matched amount", async () => {
+  const resolve = async (nutrients: number[][], food = banana) => {
+    const rows = [{ ...usdaRow, foodNutrients: nutrients.map(([nutrientId, value]) => ({ nutrientId, value })) }];
+    return (await run([food], { picks: pick("usda:7", 165), rows })).items[0].macros;
+  };
+  const full = await resolve([[1008, 89], [1003, 1.1], [1004, 0.3], [1005, 22.8]]);
+  assert.deepEqual([full.kcal, full.fiber, full.potassium], [147, 4.5, 600]);
+  const partial = await resolve([[1008, 80], [1003, 1]]);
+  assert.deepEqual([partial.kcal, partial.protein, partial.carbs, partial.potassium], [132, 1.6, 29, 528]);
+  const diet = await resolve([[1008, 5]], { ...banana, macros: { ...macros, kcal: 1, sodium: 40 } });
+  assert.deepEqual([diet.kcal, diet.sodium], [8, 60]);
 });
 
 test("a typed weight or volume beats the picked grams", async () => {

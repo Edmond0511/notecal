@@ -20,8 +20,9 @@
     />
 
     <link rel="stylesheet" href="styles.css" />
+    <script src="assets/ripples.js" defer></script>
   </head>
-  <body>
+  <body class="site">
     <header class="nav">
       <div class="shell nav__inner">
         <a href="index.html" class="wordmark">
@@ -33,13 +34,15 @@
           <span>NoteCal</span>
         </a>
         <nav class="nav__links" aria-label="Primary">
-          <a href="privacy.html">Privacy Policy</a>
-          <a href="terms.html">Terms of Service</a>
+          <a href="privacy.html">Privacy</a>
+          <a href="terms.html">Terms</a>
+          <a class="button button--small" href="https://apps.apple.com/us/app/notecal-calorie-tracker/id6758743307">Download</a>
         </nav>
       </div>
     </header>
 
     <main class="legal">
+      <canvas class="ripples" data-ripples="legal" aria-hidden="true"></canvas>
       <div class="shell shell--narrow">
         <h1 class="legal__title">Privacy</h1>
         <p class="legal__meta">Effective December 27, 2026</p>

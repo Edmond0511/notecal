@@ -2,16 +2,23 @@
    NoteCal
    ──────────────────────────────────────────────────────────── */
 
+@font-face {
+  font-family: "Instrument Sans";
+  font-weight: 400 600;
+  font-display: swap;
+  src: url("assets/fonts/instrument-sans.woff2") format("woff2");
+}
+
 :root {
-  --bg: #F2F2F7;
-  --ink: #0B0B0C;
-  --ink-2: #5A5A5F;
+  --bg: #FBFBFA;
+  --ink: #161618;
+  --ink-2: #66666C;
   --ink-3: #9A9AA0;
   --rule: #ECECEC;
   --rule-strong: #D9D9D9;
   --on-ink: #FFFFFF;
 
-  --sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", Inter, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  --sans: "Instrument Sans", -apple-system, BlinkMacSystemFont, "SF Pro Display", Inter, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
   --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
 
   --max: 1200px;
@@ -33,7 +40,6 @@ body {
   font-family: var(--sans);
   font-size: 16px;
   line-height: 1.55;
-  font-feature-settings: "kern", "ss01";
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -109,20 +115,21 @@ a { color: inherit; text-decoration: none; }
 .site { --pad: clamp(22px, 6vw, 96px); }
 .site .shell { max-width: none; }
 .site .shell--narrow { max-width: 724px; padding-inline: 22px; }
-.site .nav__links { align-items: center; color: var(--ink); }
+.site .wordmark { font-size: 18px; font-weight: 500; }
+.site .nav__links { align-items: center; font-size: 15px; color: var(--ink); }
 .site .foot__inner > * { color: var(--ink-2); }
 
 .button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 58px;
-  padding-inline: 30px;
+  min-height: 52px;
+  padding-inline: 26px;
   border-radius: 999px;
   background: var(--ink);
   color: var(--on-ink);
-  font-size: 18px;
-  font-weight: 600;
+  font-size: 17px;
+  font-weight: 500;
   white-space: nowrap;
   transition: opacity 160ms ease;
 }
@@ -132,7 +139,7 @@ a { color: inherit; text-decoration: none; }
 .nav__links .button--small {
   min-height: 44px;
   padding: 0 20px;
-  font-size: 16px;
+  font-size: 15px;
 }
 
 .nav__links .button--small:hover { color: var(--on-ink); }
@@ -144,21 +151,21 @@ a { color: inherit; text-decoration: none; }
 
 .headline {
   margin: 0;
-  font-size: clamp(40px, 5.4vw, 80px);
-  font-weight: 700;
-  line-height: 1;
+  font-size: clamp(32px, 3.5vw, 50px);
+  font-weight: 500;
+  line-height: 1.06;
   letter-spacing: -0.04em;
   text-wrap: balance;
 }
 
-.headline--large { font-size: clamp(44px, 7vw, 104px); }
+.headline--large { font-size: clamp(40px, 5vw, 74px); }
 
 .lead {
   margin: 0;
   max-width: 400px;
-  font-size: clamp(18px, 1.5vw, 22px);
-  line-height: 1.42;
-  letter-spacing: -0.01em;
+  font-size: clamp(18px, 1.4vw, 20px);
+  line-height: 1.5;
+  color: var(--ink-2);
   text-wrap: pretty;
 }
 
@@ -166,6 +173,26 @@ a { color: inherit; text-decoration: none; }
   flex: none;
   width: 342px;
   height: auto;
+}
+
+.card {
+  width: 100%;
+  height: auto;
+  border-radius: 26px;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.05);
+}
+
+.card--photo {
+  flex: 0 1 420px;
+  width: min(420px, 100%);
+  min-width: 0;
+  border-radius: 36px;
+}
+
+.card--details {
+  flex: 0 1 540px;
+  width: min(540px, 100%);
+  min-width: 0;
 }
 
 .ripples {
@@ -198,7 +225,7 @@ a { color: inherit; text-decoration: none; }
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 28px;
+  gap: 24px;
   margin-top: clamp(0px, 7vw, 108px);
 }
 
@@ -210,7 +237,7 @@ a { color: inherit; text-decoration: none; }
 .feature--reverse { flex-direction: row-reverse; }
 
 .feature__copy {
-  flex: 0 1 680px;
+  flex: 0 1 640px;
   min-width: 0;
   display: flex;
   flex-direction: column;
@@ -239,25 +266,58 @@ a { color: inherit; text-decoration: none; }
   padding-bottom: clamp(72px, 7vw, 104px);
 }
 
-.progress__phones {
+.progress__cards {
   display: flex;
   justify-content: center;
-  gap: clamp(16px, 3vw, 48px);
-  max-width: 100%;
+  align-items: center;
+  gap: 24px;
+  width: 100%;
 }
 
-.progress__phones .phone {
-  flex: 0 1 300px;
+.rings {
+  flex: 0 1 540px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.rings .card:first-child { grid-column: 1 / -1; }
+
+.card--weight {
+  flex: 0 1 431px;
   min-width: 0;
+  border-radius: 6% / 7%;
 }
 
 .progress__more {
   margin: 0;
-  max-width: 760px;
-  font-size: clamp(20px, 1.9vw, 26px);
-  line-height: 1.4;
-  letter-spacing: -0.02em;
+  max-width: 700px;
+  font-size: clamp(19px, 1.6vw, 23px);
+  line-height: 1.9;
+  color: var(--ink-2);
   text-wrap: balance;
+}
+
+.extra {
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.extra svg {
+  display: inline-block;
+  width: 1.45em;
+  height: 1.45em;
+  margin: 0 0.3em 0 0.1em;
+  padding: 0.28em;
+  border-radius: 0.4em;
+  background: #FFFFFF;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.07);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vertical-align: -0.32em;
 }
 
 .closing {
@@ -282,10 +342,19 @@ a { color: inherit; text-decoration: none; }
   }
 
   .hero > .phone,
-  .feature > .phone { align-self: center; }
+  .feature > .card { align-self: center; }
 
   .hero__copy,
-  .feature__copy { flex: none; }
+  .feature__copy,
+  .feature > .card { flex: none; }
+
+  .progress__cards { flex-direction: column; }
+
+  .rings,
+  .card--weight {
+    flex: none;
+    width: min(540px, 100%);
+  }
 }
 
 @media (max-width: 720px) {
@@ -293,22 +362,6 @@ a { color: inherit; text-decoration: none; }
   .nav__links .button--small { display: none; }
   .site .foot__inner { flex-direction: column; }
   .site .foot__inner > * { flex: none; }
-
-  .progress__phones {
-    align-self: stretch;
-    justify-content: flex-start;
-    max-width: none;
-    margin-inline: calc(var(--pad) * -1);
-    padding-inline: 17vw;
-    overflow-x: auto;
-    scroll-snap-type: x mandatory;
-  }
-
-  .progress__phones .phone {
-    flex: none;
-    width: 66vw;
-    scroll-snap-align: center;
-  }
 }
 
 /* ── Steps ─────────────────────────────────────────────────── */
@@ -648,9 +701,9 @@ a { color: inherit; text-decoration: none; }
 
 .legal__title {
   font-family: var(--sans);
-  font-weight: 700;
-  font-size: clamp(48px, 5.4vw, 80px);
-  line-height: 1;
+  font-weight: 500;
+  font-size: clamp(40px, 5vw, 74px);
+  line-height: 1.06;
   letter-spacing: -0.04em;
   margin: 0 0 18px;
 }
@@ -663,7 +716,7 @@ a { color: inherit; text-decoration: none; }
 .legal h2 {
   font-family: var(--sans);
   font-size: 24px;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.2;
   letter-spacing: -0.025em;
   margin: 44px 0 16px;

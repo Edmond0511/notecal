@@ -11,7 +11,7 @@ const LENS = 640;
 
 // The dot sea of the iOS app (DotSea.swift), seen from higher up. Rings start at `source`.
 function makeSea(width, middle, source) {
-  const scale = width > 900 ? 0.86 : 0.7;
+  const scale = width > 900 ? 0.6 : 0.52;
   const places = [];
   for (let z = -520; z < 1600; z += 17 * (1 + Math.max(z, 0) / 380)) {
     const reach = (width / scale / 2) * (1 + ((z < 0 ? 0.7 : 1) * z) / LENS) + Math.abs(z) * 0.24 + 130;
@@ -84,16 +84,16 @@ function seaScene(width, middle, source, strength) {
 const scenes = {
   hero(width, height, source, words) {
     return seaScene(width, height * 0.52, source, (x, y, distance) =>
-      (1.15 * bell(distance, 700) + 0.12) * (0.05 + 0.95 * clearOf(words, x, y)) *
+      (1.35 * bell(distance, 980) + 0.16) * (0.05 + 0.95 * clearOf(words, x, y)) *
       ease(y, 0, 130) * (1 - ease(y, height - 190, height - 10)));
   },
   closing(width, height, source, words) {
     return seaScene(width, height * 0.5, source, (x, y, distance) =>
-      0.85 * bell(distance, 900) * clearOf(words, x, y) * ease(y, 0, height * 0.3) * (1 - ease(y, height * 0.72, height)));
+      1.05 * bell(distance, 1250) * clearOf(words, x, y) * ease(y, 0, height * 0.3) * (1 - ease(y, height * 0.72, height)));
   },
   legal(width, height) {
     return seaScene(width, height * 0.5, { x: width * 0.86, y: -30 }, (x, y, distance) =>
-      0.5 * bell(distance, 520) * ease(x, width * 0.45, width * 0.75) * ease(y, 0, 60) * (1 - ease(y, height * 0.5, height)));
+      0.6 * bell(distance, 740) * ease(x, width * 0.45, width * 0.75) * ease(y, 0, 60) * (1 - ease(y, height * 0.5, height)));
   },
   voice(width, height) {
     const step = width > 700 ? 18 : 12;

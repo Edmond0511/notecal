@@ -63,6 +63,20 @@ test("allows official and government sources to be further off than community", 
   assert.equal(check(candidate({ tier: "official", macros: { kcal: 161 } }), 100), false);
 });
 
+test("a plain USDA row may be up to twice a guess that was too low", () => {
+  const steak = candidate({ name: "Beef, sirloin steak, grilled", macros: { kcal: 238 } });
+  assert.equal(check(steak, 331, 225), true);
+  assert.equal(check(steak, 267, 225), false);
+  assert.equal(check(candidate({ name: "Pasta, dry", macros: { kcal: 371 } }), 158), false);
+  assert.equal(check(candidate({ macros: { kcal: 39 } }), 100), false);
+  assert.equal(check({ ...steak, brand: "Acme" }, 331, 225), false);
+  for (const tier of ["official", "fatsecret", "community"] as const) assert.equal(check({ ...steak, tier }, 331, 225), false, tier);
+  const food = { name: "steak", brand: null, kind: "generic", query: "steak", amount: null, count: 1, grams: 225, brandDomain: null,
+    estimate: { kcal: 331, protein: 0, fat: 0, carbs: 0 } } as const;
+  assert.equal(accept(steak, food, scale(steak, 225, 1), 0.35), false);
+  assert.equal(accept(steak, { ...food, brand: "Applebee's" }, scale(steak, 225, 1)), false);
+});
+
 test("accepts alcohol only when kcal is above the macro sum", () => {
   const macros = { kcal: 85, protein: 0.1, fat: 0, carbs: 2.6 };
   assert.equal(check(candidate({ name: "Wine, table, red", macros }), 125, 150), true);

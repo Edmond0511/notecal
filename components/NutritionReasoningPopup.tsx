@@ -255,6 +255,7 @@ function shortenDomain(domain: string): string {
   if (domain.includes("openfoodfacts.org")) return "Open Food Facts";
   if (domain.includes("fatsecret.com")) return "Powered by fatsecret Platform API";
   if (domain.includes("food-guide.canada.ca")) return "CNF";
+  if (domain.includes("gov.uk")) return "UK Food Data";
   // Default: use first meaningful part of domain
   const parts = domain.split(".");
   if (parts.length >= 2) {

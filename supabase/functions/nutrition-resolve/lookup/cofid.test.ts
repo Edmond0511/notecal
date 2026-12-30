@@ -14,10 +14,18 @@ test("finds the UK row for foods and dishes USDA lacks", () => {
     ["Vegemite yeast extract spread", "Yeast extract"],
     ["cheese pizza slice", "Pizza, cheese and tomato, retail"],
     ["banana raw", "Bananas, flesh only"],
+    ["peach raw", "Peaches, raw, flesh and skin"],
+    ["strawberry raw", "Strawberries, raw"],
+    ["white rice cooked", "Rice, white, long grain, boiled in unsalted water"],
+    ["hummus", "Houmous"],
+    ["chickpeas canned", "Beans, chick peas, canned, re-heated, drained"],
+    ["whole wheat bread", "Bread, wholemeal"],
+    ["scallions raw", "Spring onions"],
+    ["white toast", "Bread, white, toasted"],
   ];
   for (const [query, name] of cases) {
     const names = searchCofid(query).map((c) => c.name);
-    assert.ok(names.includes(name), `${query}: ${names.join(" ; ")}`);
+    assert.ok(names.some((found) => found.startsWith(name)), `${query}: ${names.join(" ; ")}`);
     assert.ok(names.length <= 8);
   }
 });

@@ -32,7 +32,6 @@ export const COFID_ROWS = `13-145	g	Ackee, canned, drained	151	2.9	15.2	0.8		0.8
 13-151	g	Arrowhead, raw	107	5	0.3	21.5			22	730
 11-001	g	Arrowroot	355	0.4	0.1	94		0	5	18
 13-155	g	Artichoke, globe, base of leaves and heart, boiled in unsalted water	18	2.9	0.2	2.7		1.3	15	330
-13-154	g	Artichoke, globe, boiled, weighed as served	8	1.2	0.1	1.2		0.6	6	140
 13-153	g	Artichoke, globe, raw	18	2.8	0.2	2.7		1.3	27	360
 13-156	g	Artichoke, Jerusalem, boiled in unsalted water, flesh only	41	1.6	0.1	10.6		1.6	3	420
 13-639	g	Asparagus, grilled	25.1	3.5	0.4	2	1.6	2	3	339
@@ -196,7 +195,6 @@ export const COFID_ROWS = `13-145	g	Ackee, canned, drained	151	2.9	15.2	0.8		0.8
 18-037	g	Beef, mince, microwaved	263	26.4	17.5	0	0	0	91	290
 18-469	g	Beef, mince, raw	225	19.7	16.2	0	0	0	80	260
 18-508	g	Beef, mince, raw, extra lean	130	21.9	4.2	0		0	90	290
-19-607	g	Beef, mince, stewed	139	10.9	9.9	2.5	0.3	0.6	283	163
 18-470	g	Beef, mince, stewed	209	21.8	13.5	0	0	0	73	210
 19-606	g	Beef, mince, with vegetables, stewed	122	9.2	7.2	5.7	1.2	2.3	254	178
 19-664	g	Beef, minced, stewed with onions, extra lean	113	12.1	3.6	2.5	0.3	0.6	288	179
@@ -1405,7 +1403,6 @@ export const COFID_ROWS = `13-145	g	Ackee, canned, drained	151	2.9	15.2	0.8		0.8
 17-762	g	Lemon curd	266	0.6	4.9	58.4		52.5	65	11
 17-806	g	Lemon curd, homemade	350	4.2	16	50.7		50.7	168	85
 14-277	g	Lemon juice, fresh	7	0.3	0	1.6		1.6	1	130
-14-278	g	Lemon juice, fresh, weighed as whole fruit	2	0.1	0	0.6		0.6	0	45
 16-380	g	Lemon sole, flesh only, grilled	91	21.5	0.6	0	0	0	151	260
 16-379	g	Lemon sole, flesh only, raw	73	16.7	0.7	0	0	0	115	177
 16-478	g	Lemon sole, flesh only, steamed	95	21.7	0.9	0	0	0	150	230
@@ -1498,14 +1495,9 @@ export const COFID_ROWS = `13-145	g	Ackee, canned, drained	151	2.9	15.2	0.8		0.8
 14-152	g	Medlars, flesh only	42	0.5	0	10.6		10.6	6	250
 14-826	g	Melon seeds	583	28.5	47.7	9.9			99	650
 14-339	g	Melon, Canteloupe-type, flesh only	19	0.6	0.1	4.2	1.8	4.2	8	210
-14-352	g	Melon, Canteloupe-type, flesh only, weighed whole	12	0.4	0.1	2.5	1.1	2.5	5	120
 14-354	g	Melon, flesh only, average	24	0.5	0.1	5.5	1.3	5.5	17	180
-14-355	g	Melon, flesh only, average, weighed whole	15	0.3	0.1	3.5	0.8	3.5	11	112
 14-159	g	Melon, Galia, flesh only	24	0.5	0.1	5.6		5.6	31	150
-14-160	g	Melon, Galia, flesh only, weighed whole	16	0.3	0.1	3.6		3.6	20	96
-14-357	g	Melon, Honeydew, flesh only, weighed whole	17	0.3	0.1	4	0.4	4	6	104
 14-296	g	Melon, watermelon, flesh only	31	0.5	0.3	7.1		7.1	2	100
-14-309	g	Melon, watermelon, flesh only, weighed whole	18	0.3	0.2	4		4	1	57
 14-328	g	Melon, yellow flesh, flesh only	29	0.5	0.1	6.8	0.7	6.8	11	180
 12-517	g	Meringue, homemade	385	6.3	0	96	0	96	113	92
 12-585	g	Meringue, with cream, homemade	331	2.9	24.2	27.2	0	27.2	45	76
@@ -1676,7 +1668,6 @@ export const COFID_ROWS = `13-145	g	Ackee, canned, drained	151	2.9	15.2	0.8		0.8
 14-330	g	Orange juice, ambient, UHT	34	0.6	0	8.5	0	8.5	3	164
 14-329	g	Orange juice, chilled	36	0.9	0	8.6	0	8.6	1	158
 14-369	g	Orange juice, freshly squeezed	33	0.6	0	8.1		8.1	2	180
-14-370	g	Orange juice, freshly squeezed, weighed as whole fruit	15	0.3	0	3.7	0	3.7	1	83
 16-199	g	Orange roughy, raw	126	14.7	7	0		0	77	330
 14-327	g	Oranges, flesh only	36	0.8	0.2	8.2	1.2	8.2	1	122
 14-177	g	Ortaniques, flesh only	49	1	0.2	11.7		11.7	5	150

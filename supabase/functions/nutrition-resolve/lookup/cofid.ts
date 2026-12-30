@@ -5,9 +5,10 @@ const PAGE = "https://www.gov.uk/government/publications/composition-of-foods-in
 const NUTRIENTS: (keyof Macros)[] = ["kcal", "protein", "fat", "carbs", "fiber", "sugar", "sodium", "potassium"];
 const MAX_ROWS = 8;
 const UK_WORDS: Record<string, string> = {
-  oatmeal: "porridge", pita: "pitta", dry: "raw", uncooked: "raw", steamed: "boiled", eggplant: "aubergine",
-  zucchini: "courgette", shrimp: "prawn", arugula: "rocket", cilantro: "coriander", ground: "mince", minced: "mince",
+  oatmeal: "porridge", hummus: "houmous", pita: "pitta", dry: "raw", uncooked: "raw", cooked: "boiled", eggplant: "aubergine",
+  zucchini: "courgette", shrimp: "prawn", arugula: "rocket", cilantro: "coriander", ground: "mince", minced: "mince", toasted: "toast",
 };
+const UK_PHRASES: [RegExp, string][] = [[/\bchick peas?\b/g, "chickpea"], [/\bwhole wheat\b/g, "wholemeal"], [/\b(scallion|green onion)s?\b/g, "spring onion"]];
 
 const rows = COFID_ROWS.split("\n").map((line) => {
   const [code, unit, name, ...values] = line.split("\t");
@@ -29,8 +30,12 @@ export function searchCofid(query: string): Candidate[] {
 }
 
 function words(text: string): string[] {
-  const found = text.normalize("NFD").toLowerCase().replace(/\p{M}/gu, "").match(/[a-z0-9]{2,}/g) ?? [];
-  return found.map((word) => UK_WORDS[word] ?? word).map((word) => word.length > 3 ? word.replace(/(?<=o)es$|(?<!s)s$/, "") : word);
+  const plain = UK_PHRASES.reduce((said, [us, uk]) => said.replace(us, uk), text.normalize("NFD").toLowerCase().replace(/\p{M}/gu, ""));
+  return (plain.match(/[a-z0-9]{2,}/g) ?? []).map((word) => UK_WORDS[word] ?? word).map(singular);
+}
+
+function singular(word: string): string {
+  return word.length > 3 ? word.replace(/ies$/, "y").replace(/(?<=o|ch|sh|x|ss)es$|(?<!s)s$/, "") : word;
 }
 
 function toCandidate({ code, unit, name, values }: (typeof rows)[number]): Candidate {

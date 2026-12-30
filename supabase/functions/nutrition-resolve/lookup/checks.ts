@@ -14,8 +14,12 @@ export function scale(c: Candidate, grams: number, count: number): Macros {
   return scaled;
 }
 
+function isPlainUsda({ tier, brand }: Candidate): boolean {
+  return tier === "government" && !brand;
+}
+
 function macrosExplainKcal(c: Candidate, food: LookupFood): boolean {
-  if (c.tier === "government" && !c.brand) return true;
+  if (isPlainUsda(c)) return true;
   const { kcal, protein, fat, carbs, fiber = 0 } = c.macros;
   if (protein === undefined || fat === undefined || carbs === undefined) return true;
   const macroKcal = 4 * protein + 4 * carbs + 9 * fat;
@@ -31,6 +35,8 @@ export function accept(c: Candidate, food: LookupFood, scaled: Macros, closeTole
   if (!macrosExplainKcal(c, food)) return false;
 
   const tolerance = closeTolerance ?? (c.tier === "community" ? 0.25 : 0.6);
-  const gap = Math.abs(scaled.kcal - food.estimate.kcal);
-  return gap <= Math.max(15, food.estimate.kcal * tolerance);
+  const gap = scaled.kcal - food.estimate.kcal;
+  // The guess for a plain food can be far too low. Dry pasta is over twice cooked, so 2 times is the limit.
+  const above = isPlainUsda(c) && !food.brand && closeTolerance === undefined ? 1 : tolerance;
+  return Math.abs(gap) <= Math.max(15, food.estimate.kcal * (gap > 0 ? above : tolerance));
 }

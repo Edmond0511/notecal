@@ -43,9 +43,9 @@ struct SourceFan: View {
     /// Fades the food text into the page before it reaches the circles.
     private var textFade: some View {
         HStack(spacing: 0) {
-            LinearGradient(colors: [Color(.systemGroupedBackground).opacity(0), Color(.systemGroupedBackground)], startPoint: .leading, endPoint: .trailing)
+            LinearGradient(colors: [Color(.systemBackground).opacity(0), Color(.systemBackground)], startPoint: .leading, endPoint: .trailing)
                 .frame(width: Self.fade)
-            Color(.systemGroupedBackground)
+            Color(.systemBackground)
         }
         .frame(width: width + Self.fade, height: Self.size + 4)
     }

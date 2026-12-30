@@ -32,7 +32,7 @@ function fitsBrand(rowBrand: unknown, brand: string | null): boolean {
   return theirs.startsWith(ours) || ours.startsWith(theirs);
 }
 
-function letters(text: unknown): string {
+export function letters(text: unknown): string {
   return typeof text === "string" ? text.normalize("NFD").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "") : "";
 }
 

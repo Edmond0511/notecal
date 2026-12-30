@@ -1,7 +1,9 @@
+import { letters } from "./fatsecret.ts";
 import type { Candidate, FoodKind, Macros } from "./types.ts";
 
 const SEARCH_URL = "https://api.nal.usda.gov/fdc/v1/foods/search";
 const GENERIC_TYPES = ["Foundation", "SR Legacy", "Survey (FNDDS)"];
+const MAX_ROWS = 12;
 const CALORIE_IDS = [1008, 2047, 2048];
 const NUTRIENT_IDS: Record<Exclude<keyof Macros, "kcal">, number> = {
   protein: 1003,
@@ -86,6 +88,7 @@ export async function searchUsda(
   kind: FoodKind,
   apiKey: string,
   fetchFn: typeof fetch = fetch,
+  brand: string | null = null,
 ): Promise<Candidate[]> {
   const cleaned = cleanQuery(query);
   if (!cleaned) return [];
@@ -97,7 +100,8 @@ export async function searchUsda(
       body: JSON.stringify({
         query: cleaned,
         dataType: kind === "packaged" ? ["Branded"] : GENERIC_TYPES,
-        pageSize: 12,
+        // USDA ranks by the food's words, so the named brand can come after dozens of store brands.
+        pageSize: kind === "packaged" ? 50 : MAX_ROWS,
       }),
     });
     if (!response.ok) {
@@ -105,7 +109,10 @@ export async function searchUsda(
       return [];
     }
     const { foods = [] }: { foods?: UsdaFood[] } = await response.json();
-    return foods.map(toCandidate).filter((c) => c !== null);
+    const rows = foods.map(toCandidate).filter((c) => c !== null);
+    const ours = letters(brand);
+    const isOurs = (c: Candidate) => ours !== "" && letters(c.brand).startsWith(ours);
+    return [...rows.filter(isOurs), ...rows.filter((c) => !isOurs(c))].slice(0, MAX_ROWS);
   } catch (error) {
     console.error(`[USDA] Search failed: ${error instanceof Error ? error.name : "unknown error"}`);
     return [];

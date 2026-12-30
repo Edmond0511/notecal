@@ -24,6 +24,8 @@ const USDA_URL = "https://fdc.nal.usda.gov/";
 const OFF_URL = "https://world.openfoodfacts.org/";
 const FATSECRET_URL = "https://foods.fatsecret.com/";
 const CLOSE_TOLERANCE = 0.35;
+const PLAIN_FATSECRET_MS = 1500;
+const PICK_MS = 3000;
 const AGREE_GAP = 0.1;
 const AGREE_GAP_KCAL = 15;
 const NUMBER = String.raw`[\d.,/¼½¾⅓⅔\s]*[\d¼½¾⅓⅔]`;
@@ -93,8 +95,8 @@ export interface Match {
   scaled: Macros;
   isClose?: boolean;
   filled?: { candidate: Candidate; keys: (keyof Macros)[] };
-  /** Rows from other providers with about the same calories. */
-  agreeing?: Candidate[];
+  /** The same food in other providers. */
+  others?: { candidate: Candidate; agrees: boolean }[];
 }
 
 export async function resolveFood(
@@ -146,7 +148,7 @@ export async function resolveFoods(
   const wanted = foods.filter((food) => food.canLookUp);
   wanted.slice(MAX_LOOKUPS).forEach((food) => misses.set(food, "too many foods"));
   await Promise.all(wanted.slice(0, MAX_LOOKUPS).map(async (food) => {
-    const found = await before(deadline, lookUp(food, services, startIcon));
+    const found = await before(deadline, lookUp(food, services, startIcon, deadline));
     if (found?.match) {
       matches.set(food, found.match);
       // Awaited after the pick, so a slow search takes no time from the other foods.
@@ -171,7 +173,8 @@ export async function resolveFoods(
           if (!candidate) continue;
           const winner = matches.get(food);
           if (winner) {
-            if (agrees(candidate, winner, food)) winner.agreeing = [...winner.agreeing ?? [], candidate];
+            const other = otherSource(candidate, winner, food);
+            if (other) winner.others = [...winner.others ?? [], other];
             continue;
           }
           // The picked grams fit the first id's serving and unit only.
@@ -197,7 +200,7 @@ export async function resolveFoods(
   }
 
   const found = [...matches.values()];
-  const sources = [...found.map(({ candidate }) => candidate), ...found.flatMap(({ filled, agreeing = [] }) => [...(filled ? [filled.candidate] : []), ...agreeing])];
+  const sources = [...found.map(({ candidate }) => candidate), ...found.flatMap(({ filled, others = [] }) => [...(filled ? [filled.candidate] : []), ...others.map(({ candidate }) => candidate)])];
   const hosts = [...new Set(sources.map(({ url }) => new URL(url).host))].slice(0, MAX_SOURCES);
   if (hosts.length > 0) {
     services.onSources(await Promise.all(hosts.map(async (host) => ({
@@ -217,6 +220,7 @@ async function lookUp(
   food: Food,
   { cache, usdaKey, fatSecret, fetchFn, fetchPage }: Services,
   startIcon: (url: string, html?: string | null) => void,
+  deadline: number,
 ): Promise<{ match?: Match; candidates: Candidate[] }> {
   const searches: Promise<Candidate[]>[] = [];
   if (usdaKey) {
@@ -237,9 +241,12 @@ async function lookUp(
       return { match, candidates: [] };
     }
   }
-  if (fatSecret && food.kind !== "generic") {
+  if (fatSecret) {
     startIcon(FATSECRET_URL);
-    searches.push(searchFatSecret(food, fatSecret));
+    const search = searchFatSecret(food, fatSecret);
+    // USDA nearly always has a plain food, so it does not wait long for a second source.
+    const until = Math.min(Date.now() + PLAIN_FATSECRET_MS, deadline - PICK_MS);
+    searches.push(food.kind === "generic" ? before(until, search).then((rows) => rows ?? []) : search);
   }
   return { candidates: (await Promise.all(searches)).flat() };
 }
@@ -272,21 +279,24 @@ function check(found: Candidate, food: LookupFood, grams: number, isClose = fals
   return accept(found, food, scaled, isClose ? CLOSE_TOLERANCE : undefined) ? { candidate, grams, scaled, isClose } : null;
 }
 
-function agrees(row: Candidate, { candidate, grams, scaled, agreeing = [] }: Match, food: LookupFood): boolean {
-  if (isGeneralMatch(food, candidate) || !fitsBrand(row, food.brand)) return false;
-  if (candidate.basis === "item" && hasWeight(food)) return false;
-  if ([candidate, ...agreeing].some(({ tier }) => tier === row.tier)) return false;
+function otherSource(row: Candidate, { candidate, grams, scaled, others = [] }: Match, food: LookupFood) {
+  if (isGeneralMatch(food, candidate) || !fitsBrand(row, food.brand)) return null;
+  if (candidate.basis === "item" && hasWeight(food)) return null;
+  if ([candidate, ...others.map((other) => other.candidate)].some(({ tier }) => tier === row.tier)) return null;
   // Items and weights are compared through the serving size, since the grams may be a guess.
   const items = candidate.basis === "item" ? food.count : grams / (candidate.servingGrams || Infinity);
   const eaten = candidate.basis === "item" ? (row.servingGrams ?? 0) * food.count : grams;
-  if ((row.basis === "item" ? items : eaten) === 0) return false;
+  if ((row.basis === "item" ? items : eaten) === 0) return null;
   const match = check(row, { ...food, count: items }, eaten);
-  return !!match && Math.abs(match.scaled.kcal - scaled.kcal) <= Math.max(AGREE_GAP_KCAL, scaled.kcal * AGREE_GAP);
+  if (!match) return null;
+  const agrees = Math.abs(match.scaled.kcal - scaled.kcal) <= Math.max(AGREE_GAP_KCAL, scaled.kcal * AGREE_GAP);
+  return { candidate: row, agrees };
 }
 
 // The same rule as in fatsecret.ts. Open Food Facts lists several brands in one text.
-function fitsBrand({ brand, tier }: Candidate, wanted: string | null): boolean {
+function fitsBrand({ name, brand, tier }: Candidate, wanted: string | null): boolean {
   const ours = letters(wanted ?? "");
+  if (!brand && ours) return letters(name).includes(ours);
   const brands = (tier === "community" ? brand?.split(", ") : null) ?? [brand ?? ""];
   return brands.map(letters).some((theirs) => theirs && ours ? theirs.startsWith(ours) || ours.startsWith(theirs) : theirs === ours);
 }
@@ -341,7 +351,7 @@ function explained(food: Food, item: Item, entry: string | null, match: Reasons[
   return { ...item, reasoning: { ...item.reasoning, confidenceAnalysis: confidenceAnalysis({ ...food, entry, food, qty: item.qty, match }) } };
 }
 
-function withSource(food: Food, { candidate, grams, scaled: found, isClose = false, filled, agreeing = [] }: Match, entry: string | null): Item {
+function withSource(food: Food, { candidate, grams, scaled: found, isClose = false, filled, others = [] }: Match, entry: string | null): Item {
   const { item } = food;
   const isPhoto = entry === null;
   const scaled = withStated(found, food.stated);
@@ -369,14 +379,14 @@ function withSource(food: Food, { candidate, grams, scaled: found, isClose = fal
     reasoning: {
       ...item.reasoning,
       portionNotes: isGeneral ? `${portionNotes} Uses a general match, not numbers from ${food.brand}.`.trim() : portionNotes,
-      dataSource: [candidate, ...(filled ? [filled.candidate] : []), ...agreeing].map((c) => link(provider(c).name, c)).join(" "),
+      dataSource: [candidate, ...(filled ? [filled.candidate] : []), ...others.map((other) => other.candidate)].map((c) => link(provider(c).name, c)).join(" "),
       confidenceExplanation: isGeneral
         ? `General match in ${name}, not numbers from ${food.brand}`
         : isClose
         ? `Closest match in ${name}`
         : `${isPhoto ? "Portion judged from the photo" : "High confidence"}, matched in ${name}`,
     },
-  }, entry, { candidate, source: name, isGeneral, isClose, filled, agreeing: agreeing.map((c) => provider(c).name) });
+  }, entry, { candidate, source: name, isGeneral, isClose, filled, others: others.map((other) => ({ name: provider(other.candidate).name, agrees: other.agrees })) });
 }
 
 function provider({ tier, url }: Candidate): { source: Item["source"]; name: string } {

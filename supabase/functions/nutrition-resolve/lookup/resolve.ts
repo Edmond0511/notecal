@@ -215,7 +215,7 @@ async function lookUp(
   const searches: Promise<Candidate[]>[] = [];
   if (usdaKey) {
     startIcon(USDA_URL);
-    searches.push(searchUsda(food.query, food.kind, usdaKey, fetchFn));
+    searches.push(searchUsda(food.query, food.kind, usdaKey, fetchFn, food.brand));
   }
   if (food.kind === "packaged") {
     startIcon(OFF_URL);

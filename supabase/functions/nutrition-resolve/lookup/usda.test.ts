@@ -106,6 +106,15 @@ test("prefers calorie ids in order, keeps zero and skips foods without calories"
   assert.deepEqual(found.map((c) => c.macros.kcal), [1, 2, 3, 0]);
 });
 
+test("puts the named brand first and keeps 12 rows", async () => {
+  const store = Array.from({ length: 44 }, (_, i) => ({ ...cola, fdcId: 100 + i, brandName: "Store" }));
+  const foods = [...store, { ...cola, fdcId: 1, brandName: "ACME'S" }, { ...cola, fdcId: 2, brandName: undefined, brandOwner: "Acme's Foods Inc" }];
+  const ids = async (brand: string | null) => (await searchUsda("cola", "packaged", "k", respondWith(foods), brand)).map((c) => c.id);
+  const named = await ids("Acmes");
+  assert.deepEqual([named.length, ...named.slice(0, 3)], [12, "usda:1", "usda:2", "usda:100"]);
+  for (const brand of [null, "Other", "!"]) assert.deepEqual((await ids(brand)).slice(0, 2), ["usda:100", "usda:101"]);
+});
+
 test("sends the key in a header and picks data types by kind", async () => {
   for (const kind of ["packaged", "generic", "dish", "restaurant"] as const) {
     let calls = 0;
@@ -118,7 +127,7 @@ test("sends the key in a header and picks data types by kind", async () => {
       assert.deepEqual(JSON.parse(String(init?.body)), {
         query: "oats",
         dataType: kind === "packaged" ? ["Branded"] : ["Foundation", "SR Legacy", "Survey (FNDDS)"],
-        pageSize: 12,
+        pageSize: kind === "packaged" ? 50 : 12,
       });
       return Response.json({ foods: [] });
     });

@@ -75,7 +75,6 @@ struct HomeView: View {
         .onChange(of: scenePhase) { if scenePhase == .background { home.dictation.finish() } }
         // `onDismiss` is skipped when another sheet opens while Settings is closing.
         .onChange(of: home.sheet) { loadSettings() }
-        .sensoryFeedback(.impact(weight: .light), trigger: home.day)
         // Lighter than the haptic of the hold just before it.
         .sensoryFeedback(.impact(weight: .light, intensity: 0.6), trigger: home.dictation.phase) { $1 == .listening }
         .sensoryFeedback(.success, trigger: home.dictatedLines)

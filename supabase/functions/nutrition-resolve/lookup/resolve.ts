@@ -25,6 +25,8 @@ const USDA_URL = "https://fdc.nal.usda.gov/";
 const OFF_URL = "https://world.openfoodfacts.org/";
 const FATSECRET_URL = "https://foods.fatsecret.com/";
 const CLOSE_TOLERANCE = 0.35;
+const PLAIN_FATSECRET_MS = 1500;
+const PICK_MS = 3000;
 const AGREE_GAP = 0.1;
 const AGREE_GAP_KCAL = 15;
 const NUMBER = String.raw`[\d.,/¼½¾⅓⅔\s]*[\d¼½¾⅓⅔]`;
@@ -147,7 +149,7 @@ export async function resolveFoods(
   const wanted = foods.filter((food) => food.canLookUp);
   wanted.slice(MAX_LOOKUPS).forEach((food) => misses.set(food, "too many foods"));
   await Promise.all(wanted.slice(0, MAX_LOOKUPS).map(async (food) => {
-    const found = await before(deadline, lookUp(food, services, startIcon));
+    const found = await before(deadline, lookUp(food, services, startIcon, deadline));
     if (found?.match) {
       matches.set(food, found.match);
       // Awaited after the pick, so a slow search takes no time from the other foods.
@@ -219,11 +221,12 @@ async function lookUp(
   food: Food,
   { cache, usdaKey, fatSecret, fetchFn, fetchPage }: Services,
   startIcon: (url: string, html?: string | null) => void,
+  deadline: number,
 ): Promise<{ match?: Match; candidates: Candidate[] }> {
   const searches: Promise<Candidate[]>[] = [];
   if (usdaKey) {
     startIcon(USDA_URL);
-    searches.push(searchUsda(food.query, food.kind, usdaKey, fetchFn));
+    searches.push(searchUsda(food.query, food.kind, usdaKey, fetchFn, food.brand));
   }
   if (food.kind === "packaged") {
     startIcon(OFF_URL);
@@ -239,9 +242,12 @@ async function lookUp(
       return { match, candidates: [] };
     }
   }
-  if (fatSecret && food.kind !== "generic") {
+  if (fatSecret) {
     startIcon(FATSECRET_URL);
-    searches.push(searchFatSecret(food, fatSecret));
+    const search = searchFatSecret(food, fatSecret);
+    // USDA nearly always has a plain food, so it does not wait long for a second source.
+    const until = Math.min(Date.now() + PLAIN_FATSECRET_MS, deadline - PICK_MS);
+    searches.push(food.kind === "generic" ? before(until, search).then((rows) => rows ?? []) : search);
   }
   if (food.kind !== "restaurant") {
     const found = searchCofid(food.query);

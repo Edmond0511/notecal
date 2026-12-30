@@ -1,3 +1,4 @@
+import { letters } from "./fatsecret.ts";
 import type { Candidate, FoodKind, Macros } from "./types.ts";
 
 const SEARCH_URL = "https://api.nal.usda.gov/fdc/v1/foods/search";
@@ -116,8 +117,4 @@ export async function searchUsda(
     console.error(`[USDA] Search failed: ${error instanceof Error ? error.name : "unknown error"}`);
     return [];
   }
-}
-
-function letters(text: string | null): string {
-  return (text ?? "").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
 }

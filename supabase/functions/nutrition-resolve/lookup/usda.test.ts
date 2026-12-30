@@ -112,6 +112,7 @@ test("puts the named brand first and keeps 12 rows", async () => {
   const ids = async (brand: string | null) => (await searchUsda("cola", "packaged", "k", respondWith(foods), brand)).map((c) => c.id);
   const named = await ids("Acmes");
   assert.deepEqual([named.length, ...named.slice(0, 3)], [12, "usda:1", "usda:2", "usda:100"]);
+  assert.equal((await ids("Ácmes"))[0], "usda:1");
   for (const brand of [null, "Other", "!"]) assert.deepEqual((await ids(brand)).slice(0, 2), ["usda:100", "usda:101"]);
 });
 

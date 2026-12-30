@@ -15,7 +15,7 @@ export function scale(c: Candidate, grams: number, count: number): Macros {
 }
 
 function macrosExplainKcal(c: Candidate, food: LookupFood): boolean {
-  if (c.tier === "government" && !c.brand) return true;
+  if ((c.tier === "government" || c.tier === "uk") && !c.brand) return true;
   const { kcal, protein, fat, carbs, fiber = 0 } = c.macros;
   if (protein === undefined || fat === undefined || carbs === undefined) return true;
   const macroKcal = 4 * protein + 4 * carbs + 9 * fat;

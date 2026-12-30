@@ -409,7 +409,7 @@ test("a failed, useless or late FatSecret answer keeps the page match and does n
       ask: async () => (order.push("pick"), { json: pick("usda:7"), tokens: 1 }),
       cache: { get: async () => null, set: async () => {} },
       usdaKey: "key",
-      fatSecret: async (query) => query === "banana raw" ? {} : new Promise((resolve) => setTimeout(() => (order.push("fatsecret"), resolve({ foods_search: { results: { food: stackRow } } })), answerMs)),
+      fatSecret: () => new Promise((resolve) => setTimeout(() => (order.push("fatsecret"), resolve({ foods_search: { results: { food: stackRow } } })), answerMs)),
       onSources: () => {},
       fetchFn: async () => Response.json({ foods: [usdaRow] }),
       fetchPage: async (url) => {
@@ -491,20 +491,22 @@ test("a second answer for the same food does not replace the first match", async
 
 test("a miss names every rejected match once, without food text", async (t) => {
   const warn = t.mock.method(console, "warn", () => {});
+  const oats = { ...bar, query: "zzz" };
   const hits = [{ ...barHit, nutriments: { "energy-kcal_100g": 400 } }];
-  await run([bar], { picks: ranked(["usda:7", "usda:7", "off:123"]), rows: [richRow], hits });
-  await run([bar], { picks: ranked(["Secret bar", "usda:7"]), rows: [richRow], hits });
-  await run([bar], { picks: ranked(["usda:7", "off:123"]), rows: [richRow], hits: [barHit] });
+  await run([oats], { picks: ranked(["usda:7", "usda:7", "off:123"]), rows: [richRow], hits });
+  await run([oats], { picks: ranked(["Secret bar", "usda:7"]), rows: [richRow], hits });
+  await run([oats], { picks: ranked(["usda:7", "off:123"]), rows: [richRow], hits: [barHit] });
   assert.deepEqual(warn.mock.calls.map(({ arguments: [text] }) => text), ["usda:7 off:123", "usda:7"].map((ids) =>
     `[Lookup] AI estimate used: rejected ${ids}, kind=packaged, site=null, candidates=2`));
 });
 
 test("logs why the estimate was used, without the food's name", async (t) => {
   const warn = t.mock.method(console, "warn", () => {});
-  await run([banana], { rows: [] });
-  await run([banana], { picks: pick(null) });
-  await run([banana], { picks: pick("usda:7"), rows: [richRow] });
-  await run([banana], { picks: pick("usda:7") });
+  const fruit = { ...banana, query: "zzz" };
+  await run([fruit], { rows: [] });
+  await run([fruit], { picks: pick(null) });
+  await run([fruit], { picks: pick("usda:7"), rows: [richRow] });
+  await run([fruit], { picks: pick("usda:7") });
   assert.deepEqual(warn.mock.calls.map(({ arguments: [text] }) => text), ["no candidates", "nothing picked", "rejected usda:7"].map((reason, i) =>
     `[Lookup] AI estimate used: ${reason}, kind=generic, site=null, candidates=${i ? 1 : 0}`));
 });
@@ -659,12 +661,19 @@ test("a source with other calories is listed with its own number", async () => {
   assert.match(mixed.why, /Open Food Facts lists about the same calories\. FatSecret also lists this food, but its calories may differ\./);
 });
 
-test("a plain food is also searched in FatSecret, and USDA keeps the number", async () => {
-  const rows = [acmeFs(108, { food_name: "Banana", brand_name: undefined, food_url: "https://foods.fatsecret.com/banana" }, { protein: "1", fat: "0", carbohydrate: "27", metric_serving_amount: "118", metric_serving_unit: "g" })];
-  const { items: [item], searches } = await run([banana], { picks: ranked(["usda:7", "fs:77"], "same", 118), fatSecret: rows });
-  assert.ok(searches.includes("fatsecret"));
-  assert.deepEqual([item.source, item.macros.kcal], ["USDA", 105]);
-  assert.equal(item.reasoning.dataSource, `${usdaLink} [FatSecret](https://foods.fatsecret.com/banana)`);
+const ukLink = "[UK Composition of Foods](https://www.gov.uk/government/publications/composition-of-foods-integrated-dataset-cofid)";
+
+test("a plain food lists the UK table next to USDA, which keeps the number", async () => {
+  const { items: [item], searches, events } = await run([banana], { picks: ranked(["usda:7", "uk:14-318"], "same", 118), fatSecret: [] });
+  assert.deepEqual([item.source, item.macros.kcal, item.reasoning.dataSource], ["USDA", 105, `${usdaLink} ${ukLink}`]);
+  assert.deepEqual(events[0].map(({ host }) => host), ["fdc.nal.usda.gov", "www.gov.uk"]);
+  assert.ok(!searches.includes("fatsecret"));
+});
+
+test("a dish USDA lacks gets its number from the UK table", async () => {
+  const curry = { ...banana, name: "Chicken tikka masala", kind: "dish", query: "chicken tikka masala", grams: 300, macros: { ...macros, kcal: 450 } };
+  const { items: [item] } = await run([curry], { rows: [], picks: ranked(["uk:19-296"], "same", 300) });
+  assert.deepEqual([item.source, item.macros.kcal, item.confidence, item.reasoning.dataSource], ["CoFID", 468, 0.9, ukLink]);
 });
 
 test("an extra source must pass the checks, be a new provider and follow the winner", async () => {
@@ -706,23 +715,6 @@ test("servings and weights are compared without the AI's guessed grams", async (
   const low = { macros: { ...macros, kcal: 5 } };
   assert.equal((await agreeing({ ids: ["fs:77", "usda:7"], rows: [acmeRow(8, { servingSize: undefined })],
     fatSecret: [acmeFs(5, {}, { protein: "0", fat: "0", carbohydrate: "1" })] }, low)).links, fsLink);
-});
-
-test("a FatSecret search that hangs barely delays a plain food and leaves time for the pick", async () => {
-  for (const [leftMs, maxMs] of [[9000, 2500], [2000, 1000]]) {
-    const started = Date.now();
-    const { items } = await resolveFoods(parseFoods([banana], ""), "", {
-      ask: async () => ({ json: pick("usda:7"), tokens: 1 }),
-      cache: { get: async () => null, set: async () => {} },
-      usdaKey: "key",
-      fatSecret: () => new Promise(() => {}),
-      onSources: () => {},
-      fetchFn: async () => Response.json({ foods: [usdaRow] }),
-      fetchPage: async () => null,
-    }, started + leftMs);
-    assert.equal(items[0].source, "USDA");
-    assert.ok(Date.now() - started < maxMs, `${leftMs}`);
-  }
 });
 
 test("typed calories do not change which sources agree", async () => {

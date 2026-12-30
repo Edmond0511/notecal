@@ -28,7 +28,7 @@ export interface LookupFood {
   stated?: Stated;
 }
 
-export type SourceTier = "official" | "government" | "fatsecret" | "community";
+export type SourceTier = "official" | "government" | "uk" | "fatsecret" | "community";
 
 /** A database entry or page that may describe the food. */
 export interface Candidate {

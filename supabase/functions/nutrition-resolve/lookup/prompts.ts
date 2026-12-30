@@ -81,7 +81,7 @@ export const PICK_PROMPT = `For each item choose the database candidate that is 
 - Meat, fish, eggs, rice and pasta are cooked unless the entry says raw or dry.
 - Never use "close" for an item with a brand.
 - For an item with a brand prefer that brand's own candidate. Its name may leave out the brand.
-- For plain unbranded foods prefer type "Foundation or SR Legacy". For mixed dishes prefer "Survey", then "FatSecret".
+- For plain unbranded foods prefer type "Foundation or SR Legacy". For mixed dishes prefer "Survey", then "UK food tables", then "FatSecret".
 - A plain food must never match a branded or flavoured product.
 - A branded item may match an unbranded candidate only if it is the same kind of food.
 - Reject a candidate that includes a calorie-heavy part the item leaves out, such as cheese for "no cheese".

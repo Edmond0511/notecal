@@ -261,7 +261,7 @@ interface CommonPortion {
 interface FoodItem {
   label: string;
   brand?: string;
-  source?: 'brand' | 'USDA' | 'FatSecret' | 'OFF' | 'ai-estimate';
+  source?: 'brand' | 'USDA' | 'CoFID' | 'FatSecret' | 'OFF' | 'ai-estimate';
   qty: number;
   unit: string;
   confidence: number;

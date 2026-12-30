@@ -1,6 +1,7 @@
 import { errorDetail } from "../error-code.ts";
 import { stripLinks } from "../strip-links.ts";
 import { accept, scale } from "./checks.ts";
+import { searchCofid } from "./cofid.ts";
 import { COMMUNITY_SCORE, confidenceAnalysis, MATCH_FLOOR, type Reasons, UNRATED, UNSURE_CAP } from "./confidence.ts";
 import { type FatSecretSearch, searchFatSecret } from "./fatsecret.ts";
 import { fillGaps, hasGaps } from "./fill-gaps.ts";
@@ -24,8 +25,6 @@ const USDA_URL = "https://fdc.nal.usda.gov/";
 const OFF_URL = "https://world.openfoodfacts.org/";
 const FATSECRET_URL = "https://foods.fatsecret.com/";
 const CLOSE_TOLERANCE = 0.35;
-const PLAIN_FATSECRET_MS = 1500;
-const PICK_MS = 3000;
 const AGREE_GAP = 0.1;
 const AGREE_GAP_KCAL = 15;
 const NUMBER = String.raw`[\d.,/¼½¾⅓⅔\s]*[\d¼½¾⅓⅔]`;
@@ -65,7 +64,7 @@ type ItemMacros = Macros & { water?: number };
 export interface Item {
   label: string;
   brand?: string;
-  source: "brand" | "USDA" | "FatSecret" | "OFF" | "ai-estimate";
+  source: "brand" | "USDA" | "CoFID" | "FatSecret" | "OFF" | "ai-estimate";
   qty: number;
   unit: string;
   confidence: number;
@@ -148,7 +147,7 @@ export async function resolveFoods(
   const wanted = foods.filter((food) => food.canLookUp);
   wanted.slice(MAX_LOOKUPS).forEach((food) => misses.set(food, "too many foods"));
   await Promise.all(wanted.slice(0, MAX_LOOKUPS).map(async (food) => {
-    const found = await before(deadline, lookUp(food, services, startIcon, deadline));
+    const found = await before(deadline, lookUp(food, services, startIcon));
     if (found?.match) {
       matches.set(food, found.match);
       // Awaited after the pick, so a slow search takes no time from the other foods.
@@ -220,7 +219,6 @@ async function lookUp(
   food: Food,
   { cache, usdaKey, fatSecret, fetchFn, fetchPage }: Services,
   startIcon: (url: string, html?: string | null) => void,
-  deadline: number,
 ): Promise<{ match?: Match; candidates: Candidate[] }> {
   const searches: Promise<Candidate[]>[] = [];
   if (usdaKey) {
@@ -241,12 +239,14 @@ async function lookUp(
       return { match, candidates: [] };
     }
   }
-  if (fatSecret) {
+  if (fatSecret && food.kind !== "generic") {
     startIcon(FATSECRET_URL);
-    const search = searchFatSecret(food, fatSecret);
-    // USDA nearly always has a plain food, so it does not wait long for a second source.
-    const until = Math.min(Date.now() + PLAIN_FATSECRET_MS, deadline - PICK_MS);
-    searches.push(food.kind === "generic" ? before(until, search).then((rows) => rows ?? []) : search);
+    searches.push(searchFatSecret(food, fatSecret));
+  }
+  if (food.kind !== "restaurant") {
+    const found = searchCofid(food.query);
+    if (found.length > 0) startIcon(found[0].url);
+    searches.push(Promise.resolve(found));
   }
   return { candidates: (await Promise.all(searches)).flat() };
 }
@@ -343,6 +343,7 @@ function pickInput(undecided: { food: Food; candidates: Candidate[] }[]): string
 function candidateType(c: Candidate, kind: FoodKind): string {
   if (c.tier === "community") return "Open Food Facts";
   if (c.tier === "fatsecret") return "FatSecret";
+  if (c.tier === "uk") return "UK food tables";
   if (kind === "packaged") return "Branded";
   return c.portions.length > 0 ? "Survey" : "Foundation or SR Legacy";
 }
@@ -393,6 +394,7 @@ function provider({ tier, url }: Candidate): { source: Item["source"]; name: str
   return {
     official: { source: "brand" as const, name: new URL(url).host.replace(/^www\./, "") },
     government: { source: "USDA" as const, name: "USDA FoodData Central" },
+    uk: { source: "CoFID" as const, name: "UK Composition of Foods" },
     fatsecret: { source: "FatSecret" as const, name: "FatSecret" },
     community: { source: "OFF" as const, name: "Open Food Facts" },
   }[tier];

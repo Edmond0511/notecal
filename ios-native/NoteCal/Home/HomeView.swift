@@ -4,8 +4,7 @@ import SwiftData
 import SwiftUI
 
 extension Glass {
-    /// Untinted glass looks plain white on Home's pale background.
-    static let home = Glass.regular.tint(Color(white: 0.35).opacity(0.08)).interactive()
+    static let home = Glass.regular.interactive()
 }
 
 struct HomeView: View {
@@ -30,7 +29,7 @@ struct HomeView: View {
                 // Notes scroll behind the glass. A resize would cancel a swipe halfway, so `PillTextView` makes room for the bars and keyboard.
                 .ignoresSafeArea()
                 .allowsHitTesting(!home.dictation.isActive)
-                .background(Color(.systemGroupedBackground))
+                .background(Color(.systemBackground))
                 .overlay(alignment: .top) {
                     Color.clear.frame(height: 12).background { PageFade(edge: .top) }
                 }
@@ -75,7 +74,6 @@ struct HomeView: View {
         .onChange(of: scenePhase) { if scenePhase == .background { home.dictation.finish() } }
         // `onDismiss` is skipped when another sheet opens while Settings is closing.
         .onChange(of: home.sheet) { loadSettings() }
-        .sensoryFeedback(.impact(weight: .light), trigger: home.day)
         // Lighter than the haptic of the hold just before it.
         .sensoryFeedback(.impact(weight: .light, intensity: 0.6), trigger: home.dictation.phase) { $1 == .listening }
         .sensoryFeedback(.success, trigger: home.dictatedLines)
@@ -153,7 +151,7 @@ private struct PageFade: View {
     let edge: VerticalEdge
 
     var body: some View {
-        let page = Color(.systemGroupedBackground)
+        let page = Color(.systemBackground)
         // The top stays solid behind the clock.
         LinearGradient(colors: edge == .top ? [page, page, page.opacity(0)] : [page.opacity(0), page], startPoint: .top, endPoint: .bottom)
             .ignoresSafeArea(edges: edge == .top ? .top : .bottom)

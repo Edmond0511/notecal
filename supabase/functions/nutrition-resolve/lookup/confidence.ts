@@ -23,6 +23,8 @@ export interface Reasons {
     isGeneral: boolean;
     isClose: boolean;
     filled?: { candidate: Candidate; keys: (keyof Macros)[] };
+    /** Names of the other providers with about the same calories. */
+    agreeing: string[];
   } | null;
 }
 
@@ -38,7 +40,7 @@ function numbers({ food, isWater, match }: Reasons): string {
   if (isWater) return "Plain water has no calories.";
   if (!match && Object.keys(food.stated ?? {}).length === 4) return "";
   if (!match) return "No database match was used, so the AI estimated these numbers.";
-  const { candidate, source, isGeneral, isClose, filled } = match;
+  const { candidate, source, isGeneral, isClose, filled, agreeing } = match;
   const row = `${quoted(candidate)} in ${source}`;
   const isMissing = (key: keyof Macros) => candidate.macros[key] === undefined && !(key in (food.stated ?? {})) && !filled?.keys.includes(key);
   const missing = [...MAIN, ...(filled ? MINOR : [])].filter(isMissing);
@@ -49,6 +51,7 @@ function numbers({ food, isWater, match }: Reasons): string {
     : `The numbers ${isClose ? "come from the closest match," : "were matched to"} ${row}${candidate.tier === "community" ? ", which anyone can edit" : ""}.`;
   return [
     origin,
+    agreeing.length > 0 && `${agreeing.join(" and ")} ${agreeing.length > 1 ? "list" : "lists"} about the same calories${food.stated?.kcal === undefined ? "" : " as this match"}.`,
     filled && `The ${joined([...MAIN, ...MINOR].filter((key) => filled.keys.includes(key)))} came from ${quoted(filled.candidate)} in FatSecret.`,
     missing.length > 0 && `The AI estimated the ${joined(missing)}.`,
   ].filter(Boolean).join(" ");

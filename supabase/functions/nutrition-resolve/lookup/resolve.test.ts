@@ -680,6 +680,8 @@ test("another brand, a close match and a general match get no extra sources", as
   for (const brands of [["xx:Other"], undefined]) {
     assert.equal((await agreeing({ ids: pair, hits: [acmeHit(400, { brands })] })).links, usdaLink);
   }
+  const named = acmeHit(400, { brands: undefined, product_name: "Acme oat bar" });
+  assert.equal((await agreeing({ ids: pair, hits: [named] })).links, `${usdaLink} ${offLink}`);
   assert.equal((await agreeing({ ids: pair }, { brand: null })).links, usdaLink);
   const plain = { dataType: "SR Legacy", brandName: undefined };
   const general = await agreeing({ ids: pair, rows: [acmeRow(400, plain)] });

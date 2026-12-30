@@ -294,8 +294,9 @@ function otherSource(row: Candidate, { candidate, grams, scaled, others = [] }: 
 }
 
 // The same rule as in fatsecret.ts. Open Food Facts lists several brands in one text.
-function fitsBrand({ brand, tier }: Candidate, wanted: string | null): boolean {
+function fitsBrand({ name, brand, tier }: Candidate, wanted: string | null): boolean {
   const ours = letters(wanted ?? "");
+  if (!brand && ours) return letters(name).includes(ours);
   const brands = (tier === "community" ? brand?.split(", ") : null) ?? [brand ?? ""];
   return brands.map(letters).some((theirs) => theirs && ours ? theirs.startsWith(ours) || ours.startsWith(theirs) : theirs === ours);
 }

@@ -194,7 +194,7 @@ struct SourceTextTests {
     @Test(arguments: [
         ("https://fdc.nal.usda.gov/x", "USDA FDC"), ("https://www.usda.gov", "USDA"), ("https://example.com", "Example"),
         ("https://platform.fatsecret.com", "FatSecret"), ("https://www.chipotle.com/menu", "Chipotle"),
-        ("https://notusda.gov", "Notusda"), ("https://localhost", "localhost"),
+        ("https://www.gov.uk/x", "UK Food Data"), ("https://notusda.gov", "Notusda"), ("https://localhost", "localhost"),
     ])
     func labels(url: String, expected: String) throws {
         #expect(SourceText.label(for: try #require(URL(string: url))) == expected)

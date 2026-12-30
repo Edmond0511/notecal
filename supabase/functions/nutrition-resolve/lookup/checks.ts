@@ -19,7 +19,7 @@ function isPlainUsda({ tier, brand }: Candidate): boolean {
 }
 
 function macrosExplainKcal(c: Candidate, food: LookupFood): boolean {
-  if (isPlainUsda(c)) return true;
+  if (c.tier === "uk" || isPlainUsda(c)) return true;
   const { kcal, protein, fat, carbs, fiber = 0 } = c.macros;
   if (protein === undefined || fat === undefined || carbs === undefined) return true;
   const macroKcal = 4 * protein + 4 * carbs + 9 * fat;

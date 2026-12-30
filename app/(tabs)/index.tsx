@@ -37,7 +37,6 @@ import {
   LiquidGlassView,
 } from "@callstack/liquid-glass";
 import { Ionicons } from "@expo/vector-icons";
-import * as Haptics from "expo-haptics";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   Keyboard,
@@ -144,7 +143,6 @@ export default function HomeScreen() {
       if (newDate === useAppStore.getState().currentDate) return;
       setCurrentDate(newDate);
       Keyboard.dismiss();
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     },
     [setCurrentDate],
   );

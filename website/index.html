@@ -9,12 +9,13 @@
     <link rel="icon" type="image/png" href="/favicon.png" />
     <link rel="shortcut icon" href="/favicon.ico" />
     <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />
-    <meta name="theme-color" content="#F2F2F7" />
+    <meta name="theme-color" content="#FBFBFA" />
     <meta property="og:title" content="NoteCal · The simplest way to track calories" />
     <meta property="og:description" content="NoteCal is a calorie tracker for iPhone. As easy as writing a note." />
     <meta property="og:type" content="website" />
     <meta property="og:image" content="assets/icon.png" />
 
+    <link rel="preload" href="assets/fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="styles.css" />
     <script src="assets/ripples.js" defer></script>
   </head>
@@ -53,7 +54,7 @@
           <h2 class="headline">Snap a photo.</h2>
           <p class="lead">Calories and macros from one picture.</p>
         </div>
-        <img class="phone" src="assets/phone-snap.webp" alt="A photo of a salmon bowl with its calories and macros, ready to add." width="960" height="1963" loading="lazy" />
+        <img class="card card--photo" src="assets/card-snap.webp" alt="A photo of a salmon bowl with its calories and macros." width="860" height="1310" loading="lazy" />
       </section>
 
       <section class="voice">
@@ -67,17 +68,29 @@
           <h2 class="headline">Check any number.</h2>
           <p class="lead">See the portion and the source. Change what looks off.</p>
         </div>
-        <img class="phone" src="assets/phone-details.webp" alt="Nutrition details for grilled salmon and rice, with the source of each number." width="960" height="1963" loading="lazy" />
+        <img class="card card--details" src="assets/card-salmon.webp" alt="Grilled salmon: 367 calories, 40 g protein, 22 g fat, 0 g carbs, with the source of the numbers." width="800" height="570" loading="lazy" />
       </section>
 
       <section class="progress">
         <h2 class="headline">See how you are doing.</h2>
-        <div class="progress__phones">
-          <img class="phone" src="assets/phone-progress.webp" alt="Daily progress with calorie and macro rings." width="960" height="1963" loading="lazy" />
-          <img class="phone" src="assets/phone-calendar.webp" alt="Month calendar with a goal ring around each day." width="960" height="1963" loading="lazy" />
-          <img class="phone" src="assets/phone-weight.webp" alt="Weight trend over the last 30 days." width="960" height="1963" loading="lazy" />
+        <div class="progress__cards">
+          <div class="rings">
+            <img class="card" src="assets/card-calories.webp" alt="2068 of 2400 calories." width="773" height="270" loading="lazy" />
+            <img class="card" src="assets/card-protein.webp" alt="Protein, 135 of 160 grams." width="245" height="250" loading="lazy" />
+            <img class="card" src="assets/card-fat.webp" alt="Fat, 88 of 90 grams." width="245" height="250" loading="lazy" />
+            <img class="card" src="assets/card-carbs.webp" alt="Carbs, 184 of 250 grams." width="245" height="250" loading="lazy" />
+          </div>
+          <img class="card card--weight" src="assets/card-weight.webp" alt="Weight trend over the last 30 days." width="786" height="688" loading="lazy" />
         </div>
-        <p class="progress__more">Barcodes, saved meals, water, reminders and Apple Health are in there too.</p>
+        <p class="progress__more">
+          There are also
+          <span class="extra"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6v12M8 6v12M12 6v12M15 6v12M20 6v12" /></svg>barcodes</span>,
+          <span class="extra"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v16l-5-4-5 4z" /></svg>saved meals</span>,
+          <span class="extra"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z" /></svg>water</span>,
+          <span class="extra"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4" /></svg>reminders</span>
+          and
+          <span class="extra"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-8-5-8-11a4.4 4.4 0 0 1 8-2.6A4.4 4.4 0 0 1 20 9c0 6-8 11-8 11z" /></svg>Apple Health</span>.
+        </p>
       </section>
 
       <section class="closing">

@@ -34,6 +34,7 @@ struct CalendarSheet: View {
         }
         .sensoryFeedback(.impact(weight: .light), trigger: monthOffset)
         .sensoryFeedback(.impact(weight: .light), trigger: showsWheel)
+        .sensoryFeedback(.impact(weight: .light), trigger: selection)
         // The title bar is 76 points tall.
         .presentationDetents([.height(height + 76)])
         .presentationBackground(Color(.systemBackground))
@@ -77,7 +78,6 @@ struct CalendarSheet: View {
             Button { select(DayKeys.key(for: wheelDate)) } label: { Text("Confirm").frame(maxWidth: .infinity) }
                 .mainActionStyle()
                 .controlSize(.large)
-                .sensoryFeedback(.impact(weight: .light), trigger: selection)
         }
     }
 

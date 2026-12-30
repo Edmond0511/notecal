@@ -25,6 +25,7 @@ const OFF_URL = "https://world.openfoodfacts.org/";
 const FATSECRET_URL = "https://foods.fatsecret.com/";
 const CLOSE_TOLERANCE = 0.35;
 const PLAIN_FATSECRET_MS = 1500;
+const PICK_MS = 3000;
 const AGREE_GAP = 0.1;
 const AGREE_GAP_KCAL = 15;
 const NUMBER = String.raw`[\d.,/¼½¾⅓⅔\s]*[\d¼½¾⅓⅔]`;
@@ -94,8 +95,8 @@ export interface Match {
   scaled: Macros;
   isClose?: boolean;
   filled?: { candidate: Candidate; keys: (keyof Macros)[] };
-  /** The same food in other providers. `kcal` is null when it is about the same. */
-  others?: { candidate: Candidate; kcal: number | null }[];
+  /** The same food in other providers. */
+  others?: { candidate: Candidate; agrees: boolean }[];
 }
 
 export async function resolveFood(
@@ -147,7 +148,7 @@ export async function resolveFoods(
   const wanted = foods.filter((food) => food.canLookUp);
   wanted.slice(MAX_LOOKUPS).forEach((food) => misses.set(food, "too many foods"));
   await Promise.all(wanted.slice(0, MAX_LOOKUPS).map(async (food) => {
-    const found = await before(deadline, lookUp(food, services, startIcon));
+    const found = await before(deadline, lookUp(food, services, startIcon, deadline));
     if (found?.match) {
       matches.set(food, found.match);
       // Awaited after the pick, so a slow search takes no time from the other foods.
@@ -219,6 +220,7 @@ async function lookUp(
   food: Food,
   { cache, usdaKey, fatSecret, fetchFn, fetchPage }: Services,
   startIcon: (url: string, html?: string | null) => void,
+  deadline: number,
 ): Promise<{ match?: Match; candidates: Candidate[] }> {
   const searches: Promise<Candidate[]>[] = [];
   if (usdaKey) {
@@ -243,7 +245,8 @@ async function lookUp(
     startIcon(FATSECRET_URL);
     const search = searchFatSecret(food, fatSecret);
     // USDA nearly always has a plain food, so it does not wait long for a second source.
-    searches.push(food.kind === "generic" ? before(Date.now() + PLAIN_FATSECRET_MS, search).then((rows) => rows ?? []) : search);
+    const until = Math.min(Date.now() + PLAIN_FATSECRET_MS, deadline - PICK_MS);
+    searches.push(food.kind === "generic" ? before(until, search).then((rows) => rows ?? []) : search);
   }
   return { candidates: (await Promise.all(searches)).flat() };
 }
@@ -287,7 +290,7 @@ function otherSource(row: Candidate, { candidate, grams, scaled, others = [] }: 
   const match = check(row, { ...food, count: items }, eaten);
   if (!match) return null;
   const agrees = Math.abs(match.scaled.kcal - scaled.kcal) <= Math.max(AGREE_GAP_KCAL, scaled.kcal * AGREE_GAP);
-  return { candidate: row, kcal: agrees ? null : Math.round(match.scaled.kcal) };
+  return { candidate: row, agrees };
 }
 
 // The same rule as in fatsecret.ts. Open Food Facts lists several brands in one text.
@@ -382,7 +385,7 @@ function withSource(food: Food, { candidate, grams, scaled: found, isClose = fal
         ? `Closest match in ${name}`
         : `${isPhoto ? "Portion judged from the photo" : "High confidence"}, matched in ${name}`,
     },
-  }, entry, { candidate, source: name, isGeneral, isClose, filled, others: others.map((other) => ({ name: provider(other.candidate).name, kcal: other.kcal })) });
+  }, entry, { candidate, source: name, isGeneral, isClose, filled, others: others.map((other) => ({ name: provider(other.candidate).name, agrees: other.agrees })) });
 }
 
 function provider({ tier, url }: Candidate): { source: Item["source"]; name: string } {

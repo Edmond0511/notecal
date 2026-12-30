@@ -649,14 +649,14 @@ test("lists other sources that agree, the number's own first", async () => {
 });
 
 test("a source with other calories is listed with its own number", async () => {
-  for (const [kcal, says] of [[440, "lists about the same calories"], [441, "lists 265 kcal"], [360, "lists about the same calories"], [359, "lists 215 kcal"]] as const) {
+  for (const [kcal, says] of [[440, "lists about the same calories"], [441, "also lists this food, but its calories may differ"], [360, "lists about the same calories"], [359, "also lists this food, but its calories may differ"]] as const) {
     const { links, why, item } = await agreeing({ ids: ["usda:7", "off:123"], hits: [acmeHit(kcal, { nutriments: { "energy-kcal_100g": kcal } })] });
     assert.deepEqual([links, item.macros.kcal, item.confidence], [`${usdaLink} ${offLink}`, 240, 0.9]);
     assert.ok(why.includes(`Open Food Facts ${says}`), why);
   }
   const mixed = await agreeing({ fatSecret: [acmeFs(300, {}, { protein: "10", fat: "13", carbohydrate: "36" })] });
   assert.equal(mixed.links, [usdaLink, fsLink, offLink].join(" "));
-  assert.match(mixed.why, /Open Food Facts lists about the same calories\. FatSecret lists 300 kcal for the same amount\./);
+  assert.match(mixed.why, /Open Food Facts lists about the same calories\. FatSecret also lists this food, but its calories may differ\./);
 });
 
 test("a plain food is also searched in FatSecret, and USDA keeps the number", async () => {
@@ -695,8 +695,8 @@ test("servings and weights are compared without the AI's guessed grams", async (
   assert.equal((await agreeing({ ids: ["fs:77", "usda:7"] }, guess)).links, `${fsLink} ${usdaLink}`);
   assert.equal((await agreeing({ ids: ["fs:77", "usda:7"] }, { count: 2, grams: 90, macros: { ...acmeBar.macros, kcal: 480 } })).links, `${fsLink} ${usdaLink}`);
   // At the guessed 80 g this row has 240 kcal, but its 60 g bar has 180.
-  assert.match((await agreeing({ ids: ["fs:77", "usda:7"], rows: [acmeRow(300)] }, { grams: 80 })).why, /USDA FoodData Central lists 180 kcal/);
-  assert.match((await agreeing({ ids: ["usda:7", "fs:77"], rows: [acmeRow(300)] }, { grams: 80 })).why, /FatSecret lists 235 kcal/);
+  assert.match((await agreeing({ ids: ["fs:77", "usda:7"], rows: [acmeRow(300)] }, { grams: 80 })).why, /USDA FoodData Central also lists this food/);
+  assert.match((await agreeing({ ids: ["usda:7", "fs:77"], rows: [acmeRow(300)] }, { grams: 80 })).why, /FatSecret also lists this food/);
   for (const ids of [["fs:77", "usda:7"], ["usda:7", "fs:77"]]) {
     const unsized = { ids, rows: [acmeRow(400, { servingSize: undefined })] };
     assert.equal((await agreeing(unsized)).links.split("](").length, 2);
@@ -706,19 +706,21 @@ test("servings and weights are compared without the AI's guessed grams", async (
     fatSecret: [acmeFs(5, {}, { protein: "0", fat: "0", carbohydrate: "1" })] }, low)).links, fsLink);
 });
 
-test("a FatSecret search that hangs barely delays a plain food", async () => {
-  const started = Date.now();
-  const { items } = await resolveFoods(parseFoods([banana], ""), "", {
-    ask: async () => ({ json: pick("usda:7"), tokens: 1 }),
-    cache: { get: async () => null, set: async () => {} },
-    usdaKey: "key",
-    fatSecret: () => new Promise(() => {}),
-    onSources: () => {},
-    fetchFn: async () => Response.json({ foods: [usdaRow] }),
-    fetchPage: async () => null,
-  }, Date.now() + 9000);
-  assert.equal(items[0].source, "USDA");
-  assert.ok(Date.now() - started < 2500);
+test("a FatSecret search that hangs barely delays a plain food and leaves time for the pick", async () => {
+  for (const [leftMs, maxMs] of [[9000, 2500], [2000, 1000]]) {
+    const started = Date.now();
+    const { items } = await resolveFoods(parseFoods([banana], ""), "", {
+      ask: async () => ({ json: pick("usda:7"), tokens: 1 }),
+      cache: { get: async () => null, set: async () => {} },
+      usdaKey: "key",
+      fatSecret: () => new Promise(() => {}),
+      onSources: () => {},
+      fetchFn: async () => Response.json({ foods: [usdaRow] }),
+      fetchPage: async () => null,
+    }, started + leftMs);
+    assert.equal(items[0].source, "USDA");
+    assert.ok(Date.now() - started < maxMs, `${leftMs}`);
+  }
 });
 
 test("typed calories do not change which sources agree", async () => {

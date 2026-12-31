@@ -1,14 +1,18 @@
+import NoteCalKit
 import SwiftUI
 
 /// A tap opens the menu, a hold starts voice.
 struct AddButton: View {
     let isPro: Bool
+    /// False while something else needs the attention or the space.
+    let allowsTip: Bool
     let onPaywall: () -> Void
     let onVoice: () -> Void
     let onPick: (HomeSheet) -> Void
     /// True partway into a press that is probably a hold, false when the press ends.
     let onLikelyHold: (Bool) -> Void
 
+    @Environment(AppSession.self) private var session: AppSession?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var taps = 0
     @State private var holds = 0
@@ -23,10 +27,16 @@ struct AddButton: View {
     private static let likelyHoldDelay = 0.2
 
     var body: some View {
-        AddMenuButton(isPro: isPro, taps: taps, onPaywall: onPaywall, onVoice: onVoice, onPick: onPick, isMenuOpen: $isMenuOpen)
+        AddMenuButton(isPro: isPro, taps: taps, onPaywall: onPaywall, onVoice: startFromMenu, onPick: onPick, isMenuOpen: $isMenuOpen)
             .id(isPro)
             .frame(width: 52, height: 52)
             .overlay { label.opacity(isMenuOpen ? 0 : 1).accessibilityHidden(true) }
+            // As tall as the row, so the tip also clears the totals bar at large text sizes.
+            .frame(maxHeight: .infinity)
+            .overlay(alignment: .topLeading) {
+                VoiceTipBubble(isAllowed: allowsTip && isPro && !isPressing && !isMenuOpen)
+                    .alignmentGuide(.top) { $0[.bottom] - 2 }
+            }
             .sensoryFeedback(.impact(weight: .medium), trigger: holds)
             .onChange(of: isPro) { isMenuOpen = false }
             .task(id: isPressing) {
@@ -52,9 +62,19 @@ struct AddButton: View {
             .contentShape(.rect)
             .onLongPressGesture(minimumDuration: Self.holdDuration) {
                 holds += 1
-                if isPro { onVoice() } else { onPaywall() }
+                if isPro { startFromHold() } else { onPaywall() }
             } onPressingChanged: { isPressing = $0 }
             .onTapGesture { if isPro { taps += 1 } else { onPaywall() } }
+    }
+
+    private func startFromHold() {
+        session?.updateVoiceTip { $0.isDone = true }
+        onVoice()
+    }
+
+    private func startFromMenu() {
+        session?.updateVoiceTip { $0.usedVoiceFromMenu = true }
+        onVoice()
     }
 }
 
@@ -154,7 +174,7 @@ private struct AddMenuButton: UIViewRepresentable {
 
 #Preview {
     HStack(spacing: 40) {
-        AddButton(isPro: true, onPaywall: {}, onVoice: {}, onPick: { _ in }, onLikelyHold: { _ in })
-        AddButton(isPro: false, onPaywall: {}, onVoice: {}, onPick: { _ in }, onLikelyHold: { _ in })
+        AddButton(isPro: true, allowsTip: false, onPaywall: {}, onVoice: {}, onPick: { _ in }, onLikelyHold: { _ in })
+        AddButton(isPro: false, allowsTip: false, onPaywall: {}, onVoice: {}, onPick: { _ in }, onLikelyHold: { _ in })
     }
 }

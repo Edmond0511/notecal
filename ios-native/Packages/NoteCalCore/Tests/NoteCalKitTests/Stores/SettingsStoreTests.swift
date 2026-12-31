@@ -42,10 +42,13 @@ import UserNotifications
         let fixture = await AppSessionFixture(), store = try await store(fixture)
         try store.setEnterOnlyMode(true)
         try store.setWaterUnit(.oz)
+        try store.updateVoiceTip { $0.usedVoiceFromMenu = true }
+        try store.updateVoiceTip { $0.isDone = true }
         try store.setProfile(firstName: " Sam ", lastName: "")
         let saved = try AppSettings.load(from: fixture.stores.defaults(for: userA))
         #expect(saved.enterOnlyMode)
         #expect(saved.waterUnit == .oz)
+        #expect(saved.voiceTip?.usedVoiceFromMenu == true && saved.voiceTip?.isDone == true)
         #expect(saved.profile == UserProfile(firstName: "Sam", lastName: ""))
         #expect(try store.current() == saved)
         try store.setProfile(firstName: " ", lastName: "")

@@ -30,6 +30,7 @@ struct HomePreview: View {
                 try? await session.launch()
                 try? await GoalsStore(session: session)?.setManualTargets(ManualTargets(kcal: 2000, protein: 150, fat: 65, carbs: 200))
                 try? await EntryStore(session: session)?.applyDocument(date: DayKeys.key(for: .now), content: Self.note)
+                if !CommandLine.arguments.contains("-voice-tip") { session.updateVoiceTip { $0.isDone = true } }
                 self.session = session
                 // Not in this task, which ends with the splash screen.
                 Task { await Self.saveFoods(session) }

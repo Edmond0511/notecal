@@ -27,6 +27,8 @@ import Testing
         settings.mealReminders = [MealReminder(id: "1", name: "Snack", time: "15:30", enabled: false, isDefault: false)]
         (settings.profile, settings.recentlyLoggedClearedAt) = (UserProfile(firstName: "A", lastName: "B"), Date(timeIntervalSince1970: 1_768_465_800))
         settings.waterUnit = .oz
+        settings.voiceTip = VoiceTip()
+        settings.voiceTip?.recordShowing(now: Date(timeIntervalSince1970: 1_768_465_800))
         try settings.save(to: defaults)
         #expect(try AppSettings.load(from: defaults) == settings)
     }

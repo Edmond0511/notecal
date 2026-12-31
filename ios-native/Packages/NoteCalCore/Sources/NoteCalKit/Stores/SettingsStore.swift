@@ -25,6 +25,14 @@ import SwiftData
 
     public func setWaterUnit(_ unit: WaterUnits.WaterUnit) throws { try update { $0.waterUnit = unit } }
 
+    public func updateVoiceTip(_ change: (inout VoiceTip) -> Void) throws {
+        try update { settings in
+            var tip = settings.voiceTip ?? VoiceTip()
+            change(&tip)
+            settings.voiceTip = tip
+        }
+    }
+
     /// Two blank names remove the profile.
     public func setProfile(firstName: String, lastName: String) throws {
         let profile = UserProfile(firstName: Self.trim(firstName), lastName: Self.trim(lastName))

@@ -280,6 +280,8 @@ function check(found: Candidate, food: LookupFood, grams: number, isClose = fals
 }
 
 function otherSource(row: Candidate, { candidate, grams, scaled, others = [] }: Match, food: LookupFood) {
+  // Only a packaged product is the same thing in two databases, so only there does a second one confirm the number.
+  if (food.kind !== "packaged" || row.tier === "uk") return null;
   if (isGeneralMatch(food, candidate) || !fitsBrand(row, food.brand)) return null;
   if (candidate.basis === "item" && hasWeight(food)) return null;
   if ([candidate, ...others.map((other) => other.candidate)].some(({ tier }) => tier === row.tier)) return null;
@@ -394,7 +396,7 @@ function provider({ tier, url }: Candidate): { source: Item["source"]; name: str
   return {
     official: { source: "brand" as const, name: new URL(url).host.replace(/^www\./, "") },
     government: { source: "USDA" as const, name: "USDA FoodData Central" },
-    uk: { source: "CoFID" as const, name: "UK Composition of Foods" },
+    uk: { source: "CoFID" as const, name: "UK Food Data" },
     fatsecret: { source: "FatSecret" as const, name: "FatSecret" },
     community: { source: "OFF" as const, name: "Open Food Facts" },
   }[tier];

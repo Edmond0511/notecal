@@ -668,11 +668,11 @@ test("a plain food or dish lists only the source of its number", async () => {
   assert.doesNotMatch(item.reasoning.confidenceAnalysis, /UK/);
 });
 
-test("a dish USDA lacks gets its number from the UK table, named without a link", async () => {
+test("a dish USDA lacks gets its number from the UK table, linked to its page", async () => {
   const curry = { ...banana, name: "Chicken tikka masala", kind: "dish", query: "chicken tikka masala", grams: 300, macros: { ...macros, kcal: 450 } };
   const { items: [item] } = await run([curry], { rows: [], picks: ranked(["uk:19-296"], "same", 300) });
   assert.deepEqual([item.source, item.macros.kcal, item.confidence], ["CoFID", 468, 0.9]);
-  assert.equal(item.reasoning.dataSource, "UK Composition of Foods: Curry, chicken tikka masala, retail, reheated");
+  assert.equal(item.reasoning.dataSource, "[UK Food Data](https://www.gov.uk/government/publications/composition-of-foods-integrated-dataset-cofid)");
 });
 
 test("an extra source must pass the checks, be a new provider and follow the winner", async () => {

@@ -382,7 +382,7 @@ function withSource(food: Food, { candidate, grams, scaled: found, isClose = fal
     reasoning: {
       ...item.reasoning,
       portionNotes: isGeneral ? `${portionNotes} Uses a general match, not numbers from ${food.brand}.`.trim() : portionNotes,
-      dataSource: [candidate, ...(filled ? [filled.candidate] : []), ...others.map((other) => other.candidate)].map(sourceText).join(" "),
+      dataSource: [candidate, ...(filled ? [filled.candidate] : []), ...others.map((other) => other.candidate)].map((c) => link(provider(c).name, c)).join(" "),
       confidenceExplanation: isGeneral
         ? `General match in ${name}, not numbers from ${food.brand}`
         : isClose
@@ -396,17 +396,14 @@ function provider({ tier, url }: Candidate): { source: Item["source"]; name: str
   return {
     official: { source: "brand" as const, name: new URL(url).host.replace(/^www\./, "") },
     government: { source: "USDA" as const, name: "USDA FoodData Central" },
-    uk: { source: "CoFID" as const, name: "UK Composition of Foods" },
+    uk: { source: "CoFID" as const, name: "UK Food Data" },
     fatsecret: { source: "FatSecret" as const, name: "FatSecret" },
     community: { source: "OFF" as const, name: "Open Food Facts" },
   }[tier];
 }
 
-function sourceText(c: Candidate): string {
-  const { name } = provider(c);
-  // The UK table has no page per food.
-  if (c.tier === "uk") return `${name}: ${c.name}`;
-  return `[${name}](${c.url.replaceAll("(", "%28").replaceAll(")", "%29")})`;
+function link(name: string, { url }: Candidate): string {
+  return `[${name}](${url.replaceAll("(", "%28").replaceAll(")", "%29")})`;
 }
 
 function estimateFactor({ estimate, stated, grams }: Food, { basis, macros }: Candidate, eaten: number, kcal: number): number {

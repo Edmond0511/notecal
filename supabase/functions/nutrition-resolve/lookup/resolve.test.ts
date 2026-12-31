@@ -661,19 +661,18 @@ test("a source with other calories is listed with its own number", async () => {
   assert.match(mixed.why, /Open Food Facts lists about the same calories\. FatSecret also lists this food, but its calories may differ\./);
 });
 
-const ukLink = "[UK Composition of Foods](https://www.gov.uk/government/publications/composition-of-foods-integrated-dataset-cofid)";
-
-test("a plain food lists the UK table next to USDA, which keeps the number", async () => {
-  const { items: [item], searches, events } = await run([banana], { picks: ranked(["usda:7", "uk:14-318"], "same", 118), fatSecret: [] });
-  assert.deepEqual([item.source, item.macros.kcal, item.reasoning.dataSource], ["USDA", 105, `${usdaLink} ${ukLink}`]);
-  assert.deepEqual(events[0].map(({ host }) => host), ["fdc.nal.usda.gov", "www.gov.uk"]);
-  assert.ok(!searches.includes("fatsecret"));
+test("a plain food or dish lists only the source of its number", async () => {
+  const { items: [item], events } = await run([banana], { picks: ranked(["usda:7", "uk:14-318"], "same", 118) });
+  assert.deepEqual([item.source, item.macros.kcal, item.reasoning.dataSource], ["USDA", 105, usdaLink]);
+  assert.deepEqual(events[0].map(({ host }) => host), ["fdc.nal.usda.gov"]);
+  assert.doesNotMatch(item.reasoning.confidenceAnalysis, /UK/);
 });
 
-test("a dish USDA lacks gets its number from the UK table", async () => {
+test("a dish USDA lacks gets its number from the UK table, named without a link", async () => {
   const curry = { ...banana, name: "Chicken tikka masala", kind: "dish", query: "chicken tikka masala", grams: 300, macros: { ...macros, kcal: 450 } };
   const { items: [item] } = await run([curry], { rows: [], picks: ranked(["uk:19-296"], "same", 300) });
-  assert.deepEqual([item.source, item.macros.kcal, item.confidence, item.reasoning.dataSource], ["CoFID", 468, 0.9, ukLink]);
+  assert.deepEqual([item.source, item.macros.kcal, item.confidence], ["CoFID", 468, 0.9]);
+  assert.equal(item.reasoning.dataSource, "UK Composition of Foods: Curry, chicken tikka masala, retail, reheated");
 });
 
 test("an extra source must pass the checks, be a new provider and follow the winner", async () => {

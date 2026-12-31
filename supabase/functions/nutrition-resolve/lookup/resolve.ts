@@ -280,6 +280,8 @@ function check(found: Candidate, food: LookupFood, grams: number, isClose = fals
 }
 
 function otherSource(row: Candidate, { candidate, grams, scaled, others = [] }: Match, food: LookupFood) {
+  // Only a packaged product is the same thing in two databases, so only there does a second one confirm the number.
+  if (food.kind !== "packaged" || row.tier === "uk") return null;
   if (isGeneralMatch(food, candidate) || !fitsBrand(row, food.brand)) return null;
   if (candidate.basis === "item" && hasWeight(food)) return null;
   if ([candidate, ...others.map((other) => other.candidate)].some(({ tier }) => tier === row.tier)) return null;
@@ -380,7 +382,7 @@ function withSource(food: Food, { candidate, grams, scaled: found, isClose = fal
     reasoning: {
       ...item.reasoning,
       portionNotes: isGeneral ? `${portionNotes} Uses a general match, not numbers from ${food.brand}.`.trim() : portionNotes,
-      dataSource: [candidate, ...(filled ? [filled.candidate] : []), ...others.map((other) => other.candidate)].map((c) => link(provider(c).name, c)).join(" "),
+      dataSource: [candidate, ...(filled ? [filled.candidate] : []), ...others.map((other) => other.candidate)].map(sourceText).join(" "),
       confidenceExplanation: isGeneral
         ? `General match in ${name}, not numbers from ${food.brand}`
         : isClose
@@ -400,8 +402,11 @@ function provider({ tier, url }: Candidate): { source: Item["source"]; name: str
   }[tier];
 }
 
-function link(name: string, { url }: Candidate): string {
-  return `[${name}](${url.replaceAll("(", "%28").replaceAll(")", "%29")})`;
+function sourceText(c: Candidate): string {
+  const { name } = provider(c);
+  // The UK table has no page per food.
+  if (c.tier === "uk") return `${name}: ${c.name}`;
+  return `[${name}](${c.url.replaceAll("(", "%28").replaceAll(")", "%29")})`;
 }
 
 function estimateFactor({ estimate, stated, grams }: Food, { basis, macros }: Candidate, eaten: number, kcal: number): number {

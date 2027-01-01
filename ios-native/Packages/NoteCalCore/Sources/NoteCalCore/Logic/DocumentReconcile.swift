@@ -6,11 +6,11 @@ public enum DocumentReconcile {
         public var entryIDsToRemove: [String] = []
     }
 
-    /// Compares a day's note with that day's entries, counting repeated lines.
-    public static func changes(document: String, entries: [Entry]) -> Changes {
+    /// Compares a day's note with that day's entries, counting repeated lines. `previous` is the note as last saved.
+    public static func changes(document: String, previous: String, entries: [Entry]) -> Changes {
         let lines = EntryParsing.entryLines(in: document)
-        // The note may not have synced to this device yet. Removing its entries would delete them everywhere.
-        if lines.isEmpty { return Changes() }
+        // Unless the user just cleared it, a blank note may not have synced to this device yet. Removing its entries would delete them everywhere.
+        if lines.isEmpty, EntryParsing.entryLines(in: previous).isEmpty { return Changes() }
 
         func text(_ entry: Entry) -> String { entry.rawText.trimmingCharacters(in: .whitespacesAndNewlines) }
         var unmatchedEntries = Dictionary(grouping: entries, by: text).mapValues(\.count)

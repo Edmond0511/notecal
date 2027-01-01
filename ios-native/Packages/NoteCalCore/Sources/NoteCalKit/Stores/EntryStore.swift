@@ -23,7 +23,7 @@ import SwiftData
     public func applyDocument(date: DayKey, content: String) async throws {
         let entries = try context.fetch(FetchDescriptor<FoodEntryRecord>(
             predicate: #Predicate { $0.date == date }, sortBy: [SortDescriptor(\.createdAt), SortDescriptor(\.id)]))
-        let changes = DocumentReconcile.changes(document: content, entries: entries.map(\.value))
+        let changes = DocumentReconcile.changes(document: content, previous: try document(date)?.content ?? "", entries: entries.map(\.value))
         try setDocument(date: date, content: content)
         let removed = Set(changes.entryIDsToRemove)
         entries.filter { removed.contains($0.id) }.forEach(context.delete)

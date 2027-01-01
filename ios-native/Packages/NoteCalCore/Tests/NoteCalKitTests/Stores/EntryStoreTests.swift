@@ -60,12 +60,27 @@ private let day = "20260115"
         #expect(try !fixture.state(userA).dirty.food_entries.contains(egg))
     }
 
-    @Test func applyDocumentOnlyTouchesItsDayAndKeepsEntriesOfAnEmptyNote() async throws {
+    @Test(arguments: ["", " \n"]) func clearingANoteRemovesOnlyItsEntries(blank: String) async throws {
         let (session, store) = try await launch()
         try await store.applyDocument(date: "20260114", content: "rice")
-        try await store.applyDocument(date: day, content: "egg")
+        try await store.applyDocument(date: day, content: "egg\n1l water")
+        let removed = try entries(session).filter { $0.date == day }.map(\.id)
+        // Backspacing saves the shorter line before the note is empty.
+        try await store.saveDocument(date: day, content: "e")
+        try await store.applyDocument(date: day, content: blank)
+        #expect(try entries(session).map(\.rawText) == ["rice"])
+        #expect(try Set(healthState().deletes.food_entries) == Set(removed))
+    }
+
+    @Test func entriesWithoutTheirNoteSurviveABlankOne() async throws {
+        let (session, store) = try await launch()
+        let context = try #require(session.services).container.mainContext
+        context.insert(FoodEntryRecord(Entry(id: "synced", date: day, rawText: "egg", inlineKcal: 70, status: .ok, items: [],
+                                             createdAt: .now, updatedAt: .now)))
+        try context.save()
+        try await store.applyDocument(date: day, content: "\n")
         try await store.applyDocument(date: day, content: "")
-        #expect(try entries(session).map(\.rawText) == ["rice", "egg"])
+        #expect(try entries(session).map(\.id) == ["synced"])
     }
 
     @Test func overlappingAppliesDoNotDuplicateEntries() async throws {

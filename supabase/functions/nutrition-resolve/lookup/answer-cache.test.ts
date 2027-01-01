@@ -29,6 +29,13 @@ function fakeDatabase() {
           rows.set(row.key, row);
           return { error: null };
         },
+        delete: () => ({
+          lte: async (column: string, time: string) => {
+            assert.equal(column, "expires_at");
+            for (const [key, row] of rows) if (Date.parse(row.expires_at) <= Date.parse(time)) rows.delete(key);
+            return { error: null };
+          },
+        }),
       };
     },
   };
@@ -95,17 +102,46 @@ test("keeps an answer for 30 days", async () => {
   assert.ok(Math.abs(Date.now() - Date.parse(row.created_at)) < 1000);
 });
 
+test("deletes expired rows on write", async () => {
+  const { rows, cache } = fakeDatabase();
+  await cache.set("2 eggs", answer());
+  const [old] = rows.values();
+  old.expires_at = new Date(Date.now() - 1000).toISOString();
+  await cache.set("3 eggs", answer());
+  await cache.set("4 eggs", answer());
+  assert.equal(rows.size, 2);
+  assert.ok(!rows.has(old.key));
+});
+
+const PRIVATE = "call Sam about biopsy results";
+const [egg] = answer().items;
+const estimate: Item = { ...egg, source: "ai-estimate" };
+
 for (const [name, value] of [
-  ["as the source", answer("FatSecret", FATSECRET)],
-  ["as another source or for filled gaps", answer("brand", `[a.com](https://a.com/) ${FATSECRET}`)],
-  ["in a later item", { ...answer(), items: [...answer().items, ...answer("FatSecret", FATSECRET).items] }],
+  ["a line that is not food", { ...answer(), items: [{ ...estimate, label: PRIVATE, confidence: 0 }] }],
+  ["an AI estimate among matched items", { ...answer(), items: [egg, estimate, egg] }],
+  ["a matched item with confidence 0", { ...answer(), items: [{ ...egg, confidence: 0 }] }],
+  ["an item without a source", { ...answer(), items: [{ ...egg, source: undefined }] }],
+  ["no items", { ...answer(), items: [] }],
+  ["FatSecret as the source", answer("FatSecret", FATSECRET)],
+  ["FatSecret as another source or for filled gaps", answer("brand", `[a.com](https://a.com/) ${FATSECRET}`)],
+  ["FatSecret in a later item", { ...answer(), items: [...answer().items, ...answer("FatSecret", FATSECRET).items] }],
 ] as const) {
-  test(`skips an answer with FatSecret ${name}`, async () => {
+  test(`skips an answer with ${name}`, async () => {
     const { rows, cache } = fakeDatabase();
-    await cache.set("2 eggs", value);
+    await cache.set(PRIVATE, value as Answer);
     assert.equal(rows.size, 0);
   });
 }
+
+test("never throws on a malformed answer", async (t) => {
+  const warn = t.mock.method(console, "warn", () => {});
+  const { rows, cache } = fakeDatabase();
+  const malformed = [null, {}, { items: [null] }, { items: [{ ...egg, reasoning: undefined }] }];
+  for (const value of malformed) await cache.set(PRIVATE, value as unknown as Answer);
+  assert.equal(rows.size, 0);
+  assert.deepEqual(warn.mock.calls.map(({ arguments: args }) => args), malformed.map(() => ["answerCache: write failed"]));
+});
 
 test("stores only a hash of the typed text", async () => {
   const { rows, cache } = fakeDatabase();

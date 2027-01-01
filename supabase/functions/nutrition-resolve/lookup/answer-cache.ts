@@ -20,6 +20,7 @@ const TABLE = "lookup_answer_cache";
 const VERSION = "v1";
 const MAX_TEXT = 80;
 const LIFETIME_MS = 30 * 24 * 60 * 60 * 1000;
+const STORED_SOURCES: Item["source"][] = ["brand", "USDA", "CoFID", "OFF"];
 
 export function answerCache(client: CacheClient): AnswerCache {
   return {
@@ -39,17 +40,18 @@ export function answerCache(client: CacheClient): AnswerCache {
       }
     },
     async set(text, answer) {
-      // FatSecret's terms do not allow keeping its data on the server.
-      if (text.length > MAX_TEXT || hasFatSecret(answer)) return;
       try {
+        if (text.length > MAX_TEXT || !isShareable(answer)) return;
         const now = Date.now();
-        const { error } = await client.from(TABLE).upsert({
+        const written = await client.from(TABLE).upsert({
           key: await keyFor(text),
           value: answer,
           expires_at: new Date(now + LIFETIME_MS).toISOString(),
           created_at: new Date(now).toISOString(),
         });
-        if (error) throw error;
+        if (written.error) throw written.error;
+        const deleted = await client.from(TABLE).delete().lte("expires_at", new Date(now).toISOString());
+        if (deleted.error) throw deleted.error;
       } catch {
         console.warn("answerCache: write failed");
       }
@@ -63,7 +65,9 @@ async function keyFor(text: string): Promise<string> {
   return Array.from(new Uint8Array(hash), (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
-// Other sources and filled gaps appear only in the data source links.
-function hasFatSecret({ items }: Answer): boolean {
-  return items.some(({ source, reasoning }) => source === "FatSecret" || reasoning.dataSource.includes("[FatSecret]("));
+// An AI estimate may be a failed lookup, or private text that is not food. FatSecret's terms forbid storing its data,
+// and as a second source or for filled gaps it appears only in the data source links.
+function isShareable({ items }: Answer): boolean {
+  return items.length > 0 && items.every(({ source, confidence, reasoning }) =>
+    STORED_SOURCES.includes(source) && confidence > 0 && !reasoning.dataSource.includes("[FatSecret]("));
 }

@@ -9,12 +9,9 @@ struct RNExtras {
         var lastHealthPull: Double?
     }
 
-    private let freeCalls: [String: Double]
     private let writes, deletes, failures, settings, photoQueue, photoCacheMap: String?
 
     init(_ mmkv: MMKV) {
-        let keys = mmkv.allKeys().compactMap { $0 as? String }.filter { $0.hasPrefix("free-ai-calls:") }
-        freeCalls = Dictionary(uniqueKeysWithValues: keys.map { ($0, mmkv.double(forKey: $0)) })
         writes = mmkv.string(forKey: "health-dirty")
         deletes = mmkv.string(forKey: "health-dirty-deletes")
         failures = mmkv.string(forKey: "health-failure-counts")
@@ -24,10 +21,6 @@ struct RNExtras {
     }
 
     func save(to defaults: UserDefaults, state: inout RNState) {
-        for (key, value) in freeCalls {
-            guard let count = Int(exactly: value) else { state.skip("free-ai-calls", "not a whole number"); continue }
-            defaults.set(max(count, defaults.integer(forKey: key)), forKey: key)
-        }
         do { try saveDirty(to: defaults, state: &state) } catch { state.skip("health-dirty", "\(error)") }
         do { try saveSettings(to: defaults, state: &state) } catch { state.skip("health-settings", "\(error)") }
         do { try savePhotoQueue(to: defaults, state: &state) } catch { state.skip("photo-upload-queue", "\(error)") }

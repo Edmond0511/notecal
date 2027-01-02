@@ -16,28 +16,19 @@ import Testing
         #expect(try goals(session)?.targetKcal == 1815)
         try await session.didSignIn(AppSessionFixture.user(userA))
         #expect(try goals(session)?.input == answers.goalsInput)
-        #expect(try settings(session).preferredUnits == .imperial && settings(session).pendingPaywallAfterAuth)
+        #expect(try settings(session).preferredUnits == .imperial)
     }
 
-    @Test func signedInWithoutProGetsThePaywallAtHome() async throws {
+    @Test func signedInAnswersSaveTheGoals() async throws {
         let fixture = await AppSessionFixture(), session = try await fixture.launch(as: userA)
         #expect(try await #require(OnboardingStore(session: session)).finish(answers) == false)
-        #expect(try goals(session) != nil && settings(session).pendingPaywallAfterAuth)
+        #expect(try goals(session) != nil)
         #expect(try fixture.state(userA).dirty.user_goals == [SyncPusher.goalsID])
-    }
-
-    @Test func proSkipsThePaywall() async throws {
-        let fixture = await AppSessionFixture()
-        fixture.proUserID = userA
-        let session = try await fixture.launch(as: userA)
-        while session.subscriptions?.isPro != true { await Task.yield() }
-        _ = try await #require(OnboardingStore(session: session)).finish(answers)
-        #expect(try goals(session) != nil && !settings(session).pendingPaywallAfterAuth)
     }
 
     @Test func incompleteAnswersSaveNothing() async throws {
         let session = try await AppSessionFixture().launch(as: userA)
         _ = try await #require(OnboardingStore(session: session)).finish(OnboardingData(sex: .male))
-        #expect(try goals(session) == nil && !settings(session).pendingPaywallAfterAuth)
+        #expect(try goals(session) == nil)
     }
 }

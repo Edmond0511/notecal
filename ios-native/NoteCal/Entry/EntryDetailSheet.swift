@@ -60,7 +60,7 @@ struct EntryDetails: View {
         }
         .onChange(of: savedEntries.map(\.id), initial: true) { findSaved() }
         .sheet(item: $editor, content: editorSheet)
-        .fullScreenCover(isPresented: $showsPaywall) { PaywallView { showsPaywall = false } }
+        .fullScreenCover(isPresented: $showsPaywall) { PaywallView(ranOut: true) { showsPaywall = false } }
         .weightErrorAlert($errorMessage)
         .sensoryFeedback(.impact(weight: .medium), trigger: saveToggles)
     }
@@ -141,7 +141,7 @@ struct EntryDetails: View {
     }
 
     private func edit(_ editor: EntryDetailEditor) {
-        if case .correction = editor, session.subscriptions?.isPro != true { return showsPaywall = true }
+        if case .correction = editor, !session.canUseAI { return showsPaywall = true }
         self.editor = editor
     }
 

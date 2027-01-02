@@ -203,7 +203,7 @@ private actor FakeResolver: NutritionResolving {
         #expect(await next(1) == ["e": denied])
         #expect(reconciles.withLock { $0 } == 0)
 
-        await queue.clearEntitlementBlock()
+        await queue.clearBlocks()
         await enqueue("f", on: queue)
         try await resolver.finish("f")
         #expect(try await next(1)["f"]?.get() != nil)
@@ -217,10 +217,11 @@ private actor FakeResolver: NutritionResolving {
         #expect(await Array(next(1).keys) == ["g"])
     }
 
-    @Test func proUserReconcilesAndRetriesOnce() async throws {
+    @Test(arguments: [NutritionAPIError.entitlementRequired(), .rateLimit(reason: .dayLimit, retryAfterSeconds: 3600)])
+    func proUserReconcilesAndRetriesOnce(refusal: NutritionAPIError) async throws {
         let queue = makeQueue(isPro: true)
         await enqueue("a", on: queue)
-        try await resolver.finish("a", .failure(.entitlementRequired()))
+        try await resolver.finish("a", .failure(refusal))
         try await resolver.finish("a")
         #expect(try await next(1)["a"]?.get() != nil)
         #expect(reconciles.withLock { $0 } == 1)

@@ -25,16 +25,16 @@ import SwiftData
         try await update(entryID) { $0.apply(edit, toItem: itemID) }
     }
 
-    /// Check for Pro before calling this: without it the server refuses and this throws `NutritionAPIError.entitlementRequired`.
+    /// Check `AppSession.canUseAI` before calling this: without it the server refuses and this throws `NutritionAPIError.entitlementRequired`.
     public func correctItem(entryID: String, itemID: String, feedback: String) async throws {
         guard let item = try record(entryID)?.items.first(where: { $0.id == itemID }) else { return }
         let change = try await correction(of: item, feedback: feedback)
         try await update(entryID) { $0.changeItem(itemID, change) }
     }
 
-    /// The change to make to a food that is not saved yet. Check for Pro first here too.
+    /// The change to make to a food that is not saved yet. Check `AppSession.canUseAI` first here too.
     public func correction(of item: FoodItem, feedback: String) async throws -> (FoodItem) -> FoodItem {
-        let response = try await correct(item, feedback)
+        let response = try await session.askAI(count: \.freeEntries) { try await correct(item, feedback) }
         // The user can sign out during the request, which closes this store.
         guard session.services === services else { throw CancellationError() }
         return { Self.applying(response, to: $0) }
@@ -75,5 +75,30 @@ import SwiftData
 
     private func record(_ id: String) throws -> FoodEntryRecord? {
         try context.fetch(FetchDescriptor<FoodEntryRecord>(predicate: #Predicate { $0.id == id })).first
+    }
+}
+
+extension AppSession {
+    /// For photos and corrections, which do not go through `NutritionQueue`. Keeps the free count right.
+    public func askAI<Response>(count: KeyPath<Response, FreeEntries?>, _ request: () async throws -> Response) async throws -> Response {
+        let freeEntries = freeEntries
+        do {
+            let response = try await retryingAsPro(request)
+            freeEntries?.requestFinished(.success(response[keyPath: count]))
+            return response
+        } catch {
+            freeEntries?.requestFinished(.failure(error))
+            throw error
+        }
+    }
+
+    /// The server may not know about a fresh purchase yet.
+    private func retryingAsPro<Response>(_ request: () async throws -> Response) async throws -> Response {
+        do { return try await request() } catch let error as NutritionAPIError {
+            guard NutritionQueue.isRefusedWithoutPro(error), subscriptions?.isPro == true else { throw error }
+            guard await backend?.reconcile() == true else { throw NutritionAPIError.serviceUnavailable }
+            try Task.checkCancellation()
+            return try await request()
+        }
     }
 }

@@ -3,20 +3,34 @@ import SafariServices
 import SwiftUI
 
 struct PaywallView: View {
+    /// Opened because the free entries are used up.
+    var ranOut = false
     let onClose: () -> Void
     @Environment(AppSession.self) private var session
 
     var body: some View {
         if let subscriptions = session.subscriptions {
-            PaywallContent(subscriptions: subscriptions, onClose: onClose)
+            PaywallContent(subscriptions: subscriptions, usedEntries: usedEntries, onClose: onClose)
         } else {
             ProgressView()
         }
+    }
+
+    private var usedEntries: Int? {
+        guard ranOut, let status = session.freeEntries?.status, status.remaining == 0 else { return nil }
+        return status.limit
+    }
+}
+
+extension PaywallPlans {
+    @MainActor init(_ subscriptions: SubscriptionService) {
+        self.init(offering: subscriptions.offering, offeringError: subscriptions.offeringError, trialEligible: subscriptions.yearlyTrialEligible)
     }
 }
 
 private struct PaywallContent: View {
     let subscriptions: SubscriptionService
+    var usedEntries: Int?
     let onClose: () -> Void
 
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -29,13 +43,7 @@ private struct PaywallContent: View {
     @State private var notice: Notice?
     @State private var legalPage: LegalPage?
 
-    private var plans: PaywallPlans {
-        PaywallPlans(
-            offering: subscriptions.offering,
-            offeringError: subscriptions.offeringError,
-            trialEligible: subscriptions.yearlyTrialEligible
-        )
-    }
+    private var plans: PaywallPlans { PaywallPlans(subscriptions) }
 
     private var plan: PaywallPlans.Plan { plans.resolve(selection) }
 
@@ -90,6 +98,7 @@ private struct PaywallContent: View {
                         }
                         .zIndex(-1)
                     VStack(alignment: .leading, spacing: 20) {
+                        if let usedEntries { Text("You've used your \(usedEntries) free entries").font(.headline) }
                         brand
                         features
                         planSection.padding(.top, 12)
@@ -121,9 +130,9 @@ private struct PaywallContent: View {
 
     private var features: some View {
         VStack(alignment: .leading, spacing: 14) {
-            feature("Type, talk or snap a photo", icon: "pencil")
-            feature("Search thousands of foods and brands", icon: "magnifyingglass")
-            feature("Save the meals you repeat", icon: "bookmark")
+            feature("Type meals in your own words", icon: "pencil")
+            feature("Say what you ate", icon: "mic")
+            feature("Snap a photo of your plate", icon: "camera")
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

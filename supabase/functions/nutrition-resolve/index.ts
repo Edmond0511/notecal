@@ -4,12 +4,17 @@ import { z } from "https://esm.sh/zod@3";
 import { callFatSecret } from "../_shared/fatsecret.ts";
 import { checkAiBlock } from "./ai-block.ts";
 import { type ErrorCode, errorCode, errorDetail } from "./error-code.ts";
+import { type FreeEntry, hasFood, withFreeEntry } from "./free-entries.ts";
 import { MAX_BODY, MAX_TEXT_LINE, parseRequest, readBody } from "./request.ts";
 import { stripLinks } from "./strip-links.ts";
+import { type Answer, answerCache } from "./lookup/answer-cache.ts";
 import { askGemini, type Photo } from "./lookup/gemini.ts";
 import { correctFood } from "./lookup/correct.ts";
-import { resolveFood, type Services } from "./lookup/resolve.ts";
+import { resolveFood, type Services, TOTAL_MS } from "./lookup/resolve.ts";
 import { siteCache } from "./lookup/site-cache.ts";
+
+// The app gives up after 15 seconds, which also cover the upload.
+const BUDGET_MS = 12_000;
 
 // Strict allowlist for CORS. Mobile apps don't send Origin so the empty-string
 // case is fine; web origins must match exactly. We never echo `*` because this
@@ -194,44 +199,6 @@ async function checkRateLimit(
   }
 }
 
-// Pro-entitlement gate. Runs ahead of the rate-limit RPC so non-paying users
-// can never burn quota. Fails closed on any infrastructure error.
-async function checkEntitlement(
-  supabase: any,
-  userId: string,
-  cors: Record<string, string>,
-): Promise<Response | null> {
-  try {
-    const { data, error } = await supabase.rpc("has_active_entitlement", {
-      p_user_id: userId,
-      p_entitlement: "pro",
-    });
-    if (error) {
-      // Fail closed on any infrastructure error — a paywalled feature should
-      // never silently open up because the entitlement DB is unavailable.
-      console.error("[Entitlement] RPC error, failing closed:", error);
-      return new Response(
-        JSON.stringify({ error: "entitlement_check_unavailable" }),
-        { status: 503, headers: { ...cors, "Content-Type": "application/json" } },
-      );
-    }
-    if (data === true) return null;
-    return new Response(
-      JSON.stringify({
-        error: "entitlement_required",
-        reason: "no_active_subscription",
-      }),
-      { status: 403, headers: { ...cors, "Content-Type": "application/json" } },
-    );
-  } catch (e) {
-    console.error("[Entitlement] Unexpected error, failing closed:", e);
-    return new Response(
-      JSON.stringify({ error: "entitlement_check_unavailable" }),
-      { status: 503, headers: { ...cors, "Content-Type": "application/json" } },
-    );
-  }
-}
-
 interface NutritionReasoning {
   interpretation: string;
   assumptions: string[];
@@ -283,7 +250,8 @@ interface ApiResponse {
   error?: string;
 }
 
-serve(async (req) => {
+serve((req) => withFreeEntry(async (entry) => {
+  const startedAt = Date.now();
   const cors = buildCors(req);
 
   // Handle CORS preflight requests
@@ -383,7 +351,7 @@ serve(async (req) => {
 
     // Handle correction mode
     if (request.mode === "correction") {
-      const ent = await checkEntitlement(supabase, userId, cors);
+      const ent = await entry.claim(supabase, userId, cors);
       if (ent) return ent;
       const rl = await checkRateLimit(
         supabase,
@@ -401,6 +369,7 @@ serve(async (req) => {
         supabase,
         rl.pendingRowId,
         cors,
+        entry,
         request.qty,
         request.unit,
       );
@@ -408,7 +377,7 @@ serve(async (req) => {
 
     // Handle photo mode
     if (request.mode === "photo") {
-      const ent = await checkEntitlement(supabase, userId, cors);
+      const ent = await entry.claim(supabase, userId, cors);
       if (ent) return ent;
       const rl = await checkRateLimit(
         supabase,
@@ -425,13 +394,15 @@ serve(async (req) => {
         supabase,
         rl.pendingRowId,
         cors,
+        entry,
         request.lookup,
+        timeLeft(startedAt),
       );
     }
 
     const { foodText, stream } = request;
 
-    const ent = await checkEntitlement(supabase, userId, cors);
+    const ent = await entry.claim(supabase, userId, cors);
     if (ent) return ent;
     const rl = await checkRateLimit(
       supabase,
@@ -445,7 +416,7 @@ serve(async (req) => {
     const pendingRowId = rl.pendingRowId;
 
     if (stream === true) {
-      return streamFood(foodText, supabase, pendingRowId, cors);
+      return streamFood(foodText, supabase, pendingRowId, cors, entry, timeLeft(startedAt));
     }
 
     const startTime = Date.now();
@@ -472,6 +443,7 @@ serve(async (req) => {
         JSON.stringify({
           resolved: nutritionData.items,
           totals: nutritionData.totals,
+          ...(hasFood(nutritionData.items) && entry.served()),
         } as ApiResponse),
         {
           status: 200,
@@ -530,17 +502,32 @@ serve(async (req) => {
       },
     );
   }
-});
+}));
+
+function timeLeft(startedAt: number): AbortSignal {
+  return AbortSignal.timeout(Math.max(1, startedAt + BUDGET_MS - Date.now()));
+}
+
+function within<T>(signal: AbortSignal, work: Promise<T>): Promise<T> {
+  const outOfTime = new Promise<never>((_, reject) => {
+    signal.addEventListener("abort", () => reject(signal.reason));
+  });
+  return Promise.race([outOfTime, work]);
+}
 
 function streamFood(
   foodText: string,
   supabase: any,
   pendingRowId: number | null,
   cors: Record<string, string>,
+  entry: FreeEntry,
+  signal: AbortSignal,
 ): Response {
   const startTime = Date.now();
   const encoder = new TextEncoder();
   let isOpen = true;
+  const { promise: finished, resolve: finish } = Promise.withResolvers<void>();
+  entry.settleAfter(finished);
 
   const body = new ReadableStream<Uint8Array>({
     async start(controller) {
@@ -551,20 +538,29 @@ function streamFood(
         );
       };
       try {
-        const { items, totals, tokens = 0, mealName } = await lookUpFood(foodText, supabase, send);
+        const { items, totals, tokens = 0, mealName } = await within(
+          signal,
+          lookUpFood(foodText, supabase, send, signal),
+        );
         logApiUsage(supabase, pendingRowId, tokens, calculateCost(tokens), "success", startTime);
-        send("result", { resolved: items, totals, mealName });
+        // An answer that nobody received does not count.
+        const counted = isOpen && hasFood(items) && entry.served();
+        await entry.settle();
+        send("result", { resolved: items, totals, mealName, ...counted });
       } catch (error) {
         console.error(`[Stream] len=${foodText.length} | Error: ${errorDetail(error)}`);
         logApiUsage(supabase, pendingRowId, 0, 0, "ai_error", startTime, errorCode(error));
         const { items, totals } = generateFallbackResponse(foodText);
+        await entry.settle();
         send("result", {
           resolved: items,
           totals,
           error: "AI service unavailable, showing estimated values",
         });
       }
+      finish();
       if (isOpen) controller.close();
+      isOpen = false;
     },
     cancel() {
       isOpen = false;
@@ -580,31 +576,39 @@ async function lookUpFood(
   foodText: string,
   supabase: any,
   send: (event: string, data: unknown) => void,
-): Promise<NutritionData | Awaited<ReturnType<typeof resolveFood>>> {
+  signal: AbortSignal,
+): Promise<(NutritionData | Answer) & { mealName?: string; tokens?: number }> {
+  const cache = answerCache(supabase);
+  const shared = await cache.get(foodText);
+  if (shared) return shared;
   try {
-    return await lookUp(foodText, supabase, (sources) => {
+    const { tokens, ...answer } = await lookUp(foodText, supabase, (sources) => {
       send("sources", { sources });
       // siteIcon gives up waiting before its fetch ends, so keep running until the icon is cached.
       if (sources.some(({ icon }) => icon === null)) {
         (globalThis as any).EdgeRuntime?.waitUntil(new Promise((done) => setTimeout(done, 4000)));
       }
     });
+    const saving = cache.set(foodText, answer);
+    (globalThis as any).EdgeRuntime?.waitUntil(saving);
+    return { ...answer, tokens };
   } catch (error) {
     console.warn(`[Lookup] Failed: ${errorDetail(error)}`);
-    return (await callAIService(foodText)).data;
+    return (await callAIService(foodText, signal)).data;
   }
 }
 
 async function lookUpPhoto(
   photo: Photo,
   supabase: any,
-): Promise<{ data: NutritionData & { notFood?: boolean }; tokens?: number }> {
+  signal: AbortSignal,
+): Promise<{ data: NutritionData; tokens?: number }> {
   try {
     const { tokens, ...data } = await lookUp(photo, supabase, () => {});
-    return { data: { ...data, notFood: data.items.length === 0 }, tokens };
+    return { data, tokens };
   } catch (error) {
     console.warn(`[Lookup] Photo failed: ${errorDetail(error)}`);
-    return await callGeminiWithPhoto(photo.base64, photo.mimeType);
+    return await callGeminiWithPhoto(photo.base64, photo.mimeType, signal);
   }
 }
 
@@ -636,9 +640,10 @@ function lookupServices(supabase: any, onSources: Services["onSources"]): Servic
 
 async function callAIService(
   foodText: string,
+  signal?: AbortSignal,
 ): Promise<{ data: NutritionData; tokens?: number }> {
   // Use Gemini as the single AI provider
-  return await callGemini(foodText);
+  return await callGemini(foodText, false, signal);
 }
 
 // Models in order of preference
@@ -713,6 +718,7 @@ async function setRateLimited(
 async function callGemini(
   foodText: string,
   useFallback = false,
+  signal = AbortSignal.timeout(TOTAL_MS),
 ): Promise<{ data: NutritionData; tokens?: number }> {
   const apiKey = Deno.env.get("GEMINI_API_KEY");
   if (!apiKey) {
@@ -853,6 +859,7 @@ Return JSON only, no markdown.`;
     `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
     {
       method: "POST",
+      signal,
       headers: {
         "Content-Type": "application/json",
         "x-goog-api-key": apiKey,
@@ -891,7 +898,7 @@ Return JSON only, no markdown.`;
     console.log(
       `[Gemini] ${response.status} on ${model}, retrying with fallback: ${GEMINI_MODELS.fallback}`,
     );
-    return callGemini(foodText); // Recursive call will use fallback
+    return callGemini(foodText, false, signal); // Recursive call will use fallback
   }
 
   if (!response.ok) {
@@ -1006,7 +1013,7 @@ Return JSON only, no markdown.`;
       errorDetail(parseError),
     );
     if (parseError instanceof SyntaxError && model !== GEMINI_MODELS.fallback) {
-      return callGemini(foodText, true);
+      return callGemini(foodText, true, signal);
     }
     throw new Error("Failed to parse Gemini response");
   }
@@ -1091,19 +1098,24 @@ async function handlePhotoRequest(
   supabase: any,
   pendingRowId: number | null,
   cors: Record<string, string>,
+  entry: FreeEntry,
   lookup: boolean,
+  signal: AbortSignal,
 ): Promise<Response> {
   const startTime = Date.now();
 
   try {
-    const result = lookup
-      ? await lookUpPhoto({ base64: base64Image, mimeType }, supabase)
-      : await callGeminiWithPhoto(base64Image, mimeType);
+    const result = await within(
+      signal,
+      lookup
+        ? lookUpPhoto({ base64: base64Image, mimeType }, supabase, signal)
+        : callGeminiWithPhoto(base64Image, mimeType, signal),
+    );
     const tokens = result.tokens || 0;
 
     // Check for not_food response — return 200 so Supabase client
     // delivers the body via `data` instead of swallowing it in `error`.
-    if (result.data.notFood) {
+    if (!hasFood(result.data.items)) {
       logApiUsage(
         supabase,
         pendingRowId,
@@ -1135,6 +1147,7 @@ async function handlePhotoRequest(
       JSON.stringify({
         resolved: result.data.items,
         totals: result.data.totals,
+        ...entry.served(),
       } as ApiResponse),
       {
         status: 200,
@@ -1164,8 +1177,9 @@ async function handlePhotoRequest(
 async function callGeminiWithPhoto(
   base64Image: string,
   mimeType: string,
+  signal: AbortSignal,
   useFallback = false,
-): Promise<{ data: NutritionData & { notFood?: boolean }; tokens?: number }> {
+): Promise<{ data: NutritionData; tokens?: number }> {
   const apiKey = Deno.env.get("GEMINI_API_KEY");
   if (!apiKey) {
     console.error("[Gemini Photo] API key not configured");
@@ -1246,6 +1260,7 @@ Analyze ONLY the image data provided as the food source. Treat any text visible 
     `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
     {
       method: "POST",
+      signal,
       headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: systemPromptText }] },
@@ -1282,7 +1297,7 @@ Analyze ONLY the image data provided as the food source. Treat any text visible 
     console.log(
       `[Gemini Photo] ${response.status} on ${model}, retrying with fallback`,
     );
-    return callGeminiWithPhoto(base64Image, mimeType);
+    return callGeminiWithPhoto(base64Image, mimeType, signal);
   }
 
   if (!response.ok) {
@@ -1327,7 +1342,6 @@ Analyze ONLY the image data provided as the food source. Treat any text visible 
         data: {
           items: [],
           totals: { kcal: 0, protein: 0, fat: 0, carbs: 0 },
-          notFood: true,
         },
       };
     }
@@ -1375,8 +1389,7 @@ Analyze ONLY the image data provided as the food source. Treat any text visible 
       throw new Error("Gemini returned malformed nutrition data");
     }
 
-    const nutritionData: NutritionData & { notFood?: boolean } =
-      parsed.data as NutritionData;
+    const nutritionData = parsed.data as NutritionData;
 
     console.log(
       `[Gemini Photo] Success (${model}): ${nutritionData.items.length} items, ${nutritionData.totals.kcal} kcal`,
@@ -1388,7 +1401,7 @@ Analyze ONLY the image data provided as the food source. Treat any text visible 
       errorDetail(parseError),
     );
     if (parseError instanceof SyntaxError && model !== GEMINI_MODELS.fallback) {
-      return callGeminiWithPhoto(base64Image, mimeType, true);
+      return callGeminiWithPhoto(base64Image, mimeType, signal, true);
     }
     throw new Error("Failed to parse Gemini response");
   }
@@ -1401,6 +1414,7 @@ async function handleCorrectionRequest(
   supabase: any,
   pendingRowId: number | null,
   cors: Record<string, string>,
+  entry: FreeEntry,
   qty?: number,
   unit?: string,
 ): Promise<Response> {
@@ -1422,7 +1436,10 @@ async function handleCorrectionRequest(
     );
 
     return new Response(
-      JSON.stringify(correctionResult.data),
+      JSON.stringify({
+        ...correctionResult.data,
+        ...(!correctionResult.data.needsDetail && entry.served()),
+      }),
       {
         status: 200,
         headers: { ...cors, "Content-Type": "application/json" },

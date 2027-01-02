@@ -18,7 +18,8 @@ struct HomePreview: View {
 
     private static let saved = ["Banana", "Orange juice (OJ)", "Big Mac", "Scrambled eggs and toast", "Chipotle chicken burrito bowl"]
 
-    var isPro = true
+    /// `-free-used 10` shows Home without Pro, after 10 free entries. `-free-used 0 -empty-note` shows the free entries tip.
+    var freeUsed = UserDefaults.standard.string(forKey: "free-used").flatMap(Int.init)
     @State private var session: AppSession?
 
     var body: some View {
@@ -26,10 +27,12 @@ struct HomePreview: View {
             HomeView(listener: ScriptedListener()).environment(session).modelContainer(container)
         } else {
             SplashPlaceholder().task {
-                let session = AppSession(dependencies: Self.dependencies(isPro: isPro))
+                let session = AppSession(dependencies: Self.dependencies(freeUsed: freeUsed))
                 try? await session.launch()
                 try? await GoalsStore(session: session)?.setManualTargets(ManualTargets(kcal: 2000, protein: 150, fat: 65, carbs: 200))
-                try? await EntryStore(session: session)?.applyDocument(date: DayKeys.key(for: .now), content: Self.note)
+                if !CommandLine.arguments.contains("-empty-note") {
+                    try? await EntryStore(session: session)?.applyDocument(date: DayKeys.key(for: .now), content: Self.note)
+                }
                 if !CommandLine.arguments.contains("-voice-tip") { session.updateVoiceTip { $0.isDone = true } }
                 self.session = session
                 // Not in this task, which ends with the splash screen.
@@ -46,16 +49,16 @@ struct HomePreview: View {
         }
     }
 
-    private static func dependencies(isPro: Bool) -> AppSession.Dependencies {
+    private static func dependencies(freeUsed: Int?) -> AppSession.Dependencies {
         let name = "HomePreview-\(UUID().uuidString)", directory = URL.temporaryDirectory.appending(path: name)
         return .init(
             importRN: { _, _ in },
             makeBackend: {
                 .init(client: PreviewSearch.client, auth: PreviewAuth(), sync: PreviewRemote(), photos: PreviewRemote(), nutrition: PreviewNutrition(),
-                      reconcile: { true }, deleteAccount: { _ in })
+                      reconcile: { true }, deleteAccount: { _ in }, freeEntries: { freeUsed.map { FreeEntries(used: $0, limit: 10) } })
             },
             stores: UserStores(directory: directory, suitePrefix: name), deviceDefaults: UserDefaults(suiteName: name)!,
-            revenueCatKey: "preview", purchases: PreviewPurchases(isPro: isPro), health: HealthClient(), photoStore: PhotoStore(directory: directory),
+            revenueCatKey: "preview", purchases: PreviewPurchases(isPro: freeUsed == nil), health: HealthClient(), photoStore: PhotoStore(directory: directory),
             reminders: ReminderScheduler(), forgetGoogleAccount: {}, network: SystemNetworkMonitor(), sleep: { try await Task.sleep(for: $0) }
         )
     }
@@ -177,7 +180,13 @@ private final class PreviewSearch: URLProtocol {
 }
 
 private final class PreviewPurchases: PurchasesClient {
-    private let customer: ProCustomer
+    private static let offering = [
+        ProPackage(id: "$rc_annual", productID: ProProductID.yearly, price: 39.99, priceString: "$39.99", currencyCode: "USD",
+                   introOffer: .init(price: 0, priceString: "$0.00", periodNumberOfUnits: 7, periodUnit: "DAY")),
+        ProPackage(id: "$rc_monthly", productID: ProProductID.monthly, price: 9.99, priceString: "$9.99", currencyCode: "USD"),
+    ]
+
+    private var customer: ProCustomer
     let customerUpdates = AsyncStream<ProCustomer> { _ in }
 
     init(isPro: Bool) { customer = ProCustomer(pro: isPro ? ProEntitlement() : nil) }
@@ -187,11 +196,15 @@ private final class PreviewPurchases: PurchasesClient {
     func logOut() async throws {}
     func customerInfo(forceFetch: Bool) async throws -> ProCustomer { customer }
     func restorePurchases() async throws -> ProCustomer { customer }
-    func purchase(_ package: ProPackage) async throws -> ProCustomer? { nil }
-    func currentOffering() async throws -> [ProPackage]? { nil }
-    func isEligibleForTrial(productID: String) async -> Bool { false }
+    func purchase(_ package: ProPackage) async throws -> ProCustomer? {
+        customer = ProCustomer(pro: ProEntitlement())
+        return customer
+    }
+
+    func currentOffering() async throws -> [ProPackage]? { Self.offering }
+    func isEligibleForTrial(productID: String) async -> Bool { true }
 }
 
 #Preview("Pro") { HomePreview() }
-#Preview("Free") { HomePreview(isPro: false) }
+#Preview("Free") { HomePreview(freeUsed: 10) }
 #endif

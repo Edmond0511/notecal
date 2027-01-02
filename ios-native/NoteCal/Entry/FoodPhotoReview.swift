@@ -14,6 +14,7 @@ struct FoodPhotoReview: View {
     /// A library photo may still have to download.
     let load: () async throws -> UIImage?
     let onRetake: () -> Void
+    let onClose: () -> Void
     let onFinish: () -> Void
     @State private var photo: UIImage?
     @State private var phase = Phase.reading
@@ -21,10 +22,11 @@ struct FoodPhotoReview: View {
     @State private var showsDetails = false
     @State private var isSaving = false
     @State private var errorMessage: String?
+    @State private var showsPaywall = false
 
     var body: some View {
         VStack(spacing: 0) {
-            CameraCloseButton(action: onRetake).opacity(showsDetails ? 0 : 1).disabled(showsDetails)
+            CameraCloseButton(action: onClose).opacity(showsDetails ? 0 : 1).disabled(showsDetails)
             Spacer(minLength: 16)
         }
         .frame(maxWidth: .infinity)
@@ -35,6 +37,12 @@ struct FoodPhotoReview: View {
             FoodPhotoPanel(phase: phase, showsDetails: $showsDetails, onChange: change, onAdd: add, onRetake: onRetake) { attempt += 1 }
                 .disabled(isSaving)
                 .searchErrorAlert($errorMessage)
+                .fullScreenCover(isPresented: $showsPaywall) {
+                    PaywallView(ranOut: true) {
+                        showsPaywall = false
+                        if session.canUseAI { attempt += 1 }
+                    }
+                }
         }
         .sensoryFeedback(.impact(flexibility: .soft, intensity: 0.5), trigger: isFound) { _, isFound in isFound }
     }
@@ -54,16 +62,26 @@ struct FoodPhotoReview: View {
     }
 
     private func read() async {
-        phase = .reading
         do {
-            if photo == nil { photo = try await load() }
+            if photo == nil {
+                phase = .reading
+                photo = try await load()
+            }
             guard let photo else { throw CocoaError(.fileReadCorruptFile) }
+            guard session.canUseAI else { return runOut() }
+            phase = .reading
             phase = .found(try await session.readFood(in: photo, for: date))
         } catch {
             guard !Task.isCancelled else { return }
             Self.logger.error("Could not read a photo: \(String(describing: error))")
+            if case NutritionAPIError.entitlementRequired = error, !session.canUseAI { return runOut() }
             phase = Self.phase(for: error)
         }
+    }
+
+    private func runOut() {
+        phase = .failed("You've used your free entries")
+        showsPaywall = true
     }
 
     private static func phase(for error: any Error) -> Phase {

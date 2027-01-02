@@ -12,7 +12,6 @@ public struct AppSettings: Codable, Equatable, Sendable {
         MealReminder(id: "lunch", name: "Lunch", time: "12:00", enabled: true, isDefault: true),
         MealReminder(id: "dinner", name: "Dinner", time: "18:00", enabled: true, isDefault: true),
     ]
-    public var pendingPaywallAfterAuth = false
     public var profile: UserProfile?
     public var recentlyLoggedClearedAt: Date?
     public var waterUnit: WaterUnits.WaterUnit?

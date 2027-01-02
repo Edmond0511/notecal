@@ -7,14 +7,14 @@ struct HomeToolbar: View {
     let home: HomeState
     let sheetZoom: Namespace.ID
     let isOnline: Bool
-    let isPro: Bool
+    let canUseAI: Bool
     let onVoice: () -> Void
     let onRetry: ([String]) -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Query private var entries: [FoodEntryRecord]
 
-    init(home: HomeState, sheetZoom: Namespace.ID, isOnline: Bool, isPro: Bool, onVoice: @escaping () -> Void, onRetry: @escaping ([String]) -> Void) {
-        (self.home, self.sheetZoom, self.isOnline, self.isPro, self.onVoice, self.onRetry) = (home, sheetZoom, isOnline, isPro, onVoice, onRetry)
+    init(home: HomeState, sheetZoom: Namespace.ID, isOnline: Bool, canUseAI: Bool, onVoice: @escaping () -> Void, onRetry: @escaping ([String]) -> Void) {
+        (self.home, self.sheetZoom, self.isOnline, self.canUseAI, self.onVoice, self.onRetry) = (home, sheetZoom, isOnline, canUseAI, onVoice, onRetry)
         let day = home.day
         _entries = Query(filter: #Predicate { $0.date == day })
     }
@@ -44,10 +44,9 @@ struct HomeToolbar: View {
     /// Stays under the pill, because `AddButton` plays its haptic only while it is mounted.
     private func totalsRow(allowsTip: Bool) -> some View {
         let isDictating = home.dictation.phase != .idle
-        let isQuiet = !isDictating && !home.isEditing && home.sheet == nil && !home.showsPaywall
+        let isQuiet = !isDictating && !home.isEditing && home.sheet == nil && home.paywall == nil
         return HStack(spacing: 12) {
-            AddButton(isPro: isPro, allowsTip: allowsTip && isQuiet, onPaywall: { home.showsPaywall = true }, onVoice: onVoice, onPick: { home.sheet = $0 },
-                      onLikelyHold: home.listener.getAhead)
+            AddButton(canUseAI: canUseAI, allowsTip: allowsTip && isQuiet, onVoice: onVoice, onPick: open, isMenuOpen: Bindable(home).isMenuOpen, onLikelyHold: home.listener.getAhead)
             // A new identity per day, so the digits only roll when the totals of the same day change.
             TotalsBar(date: home.day, sheetZoom: sheetZoom) { home.sheet = .goals }.id(home.day)
         }
@@ -62,6 +61,10 @@ struct HomeToolbar: View {
             }
             .animation(isDictating ? .timingCurve(0.2, 0.8, 0.2, 1, duration: 0.42) : .easeOut(duration: 0.25), value: isDictating)
         }
+    }
+
+    private func open(_ sheet: HomeSheet) {
+        if sheet == .photo, !canUseAI { home.paywall = .ranOut } else { home.sheet = sheet }
     }
 
     private var pillTransition: AnyTransition {
@@ -121,4 +124,4 @@ private struct StatusPill: View {
     }
 }
 
-#Preview { @Previewable @Namespace var zoom; HomeToolbar(home: HomeState(), sheetZoom: zoom, isOnline: false, isPro: true, onVoice: {}, onRetry: { _ in }).modelContainer(for: FoodEntryRecord.self, inMemory: true) }
+#Preview { @Previewable @Namespace var zoom; HomeToolbar(home: HomeState(), sheetZoom: zoom, isOnline: false, canUseAI: true, onVoice: {}, onRetry: { _ in }).modelContainer(for: FoodEntryRecord.self, inMemory: true) }

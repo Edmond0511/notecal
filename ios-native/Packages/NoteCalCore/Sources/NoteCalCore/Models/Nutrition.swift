@@ -95,13 +95,24 @@ public struct FoodItem: Codable, Equatable, Sendable {
     }
 }
 
+/// The lifetime AI allowance of a user without Pro.
+public struct FreeEntries: Codable, Equatable, Sendable {
+    public var used: Int
+    public var limit: Int
+    public var remaining: Int { max(0, limit - used) }
+
+    public init(used: Int, limit: Int) { (self.used, self.limit) = (used, limit) }
+}
+
 public struct NutritionResolveResponse: Codable, Equatable, Sendable {
     public var resolved: [FoodItem]
     public var totals: Macros
     public var errors: [String]?
     public var mealName: String?
+    /// Nil for Pro users.
+    public var freeEntries: FreeEntries?
 
-    public init(resolved: [FoodItem], totals: Macros, errors: [String]? = nil, mealName: String? = nil) {
-        (self.resolved, self.totals, self.errors, self.mealName) = (resolved, totals, errors, mealName)
+    public init(resolved: [FoodItem], totals: Macros, errors: [String]? = nil, mealName: String? = nil, freeEntries: FreeEntries? = nil) {
+        (self.resolved, self.totals, self.errors, self.mealName, self.freeEntries) = (resolved, totals, errors, mealName, freeEntries)
     }
 }

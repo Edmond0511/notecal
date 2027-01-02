@@ -54,7 +54,7 @@ struct EntryPillView: View {
                 case .failed:
                     retryButton.transition(change)
                 case .blocked(let label):
-                    button(label, .blue).transition(change)
+                    button(label, LinearGradient(gradient: ProBadge.gradient, startPoint: .leading, endPoint: .trailing)).transition(change)
                 }
             }
         }

@@ -70,6 +70,16 @@ import SwiftData
 
     func allowRetries() { retriedIDs = [] }
 
+    /// The server stores no reason, so a blocked line comes back from a sync as a plain failure. The reason stays on this phone.
+    func blockUnexplainedFailures() throws {
+        guard !isStopped else { return }
+        let context = ModelContext(container)
+        for record in try entries(in: context) where record.status == .error && record.errorReason == nil {
+            if EntryParsing.foodText(fromLine: record.rawText) != nil { record.errorReason = .entitlement_required }
+        }
+        try context.save()
+    }
+
     private func canRetry(_ record: FoodEntryRecord) -> Bool {
         record.status == .error && record.errorReason == .entitlement_required && !retriedIDs.contains(record.id)
     }
@@ -92,7 +102,7 @@ import SwiftData
                   record.status == .pending, record.rawText == entry.rawText else { return }
             switch result {
             case .success(let response):
-                (record.status, record.errorReason) = (response.errors == nil ? .ok : .error, nil)
+                (record.status, record.errorReason) = response.errors == nil ? (.ok, nil) : (.error, .unknown)
                 (record.inlineKcal, record.items, record.mealName) = (response.totals.kcal, response.resolved, response.mealName)
             case .failure(let error):
                 (record.status, record.errorReason) = (.error, Self.reason(for: error))

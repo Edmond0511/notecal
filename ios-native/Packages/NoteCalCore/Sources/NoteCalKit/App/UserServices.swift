@@ -20,6 +20,7 @@ import SwiftData
     let pending: PendingEntries
     private let stores: UserStores
     private let healthClient: HealthClient
+    private let isKnownFree: @MainActor () -> Bool
     private var initialSync: Task<Void, Never>?
     private var healthObserver: Task<Void, Never>?
     private var weightImport: Task<Void, Never>?
@@ -27,7 +28,8 @@ import SwiftData
 
     init(userID: String?, backend: AppSession.Backend, dependencies: AppSession.Dependencies,
          sleep: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) },
-         isPro: @escaping @Sendable () async -> Bool) throws {
+         isKnownFree: @escaping @MainActor () -> Bool = { false }, isPro: @escaping @Sendable () async -> Bool) throws {
+        self.isKnownFree = isKnownFree
         let stores = dependencies.stores
         let container = try stores.open(userID)
         let pusher = SyncPusher(container: container, remote: backend.sync, defaults: stores.defaults(for: userID), sleep: sleep)
@@ -59,8 +61,9 @@ import SwiftData
                 try await health.markEntryChanged(id: id)
             }
         }
-        freeEntries?.onRefresh = { [weak pending] in
+        freeEntries?.onRefresh = { [weak self, weak pending] in
             await Self.logging("Retrying refused entries") { try await pending?.retryRefused() }
+            self?.blockUnexplainedFailures()
         }
     }
 
@@ -100,6 +103,7 @@ import SwiftData
             async let count: Bool? = freeEntries?.refresh()
             await resolvePending()
             await sync.fullSync()
+            blockUnexplainedFailures()
             if isHealthEnabled { await startHealthSync() }
             // Storage rejects a photo until its weight row exists, so this follows the first push.
             await photos.flush()
@@ -121,9 +125,18 @@ import SwiftData
         async let count: Bool? = freeEntries?.refresh()
         await resolvePending()
         await sync.fullSync()
+        blockUnexplainedFailures()
         await photos.flush()
         if isHealthEnabled { await startHealthSync() }
         _ = await count
+    }
+
+    /// Runs after each check it depends on, because they finish in any order.
+    func blockUnexplainedFailures() {
+        guard let freeEntries, freeEntries.isConfirmed, freeEntries.status?.remaining == 0, isKnownFree() else { return }
+        do { try pending.blockUnexplainedFailures() } catch {
+            Self.logger.error("Could not block synced entries: \(error.localizedDescription)")
+        }
     }
 
     func retryBlockedEntries() async {

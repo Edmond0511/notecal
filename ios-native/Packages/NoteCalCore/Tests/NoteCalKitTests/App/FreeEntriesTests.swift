@@ -44,7 +44,7 @@ actor FakeFreeEntriesServer: NutritionResolving {
         if holds { await withCheckedContinuation { held[text] = $0 } }
         if text == "broken" || text == "not food" { used[userA]! -= 1 }
         if text == "broken" { throw NutritionAPIError.serviceUnavailable }
-        if text != "not food" { response.freeEntries = count }
+        if text == "not food" { response.errors = ["no food"] } else { response.freeEntries = count }
         return response
     }
 }

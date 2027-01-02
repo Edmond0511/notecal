@@ -170,7 +170,10 @@ import SwiftData
         }
         let old = services
         (services, self.user) = (nil, nil)
-        Task { await subscriptions.syncAuth(userID: id) }
+        Task {
+            await subscriptions.syncAuth(userID: id)
+            services?.blockUnexplainedFailures()
+        }
         if let old {
             try await old.stop()
             if let oldID = old.userID {
@@ -183,7 +186,8 @@ import SwiftData
         }
         if old?.userID != nil, id == nil { dependencies.forgetGoogleAccount() }
 
-        let new = try UserServices(userID: id, backend: backend, dependencies: dependencies) { await subscriptions.isPro }
+        let new = try UserServices(userID: id, backend: backend, dependencies: dependencies,
+                                   isKnownFree: { subscriptions.isKnownFree }, isPro: { await subscriptions.isPro })
         try await new.setUser()
         (services, self.user) = (new, user)
         applyReminders(try AppSettings.load(from: new.defaults))

@@ -16,6 +16,8 @@ public enum SubscriptionError: Error, Equatable {
     public private(set) var yearlyTrialEligible: Bool?
     /// Not observable: read it when the user acts.
     public var hasActiveSubscription: Bool { customer?.hasActiveSubscription ?? false }
+    /// False until the store has answered for the signed-in user.
+    var isKnownFree: Bool { hasLoggedIn && !isPro }
     @ObservationIgnored public var onProBecameTrue: (@MainActor () -> Void)?
 
     @ObservationIgnored private(set) var hydration: Task<Void, Never>?
@@ -25,6 +27,7 @@ public enum SubscriptionError: Error, Equatable {
     @ObservationIgnored private var fetchedExpiration: Date?
     @ObservationIgnored private var isConfigured = false
     @ObservationIgnored private var hasSynced = false
+    @ObservationIgnored private var hasLoggedIn = false
     @ObservationIgnored private var userID: String?
     // Bumped on every user change so results requested for a previous user are dropped.
     @ObservationIgnored private var identity = 0
@@ -73,15 +76,16 @@ public enum SubscriptionError: Error, Equatable {
                 apply(nil)
                 yearlyTrialEligible = nil
             }
-            (hasSynced, self.userID) = (true, userID)
+            (hasSynced, hasLoggedIn, self.userID) = (true, false, userID)
         }
         guard isConfigured else { return }
         let identity = identity
 
-        var customer: ProCustomer?
+        var customer: ProCustomer?, loggedIn = false
         if let userID {
             customer = await attempt("logIn") { try await client.logIn(userID: userID) }
             guard identity == self.identity else { return }
+            loggedIn = customer != nil
             // logIn can return server state that lags the StoreKit receipt, so re-validate before showing a paywall.
             if !grantsPro(customer) {
                 customer = await attempt("restore") { try await client.restorePurchases() } ?? customer
@@ -95,6 +99,7 @@ public enum SubscriptionError: Error, Equatable {
             guard identity == self.identity else { return }
         }
         if let customer { apply(customer) }
+        hasLoggedIn = loggedIn
 
         await refreshOffering()
         guard identity == self.identity, userID != nil, grantsPro(customer) else { return }

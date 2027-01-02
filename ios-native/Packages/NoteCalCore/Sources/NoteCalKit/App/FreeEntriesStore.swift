@@ -10,6 +10,8 @@ import os
 
     /// Nil until the server has answered once on this device.
     public private(set) var status: FreeEntries?
+    /// False while `status` may be out of date: before the first answer since launch, and after a failed refresh.
+    @ObservationIgnored private(set) var isConfirmed = false
 
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let isPro: @Sendable () async -> Bool
@@ -34,11 +36,13 @@ import os
                 latest = try await fetch()
                 // A count that arrived during the request may be newer than this one.
             } while revision != before
+            isConfirmed = latest != nil
             guard let latest else { return false }
             save(latest)
             await onRefresh?()
             return true
         } catch {
+            isConfirmed = false
             Self.logger.error("Could not read the free entries: \(error.localizedDescription)")
             return false
         }

@@ -79,7 +79,7 @@ import Testing
 
         var settings = AppSettings()
         (settings.preferredUnits, settings.enterOnlyMode) = (.imperial, true)
-        (settings.notificationsEnabled, settings.pendingPaywallAfterAuth) = (true, true)
+        settings.notificationsEnabled = true
         settings.mealReminders = [MealReminder(id: "5", name: "Snack", time: "15:30", enabled: false, isDefault: false)]
         settings.profile = UserProfile(firstName: "Sam", lastName: "Lee")
         settings.recentlyLoggedClearedAt = Date(timeIntervalSince1970: 1_768_465_800)

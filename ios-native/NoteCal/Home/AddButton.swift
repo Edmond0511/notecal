@@ -32,7 +32,7 @@ struct AddButton: View {
             // As tall as the row, so the tip also clears the totals bar at large text sizes.
             .frame(maxHeight: .infinity)
             .overlay(alignment: .topLeading) {
-                VoiceTipBubble(isAllowed: allowsTip && canUseAI && !isPressing && !isMenuOpen)
+                VoiceTipBubble(isAllowed: allowsTip && canUseAI && session?.freeEntriesTip == nil && !isPressing && !isMenuOpen)
                     .alignmentGuide(.top) { $0[.bottom] - 2 }
             }
             .sensoryFeedback(.impact(weight: .medium), trigger: holds)

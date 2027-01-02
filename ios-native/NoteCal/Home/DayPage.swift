@@ -9,6 +9,7 @@ struct DayPage: View {
     private let day: DayKey
     private let session: AppSession
     @Environment(HomeState.self) private var home
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Query private var documents: [DocumentRecord]
     @Query private var entries: [FoodEntryRecord]
     @State private var editor: NoteEditor
@@ -28,12 +29,16 @@ struct DayPage: View {
                      onEdit: editor.edit, onFocus: { home.isEditing = $0 }, onTap: openEntry, dictation: dictation)
             .ignoresSafeArea()
             .overlay(alignment: .topLeading) {
-                if editor.text.isEmpty, dictation == nil {
-                    Text(DayKeys.placeholder(for: day, today: home.today))
-                        .foregroundStyle(.tertiary)
-                        .padding(EdgeInsets(NoteTextView.insets))
-                        .allowsHitTesting(false)
-                        .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 0) {
+                    if editor.text.isEmpty, dictation == nil {
+                        Text(DayKeys.placeholder(for: day, today: home.today))
+                            .foregroundStyle(.tertiary)
+                            .padding(EdgeInsets(NoteTextView.insets))
+                            .allowsHitTesting(false)
+                            .accessibilityHidden(true)
+                    }
+                    FreeEntriesTipBubble(tip: dictation == nil ? freeEntriesTip : nil)
+                        .padding(.horizontal, NoteTextView.insets.left)
                 }
             }
             .frame(maxWidth: Self.maxWidth)
@@ -47,6 +52,13 @@ struct DayPage: View {
 
     private var pills: [EntryPill] {
         EntryPill.pills(for: editor.text, entries: entries.map(\.value), isOnline: session.isOnline, offersTrial: offersTrial)
+    }
+
+    private var freeEntriesTip: FreeEntriesTip? {
+        // The largest text leaves no room for it above the keyboard.
+        guard home.sheet == nil, home.paywall == nil, !(home.isEditing && typeSize.isAccessibilitySize), let tip = session.freeEntriesTip,
+              tip.isDue(note: editor.text, day: day, today: home.today) else { return nil }
+        return tip
     }
 
     private var offersTrial: Bool { session.subscriptions.map { PaywallPlans($0).offersTrial } ?? false }

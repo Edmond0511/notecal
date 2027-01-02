@@ -59,12 +59,10 @@ import SwiftData
         defaults.set(true, forKey: Self.readyKey)
     }
 
-    /// RN keeps app preferences across a sign-out, but not the profile or a pending paywall.
+    /// RN keeps app preferences across a sign-out, but not the profile.
     func carryPreferences(from id: String) throws {
         let (user, anonymous) = (defaults(for: id), defaults(for: nil))
         var settings = try AppSettings.load(from: user)
-        settings.pendingPaywallAfterAuth = false
-        try settings.save(to: user)
         settings.profile = nil
         try settings.save(to: anonymous)
         try HealthSettings.load(from: user).save(to: anonymous)

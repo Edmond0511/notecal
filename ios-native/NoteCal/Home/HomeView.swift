@@ -58,7 +58,6 @@ struct HomeView: View {
         }
         .onAppear {
             loadSettings()
-            showPendingPaywall()
         }
         .task { await AppleSpeechListener.warmUp() }
         // Only a sign-out or an emptied store gets here, not a sheet, a cover or the background.
@@ -136,16 +135,6 @@ struct HomeView: View {
     private func loadSettings() {
         do { home.settings = try SettingsStore(session: session)?.current() ?? AppSettings() } catch {
             Self.logger.error("Could not read the settings: \(error.localizedDescription)")
-        }
-    }
-
-    /// Onboarding finished before the sign-in, so its paywall was put off until now.
-    private func showPendingPaywall() {
-        guard home.settings.pendingPaywallAfterAuth, let defaults = session.services?.defaults else { return }
-        home.paywall = session.subscriptions?.isPro == true ? nil : .plans
-        home.settings.pendingPaywallAfterAuth = false
-        do { try home.settings.save(to: defaults) } catch {
-            Self.logger.error("Could not save the settings: \(error.localizedDescription)")
         }
     }
 

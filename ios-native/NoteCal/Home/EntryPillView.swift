@@ -54,7 +54,7 @@ struct EntryPillView: View {
                 case .failed:
                     retryButton.transition(change)
                 case .blocked(let label):
-                    button(label, .blue).transition(change)
+                    upgradeButton(label).transition(change)
                 }
             }
         }
@@ -80,6 +80,14 @@ struct EntryPillView: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Try again")
+    }
+
+    private func upgradeButton(_ title: String) -> some View {
+        Button(action: onTap) {
+            Text(title).fontWeight(.semibold).capsule(.white)
+                .background(LinearGradient(gradient: ProBadge.gradient, startPoint: .topLeading, endPoint: .bottomTrailing), in: .capsule)
+        }
+        .buttonStyle(.plain)
     }
 
     private func button(_ title: String, _ color: some ShapeStyle) -> some View {

@@ -132,6 +132,7 @@ extension Trait where Self == StopsSessions {
     let device: UserDefaults
     var importRN: @MainActor (ModelContainer, UserDefaults) throws -> Void = { _, _ in }
     var proUserID: String?
+    var server: FakeFreeEntriesServer?
     private let deviceSuite = "AppSessionDevice-\(UUID().uuidString)"
 
     var stores: UserStores { temporary.stores }
@@ -167,8 +168,9 @@ extension Trait where Self == StopsSessions {
             },
             makeBackend: { [self] in
                 log.events.append("backend")
-                return .init(auth: auth, sync: remote, photos: photos, nutrition: resolver, reconcile: { true },
-                             deleteAccount: { [self] in try await deleteAccount(appleCode: $0) })
+                return .init(auth: auth, sync: remote, photos: photos, nutrition: server ?? resolver, reconcile: { true },
+                             deleteAccount: { [self] in try await deleteAccount(appleCode: $0) },
+                             freeEntries: { [server, auth] in try await server?.status(of: auth.currentUser) })
             },
             stores: stores, deviceDefaults: device, revenueCatKey: "key", purchases: purchases,
             health: HealthClient(store: health), photoStore: photoStore, reminders: ReminderScheduler(center: reminders),

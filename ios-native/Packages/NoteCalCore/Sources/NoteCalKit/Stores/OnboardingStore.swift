@@ -17,12 +17,7 @@ import NoteCalCore
         let needsSignIn = services.userID == nil
         guard let input = data.goalsInput else { return needsSignIn }
         try await settings.setPreferredUnits(data.heightUnit == .imperial || data.weightUnit == .imperial ? .imperial : .metric)
-        if session.subscriptions?.isPro != true {
-            var current = try settings.current()
-            current.pendingPaywallAfterAuth = true
-            try current.save(to: services.defaults)
-        }
-        // Last: stored goals replace the onboarding with Home, which reads the flag above.
+        // Last: stored goals replace the onboarding with Home.
         try await goals.setGoals(GoalsCalculator.calculateGoals(input, now: .now))
         return needsSignIn
     }

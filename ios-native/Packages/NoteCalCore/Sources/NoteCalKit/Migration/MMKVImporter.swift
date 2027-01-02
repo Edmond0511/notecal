@@ -166,7 +166,6 @@ public enum MMKVImportError: Error, Equatable {
         settings.enterOnlyMode = state.value(Bool.self, "enterOnlyMode") ?? settings.enterOnlyMode
         settings.notificationsEnabled = state.value(Bool.self, "notificationsEnabled") ?? settings.notificationsEnabled
         settings.mealReminders = state.list(MealReminder.self, "mealReminders") ?? settings.mealReminders
-        settings.pendingPaywallAfterAuth = state.value(Bool.self, "pendingPaywallAfterAuth") ?? settings.pendingPaywallAfterAuth
         settings.profile = state.value(UserProfile.self, "profile")
         if clearedAtMs > 0 { settings.recentlyLoggedClearedAt = Date(timeIntervalSince1970: clearedAtMs / 1000) }
         try settings.save(to: defaults)

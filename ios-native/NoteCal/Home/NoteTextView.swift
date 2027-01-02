@@ -12,8 +12,6 @@ struct NoteTextView: UIViewRepresentable {
     let sources: [EntryPill.ID: [LookupSource]]
     /// The toolbar covers this much of the text, above the keyboard or the bottom safe area.
     let toolbarHeight: Double
-    /// Asked before every focus, also by hardware keyboards and VoiceOver.
-    let canEdit: () -> Bool
     let onEdit: (String) -> Void
     let onFocus: (Bool) -> Void
     let onTap: (EntryPill.ID) -> Void
@@ -65,7 +63,7 @@ struct NoteTextView: UIViewRepresentable {
 
         init(_ parent: NoteTextView) { self.parent = parent }
 
-        func textViewShouldBeginEditing(_ view: UITextView) -> Bool { parent.dictation == nil && parent.canEdit() }
+        func textViewShouldBeginEditing(_ view: UITextView) -> Bool { parent.dictation == nil }
         func textViewDidChangeSelection(_ view: UITextView) { (view as? PillTextView)?.folder.cursorMoved() }
 
         func textViewDidBeginEditing(_ view: UITextView) {

@@ -24,12 +24,22 @@ import Testing
         let resolved = try #require(response.resolved.first)
         #expect(resolved.label == "Apple" && resolved.id.isEmpty && resolved.source.rawValue.isEmpty)
         #expect(resolved.reasoning == NutritionReasoning(interpretation: "One apple", assumptions: []))
-        #expect(response.totals.kcal == 95 && response.errors == nil)
+        #expect(response.totals.kcal == 95 && response.errors == nil && response.freeEntries == nil)
     }
 
     @Test func resolveKeepsTheAIFallbackError() async throws {
         let reply = #"{"resolved":[],"totals":\#(Self.macros),"error":"AI service unavailable, showing estimated values"}"#
         #expect(try await api(.http(200, reply)).resolve(text: "apple").errors == ["AI service unavailable, showing estimated values"])
+    }
+
+    @Test func successesCarryTheFreeEntries() async throws {
+        let count = #""freeEntries":{"used":4,"limit":10}"#, expected = FreeEntries(used: 4, limit: 10)
+        let food = #"{"resolved":[],"totals":\#(Self.macros),\#(count)}"#
+        #expect(try await api(.http(200, food)).resolve(text: "apple").freeEntries == expected)
+        #expect(try await api(.events("event: result\ndata: \(food)\n\n")).resolve(text: "apple") { _ in }.freeEntries == expected)
+        #expect(try await api(.http(200, food)).resolvePhoto(base64: "x", mimeType: "image/png").freeEntries == expected)
+        let correction = #"{"correctedMacros":\#(Self.macros),"explanation":"x",\#(count)}"#
+        #expect(try await api(.http(200, correction)).correct(item: item, feedback: "x").freeEntries == expected)
     }
 
     @Test func photoSendsImageAndMapsNotFood() async throws {
@@ -80,6 +90,8 @@ import Testing
         (429, "not json", .rateLimit(reason: nil, retryAfterSeconds: 60)),
         (403, #"{"error":"entitlement_required","reason":"expired"}"#, .entitlementRequired(reason: "expired")),
         (403, #"{"error":"entitlement_required"}"#, .entitlementRequired(reason: "no_active_subscription")),
+        (403, #"{"error":"entitlement_required","reason":"free_entries_used","freeEntries":{"used":10,"limit":10}}"#,
+         .entitlementRequired(reason: "free_entries_used", freeEntries: FreeEntries(used: 10, limit: 10))),
         (403, #"{"error":"quota"}"#, .other(message: "Edge Function returned a non-2xx status code", status: 403)),
         (401, "", .authRequired),
         (413, "{}", .inputTooLarge),

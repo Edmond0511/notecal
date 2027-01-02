@@ -33,7 +33,7 @@ struct HomeView: View {
                 .overlay(alignment: .top) {
                     Color.clear.frame(height: 12).background { PageFade(edge: .top) }
                 }
-                HomeToolbar(home: home, sheetZoom: sheetZoom, isOnline: session.isOnline, isPro: session.subscriptions?.isPro == true, onVoice: startDictation,
+                HomeToolbar(home: home, sheetZoom: sheetZoom, isOnline: session.isOnline, canUseAI: session.canUseAI, onVoice: startDictation,
                             onRetry: session.retryEntries)
                     .onGeometryChange(for: Double.self) { $0.size.height } action: { home.toolbarHeight = $0 }
                     .background { PageFade(edge: .bottom) }
@@ -58,7 +58,6 @@ struct HomeView: View {
         }
         .onAppear {
             loadSettings()
-            showPendingPaywall()
         }
         .task { await AppleSpeechListener.warmUp() }
         // Only a sign-out or an emptied store gets here, not a sheet, a cover or the background.
@@ -80,7 +79,14 @@ struct HomeView: View {
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in home.refreshToday() }
         .sheet(item: sheet(isCamera: false), onDismiss: loadSettings) { HomeSheetView(sheet: $0, home: home, sheetZoom: sheetZoom) }
         .fullScreenCover(item: sheet(isCamera: true)) { HomeSheetView(sheet: $0, home: home, sheetZoom: sheetZoom) }
-        .fullScreenCover(isPresented: $home.showsPaywall) { PaywallView { home.showsPaywall = false } }
+        .modifier(BlockedLineOffer(home: home))
+        .fullScreenCover(item: $home.paywall) { paywall in
+            PaywallView(ranOut: paywall != .plans) { home.paywall = nil }
+                .onAppear {
+                    guard paywall == .blockedLine, let defaults = session.services?.defaults else { return }
+                    BlockedLinePrompt(defaults: defaults).recordOpening(on: DayKeys.key(for: .now))
+                }
+        }
     }
 
     private func sheet(isCamera: Bool) -> Binding<HomeSheet?> {
@@ -108,6 +114,7 @@ struct HomeView: View {
     }
 
     private func startDictation() {
+        guard session.canUseAI else { return home.paywall = .ranOut }
         dismissKeyboard()
         home.startDictation(storedEditor: storedEditor)
     }
@@ -128,16 +135,6 @@ struct HomeView: View {
     private func loadSettings() {
         do { home.settings = try SettingsStore(session: session)?.current() ?? AppSettings() } catch {
             Self.logger.error("Could not read the settings: \(error.localizedDescription)")
-        }
-    }
-
-    /// Onboarding finished before the sign-in, so its paywall was put off until now.
-    private func showPendingPaywall() {
-        guard home.settings.pendingPaywallAfterAuth, let defaults = session.services?.defaults else { return }
-        home.showsPaywall = session.subscriptions?.isPro != true
-        home.settings.pendingPaywallAfterAuth = false
-        do { try home.settings.save(to: defaults) } catch {
-            Self.logger.error("Could not save the settings: \(error.localizedDescription)")
         }
     }
 

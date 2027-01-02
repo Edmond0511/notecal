@@ -15,7 +15,7 @@ import Testing
         var settings = AppSettings()
         settings.preferredUnits = .imperial
         try settings.save(to: fixture.stores.defaults(for: userA))
-        for id in [userA, userB] { #expect(session.freeCalls.consume(userId: id)) }
+        session.freeEntries?.update(FreeEntries(used: 1, limit: 10))
         return session
     }
 
@@ -30,7 +30,7 @@ import Testing
         #expect(try fixture.temporary.files() == ["anonymous.store", "\(userB).store"])
         #expect(try AppSettings.load(from: fixture.stores.defaults(for: userA)) == AppSettings())
         #expect(try AppSettings.load(from: fixture.stores.defaults(for: nil)) == AppSettings(), "nothing carries over")
-        #expect(session.freeCalls.used(userId: userA) == 0 && session.freeCalls.used(userId: userB) == 1)
+        #expect(FreeEntriesStore(defaults: fixture.stores.defaults(for: userA), fetch: { nil }).status == nil)
         #expect(fixture.photoStore.fileURL(for: local) == nil)
         #expect(await fixture.photos.removed == ["\(userA)/w/1.jpg"])
         #expect(try documents(in: fixture.stores.open(userB)) == ["b"])

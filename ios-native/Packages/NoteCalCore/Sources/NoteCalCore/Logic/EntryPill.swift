@@ -7,7 +7,9 @@ public struct EntryPill: Equatable, Identifiable, Sendable {
         case calories(String)
         /// Only for entries without calories, such as plain water.
         case water(String)
-        case failed, upgradeRequired
+        case failed
+        /// Needs Pro. Holds the label.
+        case blocked(String)
     }
 
     /// The entry's id.
@@ -25,12 +27,12 @@ public struct EntryPill: Equatable, Identifiable, Sendable {
     }
 
     /// Repeated lines take entries in order. A line that is still being typed has no entry yet.
-    public static func pills(for document: String, entries: [Entry], isOnline: Bool) -> [EntryPill] {
+    public static func pills(for document: String, entries: [Entry], isOnline: Bool, offersTrial: Bool = false) -> [EntryPill] {
         var unmatched = Dictionary(grouping: entries) { $0.rawText.trimmingCharacters(in: .whitespacesAndNewlines) }
         var pills: [EntryPill] = [], offset = 0
         for line in document.components(separatedBy: "\n") {
             if let text = EntryParsing.entryLines(in: line).first, unmatched[text]?.isEmpty == false,
-               let entry = unmatched[text]?.removeFirst(), let content = content(of: entry, isOnline: isOnline) {
+               let entry = unmatched[text]?.removeFirst(), let content = content(of: entry, isOnline: isOnline, offersTrial: offersTrial) {
                 let isDone = entry.status == .ok
                 pills.append(EntryPill(id: entry.id, offset: offset, content: content, name: isDone ? entry.mealName : nil,
                                        withoutFiller: isDone ? FillerWords.removed(from: EntryParsing.withoutDash(text)) : nil))
@@ -40,12 +42,12 @@ public struct EntryPill: Equatable, Identifiable, Sendable {
         return pills
     }
 
-    private static func content(of entry: Entry, isOnline: Bool) -> Content? {
+    private static func content(of entry: Entry, isOnline: Bool, offersTrial: Bool) -> Content? {
         switch entry.status {
         case .pending: return isOnline ? .calculating : .queued
         case .error:
             return switch entry.errorReason {
-            case .entitlement_required: .upgradeRequired
+            case .entitlement_required: .blocked(offersTrial ? "Try free" : "Upgrade")
             case .connection_lost where !isOnline: .queued
             default: .failed
             }

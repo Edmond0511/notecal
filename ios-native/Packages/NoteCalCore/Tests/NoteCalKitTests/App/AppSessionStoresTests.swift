@@ -59,7 +59,7 @@ let userA = "aaaaaaaa-0000-0000-0000-000000000000", userB = "bbbbbbbb-0000-0000-
     private func setUnits(_ units: UnitSystem, for id: String?) throws {
         var settings = AppSettings()
         settings.preferredUnits = units
-        (settings.profile, settings.pendingPaywallAfterAuth) = (UserProfile(firstName: "Sam", lastName: "Lee"), true)
+        settings.profile = UserProfile(firstName: "Sam", lastName: "Lee")
         try settings.save(to: stores.defaults(for: id))
     }
 
@@ -87,7 +87,7 @@ let userA = "aaaaaaaa-0000-0000-0000-000000000000", userB = "bbbbbbbb-0000-0000-
         #expect(try adopted.fetch(FetchDescriptor<CustomMealRecord>()).map(\.id) == ["m"])
         #expect(try adopted.fetch(FetchDescriptor<WeightEntryRecord>()).map(\.healthSampleId) == ["h"])
         #expect(try adopted.fetch(FetchDescriptor<GoalsRecord>()).map(\.targetKcal) == [1800])
-        #expect(try settings("a").preferredUnits == .imperial && settings("a").pendingPaywallAfterAuth)
+        #expect(try settings("a").preferredUnits == .imperial)
         #expect(try settings(nil) == AppSettings())
         #expect(try documents(in: stores.open(nil)).isEmpty)
     }
@@ -101,7 +101,7 @@ let userA = "aaaaaaaa-0000-0000-0000-000000000000", userB = "bbbbbbbb-0000-0000-
         #expect(try documents(in: stores.open("b")).isEmpty)
     }
 
-    @Test func preferencesCarryOverWithoutTheProfileOrPendingPaywall() throws {
+    @Test func preferencesCarryOverWithoutTheProfile() throws {
         _ = try stores.open("a")
         try setUnits(.imperial, for: "a")
         var health = HealthSettings()
@@ -110,9 +110,9 @@ let userA = "aaaaaaaa-0000-0000-0000-000000000000", userB = "bbbbbbbb-0000-0000-
         try stores.carryPreferences(from: "a")
         _ = try stores.open("b")
         #expect(try settings("b").preferredUnits == .imperial)
-        #expect(try settings("b").profile == nil && !settings("b").pendingPaywallAfterAuth)
+        #expect(try settings("b").profile == nil)
         #expect(try HealthSettings.load(from: stores.defaults(for: "b")).healthEnabled)
-        #expect(try settings("a").profile != nil && !settings("a").pendingPaywallAfterAuth)
+        #expect(try settings("a").profile != nil)
     }
 
     @Test(arguments: [nil, "a"]) func storesStayOutOfBackups(id: String?) throws {

@@ -57,23 +57,24 @@ private let day = "20260115"
         }
     }
 
-    @Test func freeCapBlocksNewEntriesButNotWater() async throws {
+    @Test func usedUpEntriesBlockNewLinesButNotWater() async throws {
         let (session, store) = try await launch(isPro: false)
-        try await store.applyDocument(date: day, content: "a\nb\n250ml water\nc\nd")
+        session.freeEntries?.update(FreeEntries(used: 10, limit: 10))
+        try await store.applyDocument(date: day, content: "a\n250ml water")
         let stored = try entries(session)
-        #expect(stored.map(\.status) == [.pending, .pending, .ok, .pending, .error])
-        #expect(stored[4].errorReason == .entitlement_required && session.freeCalls.used(userId: userA) == 3)
-        try await store.retry(id: stored[4].id)
-        #expect(try entries(session)[4].status == .error)
+        #expect(stored.map(\.status) == [.error, .ok] && stored[0].errorReason == .entitlement_required)
+        try await store.retry(id: stored[0].id)
+        #expect(try entries(session)[0].status == .error)
+        #expect(await fixture.resolver.texts.isEmpty)
     }
 
-    @Test func offlineEntriesWaitWithoutUsingAFreeCall() async throws {
+    @Test func offlineEntriesWait() async throws {
         let (session, store) = try await launch(isPro: false)
         fixture.network.continuation.yield(false)
         try await eventually { !session.isOnline }
         try await store.applyDocument(date: day, content: "egg")
         let entry = try #require(try entries(session).first)
         #expect(await session.services?.queue.contains(entryId: entry.id) == false)
-        #expect(entry.status == .pending && session.freeCalls.used(userId: userA) == 0)
+        #expect(entry.status == .pending)
     }
 }

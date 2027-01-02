@@ -13,7 +13,7 @@ import Testing
     @Test func appSettingsDefaultsMatchRN() throws {
         let settings = try AppSettings.load(from: defaults)
         #expect(settings.preferredUnits == .metric)
-        #expect(!settings.enterOnlyMode && !settings.notificationsEnabled && !settings.pendingPaywallAfterAuth)
+        #expect(!settings.enterOnlyMode && !settings.notificationsEnabled)
         #expect(settings.mealReminders.map { "\($0.id) \($0.name) \($0.time) \($0.enabled) \($0.isDefault)" }
             == ["breakfast Breakfast 08:00 true true", "lunch Lunch 12:00 true true", "dinner Dinner 18:00 true true"])
         #expect(settings.profile == nil && settings.recentlyLoggedClearedAt == nil)
@@ -23,7 +23,7 @@ import Testing
     @Test func appSettingsRoundTrip() throws {
         var settings = AppSettings()
         settings.preferredUnits = .imperial
-        (settings.enterOnlyMode, settings.notificationsEnabled, settings.pendingPaywallAfterAuth) = (true, true, true)
+        (settings.enterOnlyMode, settings.notificationsEnabled) = (true, true)
         settings.mealReminders = [MealReminder(id: "1", name: "Snack", time: "15:30", enabled: false, isDefault: false)]
         (settings.profile, settings.recentlyLoggedClearedAt) = (UserProfile(firstName: "A", lastName: "B"), Date(timeIntervalSince1970: 1_768_465_800))
         settings.waterUnit = .oz
@@ -42,7 +42,7 @@ import Testing
         defaults.set(Data(json.utf8), forKey: AppSettings.key)
         var expected = AppSettings()
         expected.preferredUnits = .imperial
-        (expected.enterOnlyMode, expected.notificationsEnabled, expected.pendingPaywallAfterAuth) = (true, true, true)
+        (expected.enterOnlyMode, expected.notificationsEnabled) = (true, true)
         expected.mealReminders = [MealReminder(id: "1", name: "Snack", time: "15:30", enabled: false, isDefault: false)]
         expected.profile = UserProfile(firstName: "A", lastName: "B")
         #expect(try AppSettings.load(from: defaults) == expected)

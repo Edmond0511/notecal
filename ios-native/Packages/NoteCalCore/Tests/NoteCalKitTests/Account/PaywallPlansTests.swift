@@ -14,6 +14,7 @@ struct PaywallPlansTests {
     @Test func phaseFollowsTheOffering() {
         let unknown = ProPackage(id: "other", productID: "other", price: 79.99, priceString: "$79.99")
         #expect(plans(nil).phase == .loading)
+        #expect(!plans(nil).offersTrial)
         #expect(plans(nil, error: true).phase == .unavailable)
         #expect(plans([]).phase == .unavailable)
         #expect(plans([unknown]).phase == .unavailable)
@@ -32,6 +33,7 @@ struct PaywallPlansTests {
 
     @Test func eligibleTrialCopy() {
         let plans = plans([yearly, monthly])
+        #expect(plans.offersTrial)
         #expect(plans.yearlySubtitle == "$3.33 a month")
         #expect(plans.summary(for: .yearly) == "3 days free, then renews at $39.99/year until canceled")
         #expect(plans.callToAction(for: .yearly) == "Try Free for 3 Days")
@@ -49,6 +51,7 @@ struct PaywallPlansTests {
     @Test(arguments: [false, nil] as [Bool?])
     func noTrialPromiseUnlessEligible(eligible: Bool?) {
         let plans = plans([yearly, monthly], eligible: eligible)
+        #expect(!plans.offersTrial)
         #expect(plans.yearlySubtitle == "$3.33 a month")
         #expect(plans.summary(for: .yearly) == "Renews at $39.99/year until canceled")
         #expect(plans.callToAction(for: .yearly) == "Continue")

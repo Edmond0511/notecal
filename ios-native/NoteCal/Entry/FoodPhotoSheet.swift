@@ -4,15 +4,15 @@ import PhotosUI
 import SwiftUI
 
 struct FoodPhotoSheet: View {
-    @Environment(AppSession.self) private var session
     @Environment(\.dismiss) private var dismiss
     let date: DayKey
+    @State private var ranOut = false
 
     var body: some View {
-        if session.subscriptions?.isPro == true {
-            FoodPhotoView(date: date)
+        if ranOut {
+            PaywallView(ranOut: true) { dismiss() }
         } else {
-            PaywallView { dismiss() }
+            FoodPhotoView(date: date) { ranOut = true }
         }
     }
 }
@@ -23,8 +23,10 @@ private struct FoodPhotoView: View {
         let load: () async throws -> UIImage?
     }
 
+    @Environment(AppSession.self) private var session
     @Environment(\.dismiss) private var dismiss
     let date: DayKey
+    let onRunOut: () -> Void
     @State private var photo: ChosenPhoto?
     @State private var access = AVCaptureDevice.authorizationStatus(for: .video)
     @State private var pickedItem: PhotosPickerItem?
@@ -42,7 +44,7 @@ private struct FoodPhotoView: View {
         .accessibilityHidden(photo != nil)
         .overlay {
             if let photo {
-                FoodPhotoReview(date: date, load: photo.load) { self.photo = nil } onFinish: { dismiss() }
+                FoodPhotoReview(date: date, load: photo.load, onRetake: retake, onClose: close) { dismiss() }
                     .id(photo.id)
                     .transition(.opacity)
             }
@@ -82,6 +84,15 @@ private struct FoodPhotoView: View {
     }
 
     private var header: some View { CameraCloseButton { dismiss() } }
+
+    private func retake() {
+        if session.canUseAI { photo = nil } else { onRunOut() }
+    }
+
+    /// Back to the camera, which is no use with none left.
+    private func close() {
+        if session.canUseAI { photo = nil } else { dismiss() }
+    }
 
     private func askForAccess() {
         Task {

@@ -33,11 +33,9 @@ import Testing
             var state = SyncState()
             (state.lastSignedInUserID, state.dirty.documents) = (userA, ["20260115"])
             try state.save(to: defaults)
-            defaults.set(2, forKey: "free-ai-calls:\(userA)")
         }
         let signedOut = try await fixture.launch()
         #expect(try documents(signedOut).isEmpty)
-        #expect(signedOut.freeCalls.used(userId: userA) == 2)
         #expect(try fixture.state(userA).dirty.documents == ["20260115"])
 
         let session = try await fixture.launch(as: userA)

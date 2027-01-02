@@ -14,6 +14,7 @@ import SwiftData
     public let queue: NutritionQueue
     public let health: HealthSyncService
     public let photos: PhotoSyncService
+    public let freeEntries: FreeEntriesStore?
     public var pusher: SyncPusher { sync.pusher }
 
     let pending: PendingEntries
@@ -37,17 +38,29 @@ import SwiftData
         sync.adopted = adopted
         let cache = NutritionCache(defaults: stores.defaults(for: userID))
         Task.detached(priority: .utility) { cache.removeExpired() }
-        queue = NutritionQueue(resolver: backend.nutrition, cache: cache, isPro: isPro, reconcile: backend.reconcile)
+        let freeEntries = userID.map { id in
+            FreeEntriesStore(defaults: stores.defaults(for: id), isPro: isPro) {
+                let status = try await backend.freeEntries()
+                // The request uses the session of the moment, which changes before these services do.
+                return backend.auth.currentUser?.id.uuidString.lowercased() == id ? status : nil
+            }
+        }
+        self.freeEntries = freeEntries
+        queue = NutritionQueue(resolver: backend.nutrition, cache: cache, isPro: isPro, reconcile: backend.reconcile,
+                               requestFinished: { await freeEntries?.requestFinished($0) })
         photos = PhotoSyncService(container: container, storage: backend.photos, store: dependencies.photoStore,
                                   defaults: stores.defaults(for: userID), sleep: sleep) { id in
             // `SyncService` pushes these itself once it knows the server has no other version.
             if await !adopted.held.contains(id) { try await pusher.markDirty(table: .weightEntries, id: id) }
         }
-        pending = PendingEntries(container: container, queue: queue, userID: userID) { id in
+        pending = PendingEntries(container: container, queue: queue, userID: userID, freeEntries: freeEntries) { id in
             await Self.logging("Marking an entry") {
                 try await pusher.markDirty(table: .foodEntries, id: id)
                 try await health.markEntryChanged(id: id)
             }
+        }
+        freeEntries?.onRefresh = { [weak pending] in
+            await Self.logging("Retrying refused entries") { try await pending?.retryRefused() }
         }
     }
 
@@ -84,11 +97,13 @@ import SwiftData
     func startInitialSync() {
         guard userID != nil else { return }
         initialSync = Task {
+            async let count: Bool? = freeEntries?.refresh()
             await resolvePending()
             await sync.fullSync()
             if isHealthEnabled { await startHealthSync() }
             // Storage rejects a photo until its weight row exists, so this follows the first push.
             await photos.flush()
+            _ = await count
             guard !Task.isCancelled else { return }
             await Self.logging("Photo prefetch") {
                 await photos.ensureCached(paths: try photoReferences())
@@ -102,10 +117,13 @@ import SwiftData
     func catchUp() async {
         guard userID != nil else { return }
         await finishInitialSync()
+        pending.allowRetries()
+        async let count: Bool? = freeEntries?.refresh()
         await resolvePending()
         await sync.fullSync()
         await photos.flush()
         if isHealthEnabled { await startHealthSync() }
+        _ = await count
     }
 
     func retryBlockedEntries() async {

@@ -79,7 +79,7 @@ import Testing
 
         var settings = AppSettings()
         (settings.preferredUnits, settings.enterOnlyMode) = (.imperial, true)
-        (settings.notificationsEnabled, settings.pendingPaywallAfterAuth) = (true, true)
+        settings.notificationsEnabled = true
         settings.mealReminders = [MealReminder(id: "5", name: "Snack", time: "15:30", enabled: false, isDefault: false)]
         settings.profile = UserProfile(firstName: "Sam", lastName: "Lee")
         settings.recentlyLoggedClearedAt = Date(timeIntervalSince1970: 1_768_465_800)
@@ -133,9 +133,9 @@ import Testing
         #expect(try fetch(FoodEntryRecord.self).isEmpty)
     }
 
-    private func writeRNWithExtras(_ overrides: [String: String] = [:], numbers: [String: Double] = RNStoreFixture.freeCalls) throws {
+    private func writeRNWithExtras(_ overrides: [String: String] = [:]) throws {
         let strings = RNStoreFixture.extras.merging(["note-cal-storage": RNStoreFixture.v9]) { $1 }
-        try writeRN(strings.merging(overrides) { $1 }, numbers: numbers)
+        try writeRN(strings.merging(overrides) { $1 })
     }
 
     private func photos<T: Decodable>(_ type: T.Type, _ key: String) throws -> T {
@@ -143,8 +143,6 @@ import Testing
     }
 
     private func expectImportedExtras() throws {
-        let counter = FreeCallCounter(defaults: defaults)
-        #expect(counter.used(userId: nil) == 1 && counter.used(userId: "user-1") == 3)
         #expect(try HealthDirtyStore(defaults: defaults).load() == HealthDirtyState(
             writes: HealthDirtySet(food_entries: ["1768465800000"], weight_entries: ["w1"]),
             deletes: HealthDirtySet(food_entries: ["gone"]), failures: ["1768465800000": 2]))
@@ -183,14 +181,12 @@ import Testing
     @Test func lateExtrasKeepNewerSwiftValues() throws {
         try writeRNWithExtras()
         defaults.set(true, forKey: MMKVImporter.completedKey)
-        defaults.set(2, forKey: "free-ai-calls:anon")
         try HealthSettings().save(to: defaults)
         try HealthDirtyStore(defaults: defaults).update {
             $0.deletes.food_entries = ["1768465800000"]
             $0.failures = ["1768465800000": 1]
         }
         #expect(try run() == .alreadyCompleted)
-        #expect(FreeCallCounter(defaults: defaults).used(userId: nil) == 2)
         #expect(try HealthSettings.load(from: defaults) == HealthSettings())
         #expect(try HealthDirtyStore(defaults: defaults).load() == HealthDirtyState(
             writes: HealthDirtySet(weight_entries: ["w1"]),
@@ -198,11 +194,8 @@ import Testing
     }
 
     @Test func skipsCorruptExtrasAndKeepsTheRest() throws {
-        try writeRNWithExtras(["health-dirty": "{", "health-failure-counts": "[]", "health-settings": #"{"lastHealthPull":"x"}"#],
-                              numbers: ["free-ai-calls:anon": .nan, "free-ai-calls:user-1": 3])
-        #expect(try run() == .imported(skipped: 4))
-        #expect(FreeCallCounter(defaults: defaults).used(userId: nil) == 0)
-        #expect(FreeCallCounter(defaults: defaults).used(userId: "user-1") == 3)
+        try writeRNWithExtras(["health-dirty": "{", "health-failure-counts": "[]", "health-settings": #"{"lastHealthPull":"x"}"#])
+        #expect(try run() == .imported(skipped: 3))
         #expect(try HealthDirtyStore(defaults: defaults).load() == HealthDirtyState(deletes: HealthDirtySet(food_entries: ["gone"])))
         #expect(try HealthSettings.load(from: defaults) == HealthSettings())
     }

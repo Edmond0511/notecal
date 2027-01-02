@@ -63,6 +63,7 @@ public actor NutritionQueue {
     private let isPro: @Sendable () async -> Bool
     private let reconcile: @Sendable () async -> Bool
     private let now: @Sendable () -> Date
+    private let requestFinished: @Sendable (Result<FreeEntries?, any Error>) async -> Void
 
     private var queued: [Job] = []
     private var active: [UUID: (entryId: String, task: Task<Void, Never>)] = [:]
@@ -70,7 +71,9 @@ public actor NutritionQueue {
     private var entitlementBlock: NutritionAPIError?
 
     public init(resolver: any NutritionResolving, cache: NutritionCache, isPro: @escaping @Sendable () async -> Bool,
-                reconcile: @escaping @Sendable () async -> Bool, now: @escaping @Sendable () -> Date = { Date() }) {
+                reconcile: @escaping @Sendable () async -> Bool, now: @escaping @Sendable () -> Date = { Date() },
+                requestFinished: @escaping @Sendable (Result<FreeEntries?, any Error>) async -> Void = { _ in }) {
+        self.requestFinished = requestFinished
         (self.resolver, self.cache, self.isPro, self.reconcile, self.now) = (resolver, cache, isPro, reconcile, now)
     }
 
@@ -99,7 +102,8 @@ public actor NutritionQueue {
         await sources.clear(entryId: entryId)
     }
 
-    public func clearEntitlementBlock() { entitlementBlock = nil }
+    /// For when the user becomes Pro.
+    public func clearBlocks() { (entitlementBlock, pausedUntil) = (nil, .distantPast) }
 
     /// For sign-out and account switches: the next user must not inherit work, cooldown or block.
     public func clearAll() async {
@@ -130,7 +134,7 @@ public actor NutritionQueue {
 
     private func result(for job: Job) async -> Result<NutritionResolveResponse, NutritionAPIError> {
         let first = await attempt(job)
-        guard case .failure(.entitlementRequired) = first, await isPro() else { return first }
+        guard case .failure(let error) = first, Self.isRefusedWithoutPro(error), await isPro() else { return first }
 
         // The server may not know about a fresh purchase yet. Only a second denial may block the queue:
         // a user who is already Pro never triggers the purchase event that clears it.
@@ -138,6 +142,14 @@ public actor NutritionQueue {
         if case .failure(.entitlementRequired) = retry { return retry }
         if !Task.isCancelled { entitlementBlock = nil }
         return retry
+    }
+
+    static func isRefusedWithoutPro(_ error: NutritionAPIError) -> Bool {
+        switch error {
+        // The empty pool of free entries. A user's own day limit says how much they used.
+        case .entitlementRequired, .rateLimit(.dayLimit, _, nil, _, _, _): true
+        default: false
+        }
     }
 
     private func attempt(_ job: Job) async -> Result<NutritionResolveResponse, NutritionAPIError> {
@@ -153,7 +165,7 @@ public actor NutritionQueue {
         if let cached = cache.response(userId: job.userId, foodText: job.text) {
             response = cached
         } else {
-            response = try await resolver.resolve(text: job.text) { await self.publish($0, for: job) }
+            response = try await request(job)
             try cache.store(response, userId: job.userId, foodText: job.text)
             // A restaurant's page can arrive together with the result, and its icon would never be seen.
             if let shownAt = await sources.shownAt(entryId: job.entryId, job: job.id) {
@@ -162,6 +174,17 @@ public actor NutritionQueue {
         }
         response.resolved = EntryParsing.assignItemIds(response.resolved, entryId: job.entryId, now: now())
         return response
+    }
+
+    private func request(_ job: Job) async throws -> NutritionResolveResponse {
+        do {
+            let response = try await resolver.resolve(text: job.text) { await self.publish($0, for: job) }
+            if !Task.isCancelled { await requestFinished(.success(response.freeEntries)) }
+            return response
+        } catch {
+            if !Task.isCancelled { await requestFinished(.failure(error)) }
+            throw error
+        }
     }
 
     private func publish(_ found: [LookupSource], for job: Job) async {
@@ -173,8 +196,9 @@ public actor NutritionQueue {
         switch error {
         case .rateLimit(_, let retryAfterSeconds, _, _, _, _):
             pausedUntil = max(pausedUntil, now().addingTimeInterval(retryAfterSeconds))
-        case .entitlementRequired:
-            entitlementBlock = error
+        case .entitlementRequired(let reason, _):
+            // `AppSession.canUseAI` stops these, and a block here could outlast a purchase or a raised limit.
+            if reason != NutritionAPIError.freeEntriesUsed { entitlementBlock = error }
         default:
             return
         }

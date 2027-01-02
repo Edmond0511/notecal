@@ -130,6 +130,33 @@ import Testing
         #expect(try marks() == [[], []] && entry(session).inlineKcal == 210)
     }
 
+    @Test func correctionsReportTheFreeEntries() async throws {
+        let reply = try response(#"{"correctedMacros":{"kcal":1,"protein":1,"fat":1,"carbs":1},"explanation":"x","freeEntries":{"used":9,"limit":10}}"#)
+        let (session, store) = try await launch { _, feedback in
+            if feedback == "again" { throw NutritionAPIError.entitlementRequired(reason: "free_entries_used") }
+            return reply
+        }
+        try await store.correctItem(entryID: "e", itemID: "a", feedback: "x")
+        #expect(session.freeEntries?.status?.remaining == 1)
+        await #expect(throws: NutritionAPIError.self) { try await store.correctItem(entryID: "e", itemID: "a", feedback: "again") }
+        #expect(session.freeEntries?.status?.remaining == 0 && !session.canUseAI)
+    }
+
+    @Test(arguments: [true, false]) func aRefusedCorrectionIsRetriedOnceForPro(isPro: Bool) async throws {
+        if isPro { fixture.proUserID = userA }
+        let reply = try response(#"{"correctedMacros":{"kcal":1,"protein":1,"fat":1,"carbs":1},"explanation":"x"}"#)
+        var calls = 0
+        let (session, store) = try await launch { _, _ in
+            calls += 1
+            if calls == 1 { throw NutritionAPIError.entitlementRequired(reason: "free_entries_used") }
+            return reply
+        }
+        try await eventually { session.subscriptions?.isPro == isPro }
+        do { try await store.correctItem(entryID: "e", itemID: "a", feedback: "x") } catch { #expect(!isPro) }
+        #expect(calls == (isPro ? 2 : 1))
+        #expect(try entry(session).items[0].macros.kcal == (isPro ? 1 : 100))
+    }
+
     @Test func correctionAfterSignOutIsDropped() async throws {
         let reply = try response(#"{"correctedMacros":{"kcal":1,"protein":1,"fat":1,"carbs":1},"explanation":"why"}"#)
         let signOut = SignOut()

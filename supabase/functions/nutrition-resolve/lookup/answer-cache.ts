@@ -60,7 +60,9 @@ export function answerCache(client: CacheClient): AnswerCache {
 }
 
 async function keyFor(text: string): Promise<string> {
-  const normalized = text.trim().toLowerCase().replace(/\s+/g, " ");
+  // "1 T" is a tablespoon and "1 t" a teaspoon, so a mark keeps them apart.
+  const marked = text.replace(/(\p{N}[\s-]*)T(?![\p{L}\p{N}-])/gu, "$1T|");
+  const normalized = marked.trim().toLowerCase().replace(/\s+/g, " ");
   const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${VERSION}|${normalized}`));
   return Array.from(new Uint8Array(hash), (byte) => byte.toString(16).padStart(2, "0")).join("");
 }

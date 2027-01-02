@@ -7,7 +7,9 @@ extension AppSession {
         guard let client = backend?.client else { throw CocoaError(.featureUnsupported) }
         guard let jpeg = await photo.foodPhotoJPEG() else { throw CocoaError(.fileReadCorruptFile) }
         try Task.checkCancellation()
-        let response = try await NutritionAPI(client: client).resolvePhoto(base64: jpeg.base64EncodedString(), mimeType: "image/jpeg")
+        let response = try await askAI(count: \.freeEntries) {
+            try await NutritionAPI(client: client).resolvePhoto(base64: jpeg.base64EncodedString(), mimeType: "image/jpeg")
+        }
         // Items that come with errors are zeroed placeholders.
         guard response.errors?.isEmpty != false else { throw NutritionAPIError.invalidResponse }
         guard !response.resolved.isEmpty else { throw NutritionAPIError.notFood }

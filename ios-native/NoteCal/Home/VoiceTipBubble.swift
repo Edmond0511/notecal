@@ -44,16 +44,10 @@ struct VoiceTipBubble: View {
             isShown = false
         } label: {
             Text("Hold \(Image(systemName: "plus.circle.fill")) to speak")
-                .font(.callout.weight(.semibold))
-                .padding(.horizontal, 18)
-                .frame(minHeight: 44)
-                .padding(.bottom, BubbleShape.tail.height)
-                .contentShape(.rect)
-                .glassEffect(.home, in: BubbleShape())
+                .tipBubble(tail: .bottom)
         }
         .buttonStyle(.plain)
         .fixedSize()
-        .dynamicTypeSize(...DynamicTypeSize.accessibility3)
         .accessibilityLabel("Tip: hold the Add button to speak")
         .accessibilityHint("Dismisses the tip")
     }
@@ -76,25 +70,5 @@ extension AppSession {
         do { try SettingsStore(session: self)?.updateVoiceTip(change) } catch {
             Self.voiceTipLogger.error("Could not save the voice tip: \(error.localizedDescription)")
         }
-    }
-}
-
-/// Rounded, with a small tail over the middle of the + button.
-private struct BubbleShape: Shape {
-    static let tail = CGSize(width: 16, height: 8)
-    private static let tailCenter = 26.0
-    /// Ends where the tail starts. A rounder corner leaves a nick between them.
-    private static let cornerRadius = 18.0
-
-    func path(in rect: CGRect) -> Path {
-        let body = CGRect(x: rect.minX, y: rect.minY, width: rect.width, height: rect.height - Self.tail.height)
-        let (middle, half) = (rect.minX + Self.tailCenter, Self.tail.width / 2)
-        var tail = Path()
-        tail.move(to: CGPoint(x: middle - half, y: body.maxY - 1))
-        tail.addLine(to: CGPoint(x: middle - half, y: body.maxY))
-        tail.addCurve(to: CGPoint(x: middle, y: rect.maxY), control1: CGPoint(x: middle - half / 2, y: body.maxY), control2: CGPoint(x: middle - half / 3, y: rect.maxY))
-        tail.addCurve(to: CGPoint(x: middle + half, y: body.maxY), control1: CGPoint(x: middle + half / 3, y: rect.maxY), control2: CGPoint(x: middle + half / 2, y: body.maxY))
-        tail.addLine(to: CGPoint(x: middle + half, y: body.maxY - 1))
-        return Path(roundedRect: body, cornerRadius: Self.cornerRadius, style: .circular).union(tail)
     }
 }

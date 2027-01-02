@@ -45,6 +45,7 @@ struct SettingsView: View {
                     link("Apple Health", .heart) { AppleHealthView() }
                 }
                 Section("About") {
+                    FeedbackRow(appVersion: Self.version)
                     LabeledContent { Text(Self.version) } label: { label("Version", .info) }
                     Link(destination: URL(string: "https://notecal.app/terms")!) { label("Terms of Service", .document) }.opensLinksInApp()
                     Link(destination: URL(string: "https://notecal.app/privacy")!) { label("Privacy Policy", .shield) }.opensLinksInApp()

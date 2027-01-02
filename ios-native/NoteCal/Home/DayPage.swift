@@ -25,7 +25,7 @@ struct DayPage: View {
     var body: some View {
         let dictation = home.dictationText(on: day)
         NoteTextView(text: editor.text, pills: pills, sources: sources, toolbarHeight: home.toolbarHeight,
-                     canEdit: canEdit, onEdit: editor.edit, onFocus: { home.isEditing = $0 }, onTap: openEntry, dictation: dictation)
+                     onEdit: editor.edit, onFocus: { home.isEditing = $0 }, onTap: openEntry, dictation: dictation)
             .ignoresSafeArea()
             .overlay(alignment: .topLeading) {
                 if editor.text.isEmpty, dictation == nil {
@@ -46,8 +46,10 @@ struct DayPage: View {
     }
 
     private var pills: [EntryPill] {
-        EntryPill.pills(for: editor.text, entries: entries.map(\.value), isOnline: session.isOnline)
+        EntryPill.pills(for: editor.text, entries: entries.map(\.value), isOnline: session.isOnline, offersTrial: offersTrial)
     }
+
+    private var offersTrial: Bool { session.subscriptions.map { PaywallPlans($0).offersTrial } ?? false }
 
     private var sources: [EntryPill.ID: [LookupSource]] {
         guard let found = session.services?.queue.sources else { return [:] }
@@ -61,16 +63,10 @@ struct DayPage: View {
         if entry.status != .error {
             home.sheet = .entry(id: id)
         } else if entry.errorReason == .entitlement_required {
-            home.showsPaywall = true
+            home.paywall = .ranOut
         } else {
             session.retryEntries([id])
         }
-    }
-
-    private func canEdit() -> Bool {
-        if session.subscriptions?.isPro == true { return true }
-        home.showsPaywall = true
-        return false
     }
 }
 

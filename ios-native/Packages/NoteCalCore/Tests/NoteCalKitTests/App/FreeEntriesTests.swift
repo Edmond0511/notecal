@@ -178,6 +178,17 @@ actor FakeFreeEntriesServer: NutritionResolving {
         #expect(await server.statusReads == reads)
     }
 
+    @Test func undoingAnEditWithNoneLeftBringsTheAnswerBack() async throws {
+        let (session, store, server) = try await launch(used: [userA: 9])
+        try await store.applyDocument(date: "20260115", content: "egg")
+        #expect(try await settled(session).map(\.status) == [.ok])
+        try await store.applyDocument(date: "20260115", content: "egg sandwich")
+        #expect(try await settled(session).map(\.errorReason) == [.entitlement_required])
+        try await store.applyDocument(date: "20260115", content: "egg")
+        #expect(try await settled(session).map(\.status) == [.ok])
+        #expect(await server.texts == ["egg"])
+    }
+
     @Test func eachUserSeesOnlyTheirOwnCount() async throws {
         let (session, _, _) = try await launch(used: [userA: 10, userB: 2])
         let old = try #require(session.freeEntries)
@@ -203,6 +214,20 @@ actor FakeFreeEntriesServer: NutritionResolving {
         #expect(session.freeEntries?.status == nil && session.canUseAI)
         try await EntryStore(session: session)?.applyDocument(date: "20260115", content: "egg")
         try await eventually { await fixture.resolver.texts == ["egg"] }
+    }
+
+    @Test func refreshSaysWhetherTheServerAnswered() async throws {
+        let suite = "FreeEntriesTests-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        var answer: Result<FreeEntries?, any Error> = .failure(URLError(.notConnectedToInternet))
+        let store = FreeEntriesStore(defaults: defaults) { try answer.get() }
+        store.update(FreeEntries(used: 10, limit: 10))
+        #expect(await !store.refresh() && store.status?.remaining == 0)
+        answer = .success(nil)
+        #expect(await !store.refresh())
+        answer = .success(FreeEntries(used: 9, limit: 10))
+        #expect(await store.refresh() && store.status?.remaining == 1)
     }
 
     @Test func foregroundRefreshesTheCount() async throws {

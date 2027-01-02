@@ -12,7 +12,6 @@ struct SavedEntriesSheet: View {
     @State private var searchText = ""
     @State private var selectedIDs: Set<String> = []
     @State private var isAdding = false
-    @State private var showsPaywall = false
     @State private var errorMessage: String?
 
     var body: some View {
@@ -34,7 +33,6 @@ struct SavedEntriesSheet: View {
                 }
         }
         .sensoryFeedback(.impact(weight: .light), trigger: selectedIDs)
-        .fullScreenCover(isPresented: $showsPaywall) { PaywallView { showsPaywall = false } }
         .alert("Something went wrong", isPresented: Binding { errorMessage != nil } set: { if !$0 { errorMessage = nil } }) {} message: {
             Text(errorMessage ?? "")
         }
@@ -85,8 +83,6 @@ struct SavedEntriesSheet: View {
     }
 
     private func add() {
-        // Home already gates this sheet, but Pro can expire while it is open.
-        guard session.subscriptions?.isPro == true else { return showsPaywall = true }
         isAdding = true
         Task {
             do {

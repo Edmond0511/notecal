@@ -97,7 +97,7 @@ import SwiftData
     func startInitialSync() {
         guard userID != nil else { return }
         initialSync = Task {
-            async let count: Void? = freeEntries?.refresh()
+            async let count: Bool? = freeEntries?.refresh()
             await resolvePending()
             await sync.fullSync()
             if isHealthEnabled { await startHealthSync() }
@@ -118,7 +118,7 @@ import SwiftData
         guard userID != nil else { return }
         await finishInitialSync()
         pending.allowRetries()
-        async let count: Void? = freeEntries?.refresh()
+        async let count: Bool? = freeEntries?.refresh()
         await resolvePending()
         await sync.fullSync()
         await photos.flush()

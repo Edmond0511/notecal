@@ -144,7 +144,7 @@ public actor NutritionQueue {
         return retry
     }
 
-    private static func isRefusedWithoutPro(_ error: NutritionAPIError) -> Bool {
+    static func isRefusedWithoutPro(_ error: NutritionAPIError) -> Bool {
         switch error {
         // The empty pool of free entries. A user's own day limit says how much they used.
         case .entitlementRequired, .rateLimit(.dayLimit, _, nil, _, _, _): true

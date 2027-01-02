@@ -11,8 +11,8 @@ struct EntryPillTests {
                      createdAt: .now, updatedAt: .now)
     }
 
-    private func content(_ entry: Entry, isOnline: Bool = true, offersTrial: Bool = false) -> EntryPill.Content? {
-        EntryPill.pills(for: entry.rawText, entries: [entry], isOnline: isOnline, offersTrial: offersTrial).first?.content
+    private func content(_ entry: Entry, isOnline: Bool = true) -> EntryPill.Content? {
+        EntryPill.pills(for: entry.rawText, entries: [entry], isOnline: isOnline).first?.content
     }
 
     @Test func linesMatchTheirEntriesInOrder() {
@@ -52,10 +52,9 @@ struct EntryPillTests {
         #expect(content(entry("1", "egg", .error)) == .failed)
     }
 
-    @Test func aBlockedLineOffersTheTrialOnlyWhenItIsAvailable() {
+    @Test func aBlockedLineSaysUpgrade() {
         let blocked = entry("1", "egg", .error, reason: .entitlement_required)
-        #expect(content(blocked, offersTrial: true) == .blocked("Try free"))
-        #expect(content(blocked, offersTrial: false) == .blocked("Upgrade"))
-        #expect(content(blocked, isOnline: false, offersTrial: true) == .blocked("Try free"))
+        #expect(content(blocked) == .blocked("Upgrade"))
+        #expect(content(blocked, isOnline: false) == .blocked("Upgrade"))
     }
 }

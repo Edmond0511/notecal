@@ -119,6 +119,6 @@ private extension View {
         EntryPillView(model: EntryPillModel(content: .calories("120 cal"))) {}
         EntryPillView(model: EntryPillModel(content: .water("250ml"))) {}
         EntryPillView(model: EntryPillModel(content: .failed)) {}
-        EntryPillView(model: EntryPillModel(content: .blocked("Try free"))) {}
+        EntryPillView(model: EntryPillModel(content: .blocked("Upgrade"))) {}
     }
 }

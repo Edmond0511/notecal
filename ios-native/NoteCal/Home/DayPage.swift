@@ -51,7 +51,7 @@ struct DayPage: View {
     }
 
     private var pills: [EntryPill] {
-        EntryPill.pills(for: editor.text, entries: entries.map(\.value), isOnline: session.isOnline, offersTrial: offersTrial)
+        EntryPill.pills(for: editor.text, entries: entries.map(\.value), isOnline: session.isOnline)
     }
 
     private var freeEntriesTip: FreeEntriesTip? {
@@ -60,8 +60,6 @@ struct DayPage: View {
               tip.isDue(note: editor.text, day: day, today: home.today) else { return nil }
         return tip
     }
-
-    private var offersTrial: Bool { session.subscriptions.map { PaywallPlans($0).offersTrial } ?? false }
 
     private var sources: [EntryPill.ID: [LookupSource]] {
         guard let found = session.services?.queue.sources else { return [:] }

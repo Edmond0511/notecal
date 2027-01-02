@@ -24,8 +24,6 @@ public struct PaywallPlans: Equatable, Sendable {
         }
     }
 
-    public var offersTrial: Bool { trialLabel != nil }
-
     public var yearlyPrice: String { yearly?.priceString ?? "$39.99" }
     public var monthlyPrice: String { monthly?.priceString ?? "$9.99" }
 

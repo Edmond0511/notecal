@@ -7,13 +7,14 @@ import { type ErrorCode, errorCode, errorDetail } from "./error-code.ts";
 import { type FreeEntry, hasFood, withFreeEntry } from "./free-entries.ts";
 import { MAX_BODY, MAX_TEXT_LINE, parseRequest, readBody } from "./request.ts";
 import { stripLinks } from "./strip-links.ts";
+import { type Answer, answerCache } from "./lookup/answer-cache.ts";
 import { askGemini, type Photo } from "./lookup/gemini.ts";
 import { correctFood } from "./lookup/correct.ts";
 import { resolveFood, type Services, TOTAL_MS } from "./lookup/resolve.ts";
 import { siteCache } from "./lookup/site-cache.ts";
 
 // The app gives up after 15 seconds, which also cover the upload.
-const PHOTO_BUDGET_MS = 12_000;
+const BUDGET_MS = 12_000;
 
 // Strict allowlist for CORS. Mobile apps don't send Origin so the empty-string
 // case is fine; web origins must match exactly. We never echo `*` because this
@@ -395,7 +396,7 @@ serve((req) => withFreeEntry(async (entry) => {
         cors,
         entry,
         request.lookup,
-        AbortSignal.timeout(Math.max(1, startedAt + PHOTO_BUDGET_MS - Date.now())),
+        timeLeft(startedAt),
       );
     }
 
@@ -415,7 +416,7 @@ serve((req) => withFreeEntry(async (entry) => {
     const pendingRowId = rl.pendingRowId;
 
     if (stream === true) {
-      return streamFood(foodText, supabase, pendingRowId, cors, entry);
+      return streamFood(foodText, supabase, pendingRowId, cors, entry, timeLeft(startedAt));
     }
 
     const startTime = Date.now();
@@ -503,12 +504,24 @@ serve((req) => withFreeEntry(async (entry) => {
   }
 }));
 
+function timeLeft(startedAt: number): AbortSignal {
+  return AbortSignal.timeout(Math.max(1, startedAt + BUDGET_MS - Date.now()));
+}
+
+function within<T>(signal: AbortSignal, work: Promise<T>): Promise<T> {
+  const outOfTime = new Promise<never>((_, reject) => {
+    signal.addEventListener("abort", () => reject(signal.reason));
+  });
+  return Promise.race([outOfTime, work]);
+}
+
 function streamFood(
   foodText: string,
   supabase: any,
   pendingRowId: number | null,
   cors: Record<string, string>,
   entry: FreeEntry,
+  signal: AbortSignal,
 ): Response {
   const startTime = Date.now();
   const encoder = new TextEncoder();
@@ -525,7 +538,10 @@ function streamFood(
         );
       };
       try {
-        const { items, totals, tokens = 0, mealName } = await lookUpFood(foodText, supabase, send);
+        const { items, totals, tokens = 0, mealName } = await within(
+          signal,
+          lookUpFood(foodText, supabase, send, signal),
+        );
         logApiUsage(supabase, pendingRowId, tokens, calculateCost(tokens), "success", startTime);
         // An answer that nobody received does not count.
         const counted = isOpen && hasFood(items) && entry.served();
@@ -544,6 +560,7 @@ function streamFood(
       }
       finish();
       if (isOpen) controller.close();
+      isOpen = false;
     },
     cancel() {
       isOpen = false;
@@ -559,18 +576,25 @@ async function lookUpFood(
   foodText: string,
   supabase: any,
   send: (event: string, data: unknown) => void,
-): Promise<NutritionData | Awaited<ReturnType<typeof resolveFood>>> {
+  signal: AbortSignal,
+): Promise<(NutritionData | Answer) & { mealName?: string; tokens?: number }> {
+  const cache = answerCache(supabase);
+  const shared = await cache.get(foodText);
+  if (shared) return shared;
   try {
-    return await lookUp(foodText, supabase, (sources) => {
+    const { tokens, ...answer } = await lookUp(foodText, supabase, (sources) => {
       send("sources", { sources });
       // siteIcon gives up waiting before its fetch ends, so keep running until the icon is cached.
       if (sources.some(({ icon }) => icon === null)) {
         (globalThis as any).EdgeRuntime?.waitUntil(new Promise((done) => setTimeout(done, 4000)));
       }
     });
+    const saving = cache.set(foodText, answer);
+    (globalThis as any).EdgeRuntime?.waitUntil(saving);
+    return { ...answer, tokens };
   } catch (error) {
     console.warn(`[Lookup] Failed: ${errorDetail(error)}`);
-    return (await callAIService(foodText)).data;
+    return (await callAIService(foodText, signal)).data;
   }
 }
 
@@ -616,9 +640,10 @@ function lookupServices(supabase: any, onSources: Services["onSources"]): Servic
 
 async function callAIService(
   foodText: string,
+  signal?: AbortSignal,
 ): Promise<{ data: NutritionData; tokens?: number }> {
   // Use Gemini as the single AI provider
-  return await callGemini(foodText);
+  return await callGemini(foodText, false, signal);
 }
 
 // Models in order of preference
@@ -1078,17 +1103,14 @@ async function handlePhotoRequest(
   signal: AbortSignal,
 ): Promise<Response> {
   const startTime = Date.now();
-  const outOfTime = new Promise<never>((_, reject) => {
-    signal.addEventListener("abort", () => reject(signal.reason));
-  });
 
   try {
-    const result = await Promise.race([
-      outOfTime,
+    const result = await within(
+      signal,
       lookup
         ? lookUpPhoto({ base64: base64Image, mimeType }, supabase, signal)
         : callGeminiWithPhoto(base64Image, mimeType, signal),
-    ]);
+    );
     const tokens = result.tokens || 0;
 
     // Check for not_food response — return 200 so Supabase client

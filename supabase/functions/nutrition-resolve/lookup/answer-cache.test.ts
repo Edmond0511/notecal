@@ -77,6 +77,33 @@ test("shares an answer between texts that differ only in case and spaces", async
   assert.equal(rows.size, 1);
 });
 
+for (const [tablespoon, teaspoon] of [
+  ["1 T olive oil", "1 t olive oil"],
+  ["1T olive oil", "1t olive oil"],
+  ["½ T. honey", "½ t. honey"],
+  ["butter 2 T", "butter 2 t"],
+]) {
+  test(`keeps "${tablespoon}" apart from "${teaspoon}"`, async () => {
+    const { cache } = fakeDatabase();
+    await cache.set(tablespoon, answer());
+    assert.equal(await cache.get(teaspoon), null);
+    assert.deepEqual(await cache.get(tablespoon.replace("o", "O")), answer());
+  });
+}
+
+for (const [text, same] of [
+  ["2 Boiled EGGS", "2 boiled eggs"],
+  ["2 TACOS", "2 tacos"],
+  ["1 T-bone steak", "1 t-bone steak"],
+  ["ICED T", "iced t"],
+]) {
+  test(`shares an answer between "${text}" and "${same}"`, async () => {
+    const { cache } = fakeDatabase();
+    await cache.set(text, answer());
+    assert.deepEqual(await cache.get(same), answer());
+  });
+}
+
 test("skips texts over 80 characters", async () => {
   const { rows, cache } = fakeDatabase();
   await cache.set("a".repeat(81), answer());

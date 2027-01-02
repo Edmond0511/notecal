@@ -34,14 +34,9 @@ import SwiftData
 
     /// The change to make to a food that is not saved yet. Check `AppSession.canUseAI` first here too.
     public func correction(of item: FoodItem, feedback: String) async throws -> (FoodItem) -> FoodItem {
-        let response: CorrectionResponse
-        do { response = try await correct(item, feedback) } catch {
-            services.freeEntries?.requestFinished(.failure(error))
-            throw error
-        }
+        let response = try await session.askAI(count: \.freeEntries) { try await correct(item, feedback) }
         // The user can sign out during the request, which closes this store.
         guard session.services === services else { throw CancellationError() }
-        services.freeEntries?.requestFinished(.success(response.freeEntries))
         return { Self.applying(response, to: $0) }
     }
 
@@ -80,5 +75,30 @@ import SwiftData
 
     private func record(_ id: String) throws -> FoodEntryRecord? {
         try context.fetch(FetchDescriptor<FoodEntryRecord>(predicate: #Predicate { $0.id == id })).first
+    }
+}
+
+extension AppSession {
+    /// For photos and corrections, which do not go through `NutritionQueue`. Keeps the free count right.
+    public func askAI<Response>(count: KeyPath<Response, FreeEntries?>, _ request: () async throws -> Response) async throws -> Response {
+        let freeEntries = freeEntries
+        do {
+            let response = try await retryingAsPro(request)
+            freeEntries?.requestFinished(.success(response[keyPath: count]))
+            return response
+        } catch {
+            freeEntries?.requestFinished(.failure(error))
+            throw error
+        }
+    }
+
+    /// The server may not know about a fresh purchase yet.
+    private func retryingAsPro<Response>(_ request: () async throws -> Response) async throws -> Response {
+        do { return try await request() } catch let error as NutritionAPIError {
+            guard NutritionQueue.isRefusedWithoutPro(error), subscriptions?.isPro == true else { throw error }
+            guard await backend?.reconcile() == true else { throw NutritionAPIError.serviceUnavailable }
+            try Task.checkCancellation()
+            return try await request()
+        }
     }
 }

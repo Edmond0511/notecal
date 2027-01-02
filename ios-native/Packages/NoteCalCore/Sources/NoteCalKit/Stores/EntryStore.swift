@@ -122,7 +122,10 @@ import SwiftData
 
     private func blockEntriesWithoutAI(_ added: [FoodEntryRecord]) throws {
         guard !session.canUseAI else { return }
+        let cache = NutritionCache(defaults: services.defaults)
         for record in added where record.status == .pending {
+            // An answer on the phone needs no request.
+            if let text = EntryParsing.foodText(fromLine: record.rawText), cache.response(userId: services.userID, foodText: text) != nil { continue }
             (record.status, record.errorReason, record.updatedAt) = (.error, .entitlement_required, .now)
         }
         try context.save()

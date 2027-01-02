@@ -2,6 +2,14 @@ import NoteCalCore
 import NoteCalKit
 import Observation
 
+enum HomePaywall: Identifiable {
+    case plans, ranOut
+    /// Opened by itself, so it counts for the day.
+    case blockedLine
+
+    var id: Self { self }
+}
+
 /// Shared by the header, the toolbar and every day page.
 @MainActor @Observable final class HomeState {
     var today = DayKeys.key(for: .now)
@@ -10,7 +18,8 @@ import Observation
     var isEditing = false
     var toolbarHeight = 0.0
     var sheet: HomeSheet?
-    var showsPaywall = false
+    var paywall: HomePaywall?
+    var isMenuOpen = false
     /// Of the pages on screen.
     @ObservationIgnored var editors: [DayKey: NoteEditor] = [:]
 

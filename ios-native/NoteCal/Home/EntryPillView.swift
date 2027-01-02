@@ -53,8 +53,8 @@ struct EntryPillView: View {
                     Text(water).capsule(.secondary).transition(change)
                 case .failed:
                     retryButton.transition(change)
-                case .upgradeRequired:
-                    button("upgrade required", .red).transition(change)
+                case .blocked(let label):
+                    button(label, .blue).transition(change)
                 }
             }
         }
@@ -92,13 +92,13 @@ extension EntryPill.Content {
     var isResolved: Bool {
         switch self {
         case .calories, .water: true
-        case .calculating, .queued, .failed, .upgradeRequired: false
+        case .calculating, .queued, .failed, .blocked: false
         }
     }
 
     var isTappable: Bool {
         switch self {
-        case .calories, .failed, .upgradeRequired: true
+        case .calories, .failed, .blocked: true
         case .calculating, .queued, .water: false
         }
     }
@@ -119,6 +119,6 @@ private extension View {
         EntryPillView(model: EntryPillModel(content: .calories("120 cal"))) {}
         EntryPillView(model: EntryPillModel(content: .water("250ml"))) {}
         EntryPillView(model: EntryPillModel(content: .failed)) {}
-        EntryPillView(model: EntryPillModel(content: .upgradeRequired)) {}
+        EntryPillView(model: EntryPillModel(content: .blocked("Try free"))) {}
     }
 }

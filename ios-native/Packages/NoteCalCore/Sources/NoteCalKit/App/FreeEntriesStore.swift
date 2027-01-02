@@ -25,8 +25,8 @@ import os
         hasRunOut = status?.remaining == 0
     }
 
-    /// The only way the count goes down.
-    public func refresh() async {
+    /// The only way the count goes down. Returns whether the server answered.
+    @discardableResult public func refresh() async -> Bool {
         do {
             var latest: FreeEntries?, before: Int
             repeat {
@@ -34,11 +34,13 @@ import os
                 latest = try await fetch()
                 // A count that arrived during the request may be newer than this one.
             } while revision != before
-            guard let latest else { return }
+            guard let latest else { return false }
             save(latest)
             await onRefresh?()
+            return true
         } catch {
             Self.logger.error("Could not read the free entries: \(error.localizedDescription)")
+            return false
         }
     }
 

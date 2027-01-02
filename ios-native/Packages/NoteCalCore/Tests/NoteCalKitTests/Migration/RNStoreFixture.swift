@@ -10,7 +10,6 @@ enum RNStoreFixture {
         "photo-upload-queue": #"[{"localUri":"file:///a.jpg","entryId":"w1","photoIndex":0,"retryCount":2}]"#,
         "photo-cache-map": #"{"user-1/w1/b.jpg":"file:///b.jpg"}"#,
     ]
-    static let freeCalls: [String: Double] = ["free-ai-calls:anon": 1, "free-ai-calls:user-1": 3]
 
     static let v9 = #"""
     {"state":{

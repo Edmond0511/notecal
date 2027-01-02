@@ -29,7 +29,7 @@ import SwiftData
         entries.filter { removed.contains($0.id) }.forEach(context.delete)
         let added = changes.linesToAdd.compactMap { insertEntry(line: $0, date: date) }
         try context.save()
-        try blockEntriesOverFreeCap(added)
+        try blockEntriesWithoutAI(added)
 
         let addedIDs = added.map(\.id)
         let needsQueue = added.contains { $0.status == .pending }
@@ -120,10 +120,9 @@ import SwiftData
         return record
     }
 
-    /// Counts a free call per new entry. As in RN, entries added offline are not counted.
-    private func blockEntriesOverFreeCap(_ added: [FoodEntryRecord]) throws {
-        guard session.isOnline, session.subscriptions?.isPro != true else { return }
-        for record in added where record.status == .pending && !session.freeCalls.consume(userId: services.userID) {
+    private func blockEntriesWithoutAI(_ added: [FoodEntryRecord]) throws {
+        guard !session.canUseAI else { return }
+        for record in added where record.status == .pending {
             (record.status, record.errorReason, record.updatedAt) = (.error, .entitlement_required, .now)
         }
         try context.save()

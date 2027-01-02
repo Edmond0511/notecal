@@ -1,5 +1,6 @@
 import Foundation
 import GoogleSignIn
+import NoteCalCore
 import Supabase
 import SwiftData
 
@@ -24,6 +25,8 @@ extension AppSession {
         public var nutrition: any NutritionResolving
         public var reconcile: @Sendable () async -> Bool
         public var deleteAccount: @Sendable (_ appleCode: String?) async throws -> Void
+        /// Nil when the count is unknown.
+        public var freeEntries: @Sendable () async throws -> FreeEntries? = { nil }
     }
 
     public struct Dependencies {
@@ -65,7 +68,8 @@ extension AppSession.Backend {
             client: client, authService: service, auth: SupabaseSessionAuth(client: client, service: service),
             sync: SupabaseSyncRemote(client: client), photos: SupabasePhotoStorage(client: client), nutrition: NutritionAPI(client: client),
             reconcile: { await ReconcileAPI(client: client).reconcile() },
-            deleteAccount: { try await AccountAPI(client: client).deleteAccount(appleCode: $0) }
+            deleteAccount: { try await AccountAPI(client: client).deleteAccount(appleCode: $0) },
+            freeEntries: { try await FreeEntriesAPI(client: client).status() }
         )
     }
 }

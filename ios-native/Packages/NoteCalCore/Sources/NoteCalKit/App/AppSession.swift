@@ -9,7 +9,6 @@ import SwiftData
 @MainActor @Observable public final class AppSession {
     static let reconnectDelay = Duration.seconds(2)
     static let importedKey = "rn-import-finished"
-    private static let freeCallsPrefix = "free-ai-calls:"
     private static let logger = Logger(subsystem: "NoteCal", category: "session")
 
     public private(set) var user: User?
@@ -27,8 +26,10 @@ import SwiftData
     public var container: ModelContainer? { services?.container }
     public var firstSyncDone: Bool { services?.sync.firstSyncDone ?? false }
     public var reminders: ReminderScheduler { dependencies.reminders }
-    /// Counts per device and user, so signing out does not restore free calls.
-    public var freeCalls: FreeCallCounter { FreeCallCounter(defaults: dependencies.deviceDefaults) }
+    /// Nil when signed out.
+    public var freeEntries: FreeEntriesStore? { services?.freeEntries }
+    /// An unknown count is allowed, because the server decides.
+    public var canUseAI: Bool { subscriptions?.isPro == true || freeEntries?.status?.remaining != 0 }
 
     @ObservationIgnored private let dependencies: Dependencies
     @ObservationIgnored private var authChanges: Task<Void, Never>?
@@ -196,7 +197,6 @@ import SwiftData
     }
 
     private func erase(_ userID: String) throws {
-        dependencies.deviceDefaults.removeObject(forKey: Self.freeCallsPrefix + userID)
         try dependencies.stores.delete(userID)
         deletedUserID = nil
     }
@@ -219,9 +219,6 @@ import SwiftData
         } catch let error as MMKVImportError {
             Self.logger.error("RN import failed: \(String(describing: error))")
             return importError = error
-        }
-        for key in defaults.dictionaryRepresentation().keys where key.hasPrefix(Self.freeCallsPrefix) {
-            device.set(max(device.integer(forKey: key), defaults.integer(forKey: key)), forKey: key)
         }
         if let id = try SyncState.load(from: defaults).lastSignedInUserID { _ = try stores.open(id.lowercased()) }
         // Set last, so a crash repeats the steps above.

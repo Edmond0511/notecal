@@ -110,17 +110,19 @@ actor GatedResolver: NutritionResolving {
         try await eventually { try storedEntry("1", in: container).errorReason == reason }
     }
 
-    @Test func blockedEntriesAreRetriedAfterAnUpgrade() async throws {
+    @Test(arguments: [(NutritionAPIError.entitlementRequired(), Entry.ErrorReason.entitlement_required),
+                      (.rateLimit(reason: .dayLimit, retryAfterSeconds: 3600), .rate_limit)])
+    func blockedEntriesAreRetriedAfterAnUpgrade(refusal: NutritionAPIError, reason: Entry.ErrorReason) async throws {
         await resolver.open()
-        await resolver.fail(.entitlementRequired())
+        await resolver.fail(refusal)
         try saveEntry("1", "egg", in: container)
-        try saveEntry("2", "toast", .error, reason: .rate_limit, in: container)
+        try saveEntry("2", "toast", .error, reason: .unknown, in: container)
         let pending = makePending()
         try await pending.enqueueAll()
-        try await eventually { try storedEntry("1", in: container).errorReason == .entitlement_required }
+        try await eventually { try storedEntry("1", in: container).errorReason == reason }
         await resolver.fail(nil)
         try await pending.retryBlocked()
         try await eventually { try storedEntry("1", in: container).status == .ok }
-        #expect(try storedEntry("2", in: container).errorReason == .rate_limit)
+        #expect(try storedEntry("2", in: container).errorReason == .unknown)
     }
 }

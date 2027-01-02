@@ -36,6 +36,8 @@ public struct NutritionCache: Sendable {
     public func store(_ response: NutritionResolveResponse, userId: String?, foodText: String) throws {
         let confidence = NutritionCacheKey.confidenceScore(response)
         guard confidence >= NutritionCacheKey.minConfidence else { return }
+        var response = response
+        response.freeEntries = nil
         let cached = CachedResponse(data: response, expiresAt: now().addingTimeInterval(NutritionCacheKey.lifetime(response)),
                                     confidence: confidence)
         defaults.set(try NoteCalJSON.encoder.encode(cached), forKey: NutritionCacheKey.storageKey(userId: userId, foodText: foodText))

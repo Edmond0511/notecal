@@ -57,12 +57,11 @@ import Testing
         #expect(cache.response(userId: nil, foodText: "enough") != nil)
     }
 
-    @Test func freeCallsStopAtThreePerUser() {
-        let counter = FreeCallCounter(defaults: defaults)
-        #expect((1...4).map { _ in counter.consume(userId: "u") } == [true, true, true, false])
-        #expect(counter.used(userId: "u") == 3 && counter.used(userId: nil) == 0)
-        #expect(counter.consume(userId: nil))
-        #expect(defaults.integer(forKey: "free-ai-calls:anon") == 1)
+    @Test func cacheDropsTheFreeEntryCount() throws {
+        var response = NutritionResolveResponse.fixture()
+        response.freeEntries = FreeEntries(used: 3, limit: 10)
+        try cache.store(response, userId: nil, foodText: "egg")
+        #expect(cache.response(userId: nil, foodText: "egg") == .fixture())
     }
 }
 

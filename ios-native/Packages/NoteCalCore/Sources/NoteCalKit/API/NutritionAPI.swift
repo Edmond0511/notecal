@@ -7,9 +7,11 @@ public enum RateLimitReason: String, Equatable, Sendable {
 }
 
 public enum NutritionAPIError: Error, Equatable {
+    static let freeEntriesUsed = "free_entries_used"
+
     case rateLimit(reason: RateLimitReason?, retryAfterSeconds: Double = 60, usedDay: Int? = nil, limitDay: Int? = nil,
                    usedMinute: Int? = nil, limitMinute: Int? = nil)
-    case entitlementRequired(reason: String = "no_active_subscription")
+    case entitlementRequired(reason: String = "no_active_subscription", freeEntries: FreeEntries? = nil)
     /// A correction did not say what to fix. The message says what to add.
     case needsDetail(message: String)
     case authRequired
@@ -32,6 +34,8 @@ public struct CorrectionResponse: Decodable, Equatable, Sendable {
     public var reasoning: NutritionReasoning?
     /// The whole new item, without ids, when its numbers no longer come from the old source.
     public var item: FoodItem?
+    /// Nil for Pro users.
+    public var freeEntries: FreeEntries?
 }
 
 /// A site whose text was read for an entry.
@@ -187,7 +191,10 @@ public struct NutritionAPI: Sendable {
                 usedMinute: body["usedMinute"] as? Int, limitMinute: body["limitMinute"] as? Int
             )
         case 403 where body["error"] as? String == "entitlement_required":
-            .entitlementRequired(reason: body["reason"] as? String ?? "no_active_subscription")
+            .entitlementRequired(
+                reason: body["reason"] as? String ?? "no_active_subscription",
+                freeEntries: (body["freeEntries"] as? [String: Any]).flatMap { try? decode(FreeEntries.self, from: $0) }
+            )
         case 401: .authRequired
         case 413: .inputTooLarge
         case 503: .serviceUnavailable

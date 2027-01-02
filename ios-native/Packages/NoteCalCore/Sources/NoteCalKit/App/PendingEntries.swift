@@ -10,14 +10,16 @@ import SwiftData
     private let container: ModelContainer
     private let queue: NutritionQueue
     private let userID: String?
+    private let freeEntries: FreeEntriesStore?
     private let entryChanged: (_ id: String) async -> Void
     private var isStopped = false
+    private var retriedIDs: Set<String> = []
     private var reports: [UUID: Task<Void, Never>] = [:]
 
-    init(container: ModelContainer, queue: NutritionQueue, userID: String?,
+    init(container: ModelContainer, queue: NutritionQueue, userID: String?, freeEntries: FreeEntriesStore? = nil,
          entryChanged: @escaping (_ id: String) async -> Void) {
         (self.container, self.queue) = (container, queue)
-        (self.userID, self.entryChanged) = (userID, entryChanged)
+        (self.userID, self.freeEntries, self.entryChanged) = (userID, freeEntries, entryChanged)
     }
 
     func enqueueAll() async throws {
@@ -34,21 +36,42 @@ import SwiftData
 
     /// For when the user becomes Pro.
     func retryBlocked() async throws {
-        await queue.clearEntitlementBlock()
-        try await retryAll(.entitlement_required)
+        await queue.clearBlocks()
+        try await retryAll([.entitlement_required, .rate_limit])
     }
 
     /// Also covers lookups that were cut off by a lost connection.
-    func resumeAll() async throws { try await retryAll(.connection_lost) }
+    func resumeAll() async throws { try await retryAll([.connection_lost]) }
 
-    private func retryAll(_ reason: Entry.ErrorReason) async throws {
+    private func retryAll(_ reasons: Set<Entry.ErrorReason?>) async throws {
         guard !isStopped else { return }
         let context = ModelContext(container)
-        for record in try entries(in: context) where record.status == .error && record.errorReason == reason {
-            (record.status, record.errorReason, record.updatedAt) = (.pending, nil, .now)
-        }
+        try await enqueueAgain(entries(in: context).filter { $0.status == .error && reasons.contains($0.errorReason) }, in: context)
+    }
+
+    private func enqueueAgain(_ records: [FoodEntryRecord], in context: ModelContext) async throws {
+        for record in records { (record.status, record.errorReason, record.updatedAt) = (.pending, nil, .now) }
         try context.save()
         try await enqueueAll()
+    }
+
+    /// Looks up lines refused for running out, each once until `allowRetries`, after a refund or a raised limit.
+    func retryRefused() async throws {
+        let left = await freeEntries?.entriesToRetry() ?? 0
+        guard !isStopped else { return }
+        let context = ModelContext(container)
+        let all = try entries(in: context)
+        // Lines still being looked up may take what is left.
+        let records = Array(all.filter(canRetry).prefix(max(0, left - all.filter { $0.status == .pending }.count)))
+        guard !records.isEmpty else { return }
+        retriedIDs.formUnion(records.map(\.id))
+        try await enqueueAgain(records, in: context)
+    }
+
+    func allowRetries() { retriedIDs = [] }
+
+    private func canRetry(_ record: FoodEntryRecord) -> Bool {
+        record.status == .error && record.errorReason == .entitlement_required && !retriedIDs.contains(record.id)
     }
 
     /// Unfinished entries stay pending for the next time this user signs in.
@@ -61,6 +84,7 @@ import SwiftData
 
     private func finish(_ entry: Entry, with result: Result<NutritionResolveResponse, NutritionAPIError>) async {
         guard !isStopped else { return }
+        let hasRefused: Bool
         do {
             let context = ModelContext(container)
             // Deleted, edited or resolved elsewhere since it was queued.
@@ -75,6 +99,7 @@ import SwiftData
             }
             record.updatedAt = .now
             try context.save()
+            hasRefused = try entries(in: context).contains(where: canRetry)
         } catch {
             return Self.logger.error("Could not save a resolved entry: \(error.localizedDescription)")
         }
@@ -83,6 +108,8 @@ import SwiftData
         reports[id] = report
         await report.value
         reports[id] = nil
+        // The refresh after the request ran while this entry still counted as being looked up.
+        if hasRefused, freeEntries?.hasRunOut == true { await freeEntries?.refreshUnlessPro() }
     }
 
     private func entries(in context: ModelContext) throws -> [FoodEntryRecord] {

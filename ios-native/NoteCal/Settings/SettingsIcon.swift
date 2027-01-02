@@ -1,7 +1,7 @@
 import SwiftUI
 
 enum SettingsIcon: String, CaseIterable, View {
-    case person, sliders, flag, target, scale, bell, heart, info, document, shield
+    case person, sliders, flag, target, scale, bell, heart, mail, info, document, shield
     case enter, water, cloud, eraser, pro, meal, open
 
     var body: some View { SettingsIconImage(name: "settings-\(rawValue)") }

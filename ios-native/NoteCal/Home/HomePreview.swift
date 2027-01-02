@@ -18,7 +18,7 @@ struct HomePreview: View {
 
     private static let saved = ["Banana", "Orange juice (OJ)", "Big Mac", "Scrambled eggs and toast", "Chipotle chicken burrito bowl"]
 
-    /// `-free-used 10` shows Home without Pro, after 10 free entries.
+    /// `-free-used 10` shows Home without Pro, after 10 free entries. `-free-used 0 -empty-note` shows the free entries tip.
     var freeUsed = UserDefaults.standard.string(forKey: "free-used").flatMap(Int.init)
     @State private var session: AppSession?
 
@@ -30,7 +30,9 @@ struct HomePreview: View {
                 let session = AppSession(dependencies: Self.dependencies(freeUsed: freeUsed))
                 try? await session.launch()
                 try? await GoalsStore(session: session)?.setManualTargets(ManualTargets(kcal: 2000, protein: 150, fat: 65, carbs: 200))
-                try? await EntryStore(session: session)?.applyDocument(date: DayKeys.key(for: .now), content: Self.note)
+                if !CommandLine.arguments.contains("-empty-note") {
+                    try? await EntryStore(session: session)?.applyDocument(date: DayKeys.key(for: .now), content: Self.note)
+                }
                 if !CommandLine.arguments.contains("-voice-tip") { session.updateVoiceTip { $0.isDone = true } }
                 self.session = session
                 // Not in this task, which ends with the splash screen.
